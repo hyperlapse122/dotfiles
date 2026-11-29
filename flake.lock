@@ -20,11 +20,11 @@
     "brew-src": {
       "flake": false,
       "locked": {
-        "lastModified": 1795855663,
-        "narHash": "sha256-rHV9W0JWwf1zgZQh2VSeon0az7xJyFyiolypE9DvxP4=",
+        "lastModified": 1795959760,
+        "narHash": "sha256-QVTtyNXu5996tbexQBm0TI1eG26x1FJwLdnCfdo72A0=",
         "owner": "Homebrew",
         "repo": "brew",
-        "rev": "f6daa52483fad3cf7dc41da4401438bc49d08f69",
+        "rev": "82dafb2c844c2c33e4eacc593a17c4d9497c14f0",
         "type": "github"
       },
       "original": {
@@ -102,16 +102,16 @@
     "compound-engineering-plugin": {
       "flake": false,
       "locked": {
-        "lastModified": 1795477838,
-        "narHash": "sha256-9zdMSQwLZjNetRIV1F0upOSFV3jWNXV3TZm/xNr/aTM=",
+        "lastModified": 1795937467,
+        "narHash": "sha256-B58cACmly13FGkwyH/C3ViXdbLFp9BZnACeiHrqGmL8=",
         "owner": "EveryInc",
         "repo": "compound-engineering-plugin",
-        "rev": "fcb5e3adc1890db34f482f73e2449f3c57a2f423",
+        "rev": "bea80fcea450cae35de947d0e35494c80a62d81d",
         "type": "github"
       },
       "original": {
         "owner": "EveryInc",
-        "ref": "compound-engineering-v3.38.3",
+        "ref": "compound-engineering-v3.39.0",
         "repo": "compound-engineering-plugin",
         "type": "github"
       }

@@ -45,7 +45,7 @@
     # is not a pin -- the agent-plugins check compares this input's locked
     # revision against that recorded value and fails when upstream moves it.
     compound-engineering-plugin = {
-      url = "github:EveryInc/compound-engineering-plugin/compound-engineering-v3.38.3";
+      url = "github:EveryInc/compound-engineering-plugin/compound-engineering-v3.39.0";
       flake = false;
     };
     korean-skills = {
