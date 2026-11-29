@@ -1,15 +1,15 @@
 {
-  "version": "2.4.2",
+  "version": "2.4.3",
   "platforms": {
     "x86_64-linux": {
       "asset": "opencode-linux-x64.tar.gz",
-      "sha256": "452912288f934d1771bd5bd0d8611ba3a6adc3db3ac3333c37facf373770ba66",
-      "hash": "sha256-RSkSKI+TTRdxvVvQ2GEbo6atw9s6wzM8N/rPNzdwumY="
+      "sha256": "1bf509e8055b00693bf14d1623fd74712a7c6c107565e2acf38044944e7535d7",
+      "hash": "sha256-G/UJ6AVbAGk78U0WI/10cSp8bBB1ZeKs84BElE51Ndc="
     },
     "aarch64-darwin": {
       "asset": "opencode-darwin-arm64.zip",
-      "sha256": "d5a8c9fb4b121ebd531d9369d7ba6ce8af91c9d4d51d6685dbb4e0c7224fa5f3",
-      "hash": "sha256-1ajJ+0sSHr1THZNp17ps6K+RydTVHWaF27TgxyJPpfM="
+      "sha256": "81a7abcf4587e2d48ff814206a41ae9ff3937efec155eb4e74d4ba034e678233",
+      "hash": "sha256-gaerz0WH4tSP+BQgakGun/OTfv7BVetOdNS6A05ngjM="
     }
   }
 }
