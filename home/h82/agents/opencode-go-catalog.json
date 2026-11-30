@@ -250,27 +250,6 @@
       }
     },
     {
-      "id": "hungerg-free",
-      "name": "HungerG Free",
-      "limit": {
-        "context": 1000000,
-        "output": 65536
-      },
-      "cost": {
-        "text": {
-          "input": {
-            "price": 0,
-            "cache": {
-              "read": 0
-            }
-          },
-          "output": {
-            "price": 0
-          }
-        }
-      }
-    },
-    {
       "id": "hy3",
       "name": "Hy3",
       "limit": {
@@ -313,8 +292,8 @@
       }
     },
     {
-      "id": "hy4-flash-free",
-      "name": "Hy4 flash Free",
+      "id": "hy4-flash",
+      "name": "Hy4 flash",
       "limit": {
         "context": 1048576,
         "output": 65536
@@ -322,13 +301,13 @@
       "cost": {
         "text": {
           "input": {
-            "price": 0,
+            "price": 0.07,
             "cache": {
-              "read": 0
+              "read": 0.003
             }
           },
           "output": {
-            "price": 0
+            "price": 0.281
           }
         }
       }
@@ -371,27 +350,6 @@
           },
           "output": {
             "price": 0
-          }
-        }
-      }
-    },
-    {
-      "id": "kimi-k2.7-code",
-      "name": "Kimi K2.7 Code",
-      "limit": {
-        "context": 262144,
-        "output": 262144
-      },
-      "cost": {
-        "text": {
-          "input": {
-            "price": 0.95,
-            "cache": {
-              "read": 0.19
-            }
-          },
-          "output": {
-            "price": 4
           }
         }
       }
@@ -688,8 +646,8 @@
       }
     },
     {
-      "id": "step-5-preview",
-      "name": "Step 5 Preview",
+      "id": "step-5",
+      "name": "Step 5",
       "limit": {
         "context": 1000000,
         "output": 65536
