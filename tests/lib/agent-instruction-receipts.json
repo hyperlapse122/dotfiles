@@ -1,6 +1,6 @@
 {
-  "darwin": "0a472ecf2bedb491bd8484a2fbde97db351cf9b78ab1688bca8fb030547199d3",
-  "darwin-claude": "1811ce000ad60b8ddfc8bb26f3bbb63354db3c99c7072eea4438d963f33c1a18",
-  "nixos": "0a472ecf2bedb491bd8484a2fbde97db351cf9b78ab1688bca8fb030547199d3",
-  "nixos-claude": "1811ce000ad60b8ddfc8bb26f3bbb63354db3c99c7072eea4438d963f33c1a18"
+  "darwin": "ac8522ffefa0ebd2dccd17141b520e2d4ada2137c2c055a90795b9d0fdc557ff",
+  "darwin-claude": "42cee561821cd0bafba0d0a672014aa811598f8bbb8a4ac989818d55af8b9ca2",
+  "nixos": "ac8522ffefa0ebd2dccd17141b520e2d4ada2137c2c055a90795b9d0fdc557ff",
+  "nixos-claude": "42cee561821cd0bafba0d0a672014aa811598f8bbb8a4ac989818d55af8b9ca2"
 }
