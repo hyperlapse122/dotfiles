@@ -1,6 +1,5 @@
-# Turns the community skill registry's entries into skill directories, one
-# derivation per skill, keyed by skill name. The registry is a list of
-# objects; each pins a GitHub repository at one commit and one content hash:
+# The community skill registry is a list of objects; each pins a GitHub
+# repository at one commit and one content hash:
 #
 #   owner, repo   the source repository
 #   rev           the full 40-character commit
@@ -10,9 +9,6 @@
 #   license       a license file in the repository, or
 #   licenseNote   text saying where the license is declared (or that none is);
 #                 exactly one of the two
-#
-# The fetcher is a parameter so a check can hand the builder a local tree
-# instead of fetching from GitHub.
 {
   lib,
   pkgs,
@@ -105,6 +101,12 @@ lib.throwIf (duplicates != [ ])
   "community-skills: the skill name(s) ${lib.concatStringsSep ", " duplicates} appear more than once"
   (
     lib.listToAttrs (
-      map (entry: lib.nameValuePair (validate entry).name (render (validate entry))) entries
+      map (
+        entry:
+        let
+          valid = validate entry;
+        in
+        lib.nameValuePair valid.name (render valid)
+      ) entries
     )
   )

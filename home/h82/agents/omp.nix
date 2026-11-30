@@ -6,16 +6,11 @@
   ...
 }:
 let
-  authSync = "${
-    (import ../../../packages/agent-tools.nix { inherit pkgs; }).ompAuthSync
-  }/bin/omp-auth-sync";
-  merger = "${
-    (import ../../../packages/agent-tools.nix { inherit pkgs; }).agentSettings
-  }/bin/agent-settings";
+  tools = import ../../../packages/agent-tools.nix { inherit pkgs; };
+  authSync = "${tools.ompAuthSync}/bin/omp-auth-sync";
+  merger = "${tools.agentSettings}/bin/agent-settings";
   agentDirectory = "${config.home.homeDirectory}/.omp/agent";
 
-  # The MCP servers every harness registers, rendered into omp's shape: a stdio
-  # server takes a command and its arguments, an HTTP one a URL.
   fff = import ./fff-server.nix { inherit pkgs; };
   decide = import ./decide-server.nix { inherit config pkgs; };
   deft = import ./deft-server.nix;

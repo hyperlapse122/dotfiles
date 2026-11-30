@@ -1,6 +1,5 @@
-# The fff MCP server Claude Code, OpenCode and omp each register: one command
-# and argument list, rendered into each harness's own entry shape (claude.nix,
-# opencode.nix, omp.nix). The store path rather than a
+# The fff MCP server every harness registers: one command and argument list,
+# rendered into each harness's own entry shape. The store path rather than a
 # PATH lookup, because GUI and CLI sessions do not inherit the login shell's
 # PATH. --no-update-check, because only a nixpkgs bump can update it.
 { pkgs }:
