@@ -42,6 +42,13 @@ let
   # The release the Compound Engineering flake input is pinned to, in the
   # name@spec form OpenCode already accepts, so the entry an earlier unpinned
   # install left in the file is replaced rather than joined by a second one.
+  # The MCP servers every harness registers, rendered into OpenCode's shape: a
+  # local server takes one command array, a remote one a URL. Deft needs no
+  # login, so OAuth is off and OpenCode does not probe for it.
+  fff = import ./fff-server.nix { inherit pkgs; };
+  decide = import ./decide-server.nix { inherit config pkgs; };
+  deft = import ./deft-server.nix;
+
   pin = import ./agent-plugin-pins.nix;
   pluginRepository = "compound-engineering@git+https://github.com/${pin.compound-engineering.upstream}";
   pluginSpec = "${pluginRepository}.git#${pin.compound-engineering.expectedRev}";
@@ -85,6 +92,29 @@ let
             "models"
           ];
           entries = { };
+        }
+        # Only the servers named here are upserted; one the owner adds by hand
+        # stays, and a server dropped from this list leaves at the next switch.
+        {
+          path = [
+            "mcp"
+            "servers"
+          ];
+          entries = {
+            fff = {
+              type = "local";
+              command = [ fff.command ] ++ fff.args;
+            };
+            decide = {
+              type = "local";
+              command = [ decide.command ];
+            };
+            deft = {
+              type = "remote";
+              inherit (deft) url;
+              oauth = false;
+            };
+          };
         }
       ];
     }
