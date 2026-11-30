@@ -3,8 +3,8 @@
 lockfile_version = 3
 
 [[tools."npm:@sentry/dotagents"]]
-version = "3.4.0"
-aube = { path = ".mise/locks/npm-sentry-dotagents/3.4.0", digest = "sha256:db5200c964be1196dc7fa07a0dc463dcb86eeb9cb924fa27e814c7a7bafabe79" }
+version = "3.5.0"
+aube = { path = ".mise/locks/npm-sentry-dotagents/3.5.0", digest = "sha256:496a106a9e6b7e4b749f34fed1d6185bd38b85dbedc802ca40444e311aed42e4" }
 backend = "npm:@sentry/dotagents"
 specifiers = ["latest"]
 

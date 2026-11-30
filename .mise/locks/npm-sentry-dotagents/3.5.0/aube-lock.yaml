@@ -9,8 +9,8 @@ importers:
   .:
     dependencies:
       '@sentry/dotagents':
-        specifier: 3.4.0
-        version: 3.4.0
+        specifier: 3.5.0
+        version: 3.5.0
 
 packages:
 
@@ -22,12 +22,12 @@ packages:
     resolution: {integrity: sha512-tEj8X2No2A1c9NDnZECxiiJ8TP3vmFlN9tLlLeSaMqVW4tUmVG2R4qpv/eP4zymWxnymYLkLcIYVV0VcWj3RCQ==}
     engines: {node: '>= 20.12.0'}
 
-  '@sentry/dotagents-lib@3.4.0':
-    resolution: {integrity: sha512-2WC8i7sn8dyTJ4kzDnJGKCuUovuYesBJf1BHQ+dJhJy2973TqFjSABUjQc9LgnyCIHdafS1f3OiDBCpTNlvMcQ==}
+  '@sentry/dotagents-lib@3.5.0':
+    resolution: {integrity: sha512-gPeiNrZE4o/oKNFCFLb7P/PZ8pRAvjHf3iZfaPLky//Ij/KwFqIUjqP4ov3505VltWcFLJFuJ7y/quLwxf8agg==}
     engines: {node: '>=20'}
 
-  '@sentry/dotagents@3.4.0':
-    resolution: {integrity: sha512-wgi06ThbH/BAWFHEy8kZNnkDe67z0TLaR54pg66vRN0lBQ0fb59swsDuuOUyk1f9ibcm4OwQ0Sj6wioZ5TaDQQ==}
+  '@sentry/dotagents@3.5.0':
+    resolution: {integrity: sha512-YwQ37Dz4UEDjtdPFjzF/Nnt94uznQhcMYKZZ5Srom7+YX562Bu8hiJZL56xgoN23aYqlds301X7XB8/XjTw0NA==}
     engines: {node: '>=20'}
     hasBin: true
 
@@ -78,15 +78,15 @@ snapshots:
       fast-wrap-ansi: 0.2.2
       sisteransi: 2.0.0
 
-  '@sentry/dotagents-lib@3.4.0':
+  '@sentry/dotagents-lib@3.5.0':
     dependencies:
       yaml: 2.9.1
       zod: 4.6.7
 
-  '@sentry/dotagents@3.4.0':
+  '@sentry/dotagents@3.5.0':
     dependencies:
       '@clack/prompts': 1.9.0
-      '@sentry/dotagents-lib': 3.4.0
+      '@sentry/dotagents-lib': 3.5.0
       chalk: 5.6.2
       jsonc-parser: 3.3.1
       smol-toml: 1.9.1
