@@ -1,0 +1,267 @@
+/*
+  Check interface:
+
+    import ./tests/community-skills.nix { inherit pkgs; }
+
+  Asserts that the community skill registry installs the skills the owner
+  admits, and nothing else. The shipped registry starts empty, so a check that
+  read only that file would prove nothing; a fixture registry drives the real
+  builder instead, with a fetcher that returns a local tree so no network or
+  hash is needed. Nothing here reads a host closure, so the check runs the same
+  on Linux and macOS.
+
+  Verifies:
+  - a fixture entry with no declared license becomes a skill directory holding
+    SKILL.md and a LICENSE-SOURCE note that carries the owner's text and names
+    the source commit.
+  - a fixture entry that names a license file gets that file beside SKILL.md.
+  - evaluated through the real skills module, each fixture skill is linked into
+    the Claude Code, omp and OpenCode skill roots as a directory with SKILL.md,
+    the license file and its text.
+  - evaluation fails for two entries with one name, for a name another skill
+    already uses, for a name a skill domain already uses, for a name or path
+    that could leave the skill root, for an unpinned or malformed commit or
+    hash, and for an entry that names both or neither of a license file and a
+    license note.
+  - the shipped registry lists no skill, installs nothing, and the agents
+    module list imports the registry module.
+
+  Evaluation failures are forced with deepSeq, because tryEval only catches a
+  throw that is actually evaluated.
+
+  The builder collects every failure instead of exiting at the first.
+*/
+{ pkgs }:
+let
+  inherit (pkgs) lib;
+
+  agents = ../home/h82/agents;
+  esc = value: lib.escapeShellArg (toString value);
+
+  roots = [
+    ".claude/skills"
+    ".omp/agent/skills"
+    ".config/opencode/skills"
+  ];
+
+  fixtureTree = pkgs.runCommand "community-skill-fixture" { } ''
+    mkdir -p $out/skills/demo-skill $out/skills/licensed-skill
+    printf -- '---\nname: demo-skill\ndescription: A fixture skill.\n---\n# Demo\n' > $out/skills/demo-skill/SKILL.md
+    printf -- '---\nname: licensed-skill\ndescription: A fixture skill.\n---\n# Licensed\n' > $out/skills/licensed-skill/SKILL.md
+    printf 'FIXTURE LICENSE TEXT\n' > $out/LICENSE
+  '';
+
+  build = import (agents + "/community-skills-lib.nix") {
+    inherit lib pkgs;
+    fetch = _entry: fixtureTree;
+  };
+
+  commit = "0123456789abcdef0123456789abcdef01234567";
+  hash = "sha256-${lib.concatStrings (lib.replicate 43 "A")}=";
+  base = {
+    owner = "example";
+    repo = "skills";
+    rev = commit;
+    inherit hash;
+  };
+
+  unlicensed = base // {
+    name = "demo-skill";
+    path = "skills/demo-skill";
+    licenseNote = "No license declared at source";
+  };
+  licensed = base // {
+    name = "licensed-skill";
+    path = "skills/licensed-skill";
+    license = "LICENSE";
+  };
+
+  # The real skills module, with the one option Home Manager declares that it
+  # writes to stubbed, so each fixture skill's links can be materialized.
+  evaluate =
+    modules:
+    lib.evalModules {
+      specialArgs = { inherit pkgs lib; };
+      modules = [
+        (agents + "/skills.nix")
+        {
+          options.home.file = lib.mkOption {
+            type = lib.types.attrsOf lib.types.anything;
+            default = { };
+          };
+        }
+      ]
+      ++ modules;
+    };
+
+  withRegistry = entries: { my.agentSkills = build entries; };
+  installed = evaluate [
+    (withRegistry [
+      unlicensed
+      licensed
+    ])
+  ];
+
+  # True when forcing every skill the configuration declares throws.
+  fails =
+    modules:
+    let
+      result = builtins.tryEval (
+        builtins.deepSeq (map toString (lib.attrValues (evaluate modules).config.my.agentSkills)) true
+      );
+    in
+    !result.success;
+
+  failsToBuild =
+    entries:
+    !(builtins.tryEval (builtins.deepSeq (map toString (lib.attrValues (build entries))) true)).success;
+
+  placeholder = pkgs.runCommand "existing-skill" { } "mkdir $out";
+
+  rejected = [
+    {
+      label = "two entries with one name";
+      fails = failsToBuild [
+        unlicensed
+        unlicensed
+      ];
+    }
+    {
+      label = "a name another skill already uses";
+      fails = fails [
+        (withRegistry [ unlicensed ])
+        { my.agentSkills.demo-skill = placeholder; }
+      ];
+    }
+    {
+      label = "a name a skill domain already uses";
+      fails = fails [
+        (withRegistry [ (unlicensed // { name = "web-lenses"; }) ])
+        { my.agentSkillReferences.web-lenses = { }; }
+      ];
+    }
+    {
+      label = "a name that climbs out of the skill root";
+      fails = failsToBuild [ (unlicensed // { name = "../escape"; }) ];
+    }
+    {
+      label = "a name with a separator";
+      fails = failsToBuild [ (unlicensed // { name = "a/b"; }) ];
+    }
+    {
+      label = "a path that climbs out of the source";
+      fails = failsToBuild [ (unlicensed // { path = "../outside"; }) ];
+    }
+    {
+      label = "an absolute path";
+      fails = failsToBuild [ (unlicensed // { path = "/etc"; }) ];
+    }
+    {
+      label = "a branch name in place of a commit";
+      fails = failsToBuild [ (unlicensed // { rev = "main"; }) ];
+    }
+    {
+      label = "a hash that is not an SRI sha256";
+      fails = failsToBuild [ (unlicensed // { hash = "abc"; }) ];
+    }
+    {
+      label = "both a license file and a license note";
+      fails = failsToBuild [ (unlicensed // { license = "LICENSE"; }) ];
+    }
+    {
+      label = "neither a license file nor a license note";
+      fails = failsToBuild [ (removeAttrs unlicensed [ "licenseNote" ]) ];
+    }
+  ];
+
+  shipped = builtins.fromJSON (builtins.readFile (agents + "/community-skills.json"));
+  shippedConfig = (evaluate [ (agents + "/community-skills.nix") ]).config;
+  defaultImports = builtins.readFile (agents + "/default.nix");
+
+  links = lib.concatStringsSep "\n" (
+    lib.mapAttrsToList (target: file: ''
+      mkdir -p "$home/$(dirname ${esc target})"
+      ln -s ${file.source} "$home/"${esc target}
+    '') installed.config.home.file
+  );
+
+  names = [
+    "demo-skill"
+    "licensed-skill"
+  ];
+in
+pkgs.runCommand "community-skills-tests" { } ''
+  failed=0
+
+  skill=${(build [ unlicensed ])."demo-skill"}
+  if [ ! -f "$skill/SKILL.md" ]; then
+    echo 'the unlicensed fixture skill has no SKILL.md' >&2
+    failed=1
+  fi
+  if ! grep -qF 'No license declared at source' "$skill/LICENSE-SOURCE"; then
+    echo 'LICENSE-SOURCE does not carry the owner license note' >&2
+    failed=1
+  fi
+  if ! grep -qF ${esc commit} "$skill/LICENSE-SOURCE"; then
+    echo 'LICENSE-SOURCE does not name the source commit' >&2
+    failed=1
+  fi
+
+  skill=${(build [ licensed ])."licensed-skill"}
+  if ! cmp -s "$skill/LICENSE" ${fixtureTree}/LICENSE; then
+    echo 'the licensed fixture skill lacks the source license file' >&2
+    failed=1
+  fi
+  if [ -e "$skill/LICENSE-SOURCE" ]; then
+    echo 'a skill with a license file must not carry a LICENSE-SOURCE note' >&2
+    failed=1
+  fi
+
+  home=$TMPDIR/home
+  mkdir -p "$home"
+  ${links}
+  for root in ${lib.escapeShellArgs roots}; do
+    for name in ${lib.escapeShellArgs names}; do
+      if [ ! -f "$home/$root/$name/SKILL.md" ]; then
+        echo "missing $root/$name/SKILL.md" >&2
+        failed=1
+      fi
+    done
+    if [ ! -f "$home/$root/demo-skill/LICENSE-SOURCE" ] || [ ! -f "$home/$root/licensed-skill/LICENSE" ]; then
+      echo "the license files are not linked into $root" >&2
+      failed=1
+    fi
+  done
+  if [ "$(find "$home" -type l | wc -l)" != ${
+    toString (builtins.length roots * builtins.length names)
+  } ]; then
+    echo 'a skill root holds something other than the fixture skills' >&2
+    failed=1
+  fi
+
+  ${lib.concatMapStringsSep "\n" (
+    case:
+    lib.optionalString (!case.fails) ''
+      echo ${esc "evaluation accepted ${case.label}"} >&2
+      failed=1
+    ''
+  ) rejected}
+
+  ${lib.optionalString (shipped.skills != [ ]) ''
+    echo 'the shipped registry must start empty' >&2
+    failed=1
+  ''}
+  ${lib.optionalString (shippedConfig.my.agentSkills != { } || shippedConfig.home.file != { }) ''
+    echo 'the shipped registry must install nothing' >&2
+    failed=1
+  ''}
+  ${lib.optionalString (!lib.hasInfix "./community-skills.nix" defaultImports) ''
+    echo 'home/h82/agents/default.nix must import the community skill registry module' >&2
+    failed=1
+  ''}
+
+  if [ "$failed" != "0" ]; then
+    exit 1
+  fi
+  touch $out
+''

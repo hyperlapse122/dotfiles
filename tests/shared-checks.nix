@@ -26,6 +26,7 @@ in
       python3 ${./project-skills.py} ${module.my.agentSkills.project-skills}/SKILL.md
       touch "$out"
     '';
+  community-skills = import ./community-skills.nix { inherit pkgs; };
   pinentry-keyring = import ../packages/pinentry-keyring.nix { inherit pkgs; };
   decide = import ./decide.nix { inherit pkgs self darwinFixtures; };
   darwin-provisioning =
