@@ -9,6 +9,39 @@ let
   authSync = "${
     (import ../../../packages/agent-tools.nix { inherit pkgs; }).ompAuthSync
   }/bin/omp-auth-sync";
+  merger = "${
+    (import ../../../packages/agent-tools.nix { inherit pkgs; }).agentSettings
+  }/bin/agent-settings";
+  agentDirectory = "${config.home.homeDirectory}/.omp/agent";
+
+  # The MCP servers every harness registers, rendered into omp's shape: a stdio
+  # server takes a command and its arguments, an HTTP one a URL.
+  fff = import ./fff-server.nix { inherit pkgs; };
+  decide = import ./decide-server.nix { inherit config pkgs; };
+  deft = import ./deft-server.nix;
+  declaredMcp = pkgs.writeText "omp-declared-mcp.json" (
+    builtins.toJSON {
+      ownEntries = [
+        {
+          path = [ "mcpServers" ];
+          entries = {
+            fff = {
+              type = "stdio";
+              inherit (fff) command args;
+            };
+            decide = {
+              type = "stdio";
+              inherit (decide) command;
+            };
+            deft = {
+              type = "http";
+              inherit (deft) url;
+            };
+          };
+        }
+      ];
+    }
+  );
   keyDirectory = config.my.secrets.stateDir;
   providerKeyFiles = {
     synthetic = "synthetic_api_key";
@@ -96,6 +129,22 @@ in
       secrets.enabled = true;
     };
   };
+
+  # omp rewrites mcp.json itself (`/mcp add`, `/mcp enable`, `/mcp disable`), and
+  # the upstream module has no MCP option, so activation upserts only the
+  # servers declared here and leaves the ones the owner adds. A read-only store
+  # link would block those commands. A server dropped from this list leaves at
+  # the next switch; one the owner disabled by hand (`enabled: false` on a
+  # declared entry) is restored, while a name in the top-level
+  # `disabledServers` list stays. A failed merge stops the switch.
+  home.activation.ompMcp = lib.hm.dag.entryAfter [ "installPackages" ] ''
+    if [[ ! -v DRY_RUN ]]; then
+      ${merger} --label omp \
+        --settings ${lib.escapeShellArg "${agentDirectory}/mcp.json"} \
+        --declared ${declaredMcp} \
+        --ledger ${lib.escapeShellArg "${agentDirectory}/mcp-ownership.json"}
+    fi
+  '';
 
   # NixOS runs the same import after SOPS publication, without waiting for
   # Home Manager.
