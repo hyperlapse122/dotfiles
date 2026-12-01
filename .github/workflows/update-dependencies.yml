@@ -220,6 +220,14 @@ jobs:
             git checkout -- packages/opencode-release.json
           fi
 
+          # 12. Update Orca. A release can be listed before its deb and macOS
+          # zip and their digests are, so a failure keeps the current pin and
+          # lets the other updates through.
+          if ! nix run .#orca-release -- --output packages/orca-release.json; then
+            echo "::warning title=Orca update skipped::orca-release failed; keeping the current pin in packages/orca-release.json."
+            git checkout -- packages/orca-release.json
+          fi
+
           # 13. Refresh Prezto and every recursively pinned submodule.
           nix run .#prezto-release -- --output packages/prezto-pin.json
 
@@ -265,6 +273,7 @@ jobs:
             commit_version acpx packages/acpx-release.json packages/acpx/package-lock.json
           fi
           commit_if_pin_changed opencode packages/opencode-release.json
+          commit_if_pin_changed orca packages/orca-release.json
           commit_if_pin_changed ant packages/ant-release.json
           commit_if_pin_changed mise packages/mise-release.json
           commit_if_pin_changed omp packages/omp-release.json flake.nix flake.lock packages/zsh-completions/_omp
