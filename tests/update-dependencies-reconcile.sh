@@ -142,7 +142,7 @@ case "\$*" in
   "build .#omp --no-link --print-out-paths")
     if [[ " \${FAIL_SOFT:-} " == *" omp-completion "* ]]; then exit 1; fi
     mkdir -p "$scratch/$name-omp/bin"
-    printf '#!%s\nprintf "# omp completion %%s\\n" "\$(jq -r .version packages/omp-release.json)"\n' "$BASH" >"$scratch/$name-omp/bin/omp"
+    printf '#!%s\n[[ \$* == "completions zsh" ]] || exit 2\nprintf "# omp completion %%s\\n" "\$(jq -r .version packages/omp-release.json)"\n' "$BASH" >"$scratch/$name-omp/bin/omp"
     chmod +x "$scratch/$name-omp/bin/omp"
     printf '%s\n' "$scratch/$name-omp"
     ;;
