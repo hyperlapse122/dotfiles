@@ -20,6 +20,8 @@ let
     CLAUDE_CODE_DISABLE_AUTO_MEMORY = "1";
     CLAUDE_CODE_MAX_CONCURRENT_SUBAGENTS = "20";
     CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH = "1";
+    # The advisor has no usage restriction, so it drains included usage fast.
+    CLAUDE_CODE_DISABLE_ADVISOR_TOOL = "1";
     # Lets a bypass-permissions (full access) session run a command
     # that trips the dangerous-rm check without an approval prompt. Claude
     # Code ignores it whenever any PermissionRequest hook or Bash, Edit, or
@@ -51,15 +53,13 @@ let
     # any settings source, so a project-level file cannot turn it back on, and
     # it does not depend on how the session's environment was built.
     disableClaudeAiConnectors = true;
-    # A rebuild resets these three to their declared values, so a /model,
-    # /effort, or advisor choice made in a session lasts until the next
-    # switch. The `sonnet` alias resolves to claude-sonnet-5-5, whose context
-    # window is 1M tokens by default, so no [1m] suffix is declared. GUI and
-    # CLI Claude sessions read this user settings file, so they get the same
-    # advisor. Ultracode stays a per-session opt-in: no `ultracode` key.
-    model = "sonnet";
+    # A rebuild resets these two to their declared values, so a /model or
+    # /effort choice made in a session lasts until the next switch. The advisor
+    # is switched off by CLAUDE_CODE_DISABLE_ADVISOR_TOOL in the env entries
+    # below, which GUI and CLI sessions both read from this file. Ultracode
+    # stays a per-session opt-in: no `ultracode` key.
+    model = "opus[1m]";
     effortLevel = "medium";
-    advisorModel = "opus";
   };
 
   # Leaves assigned inside nested objects of settings.json. A plugin is enabled
@@ -107,6 +107,13 @@ let
     }
     {
       path = [
+        "env"
+        "CLAUDE_CODE_DISABLE_ADVISOR_TOOL"
+      ];
+      value = "1";
+    }
+    {
+      path = [
         "enabledPlugins"
         "cc-plugin-you-should-know@builtin"
       ];
@@ -134,7 +141,7 @@ let
   # assigns, so dropping a key from settingsTier alone would leave its last
   # written value on every machine forever. Move it here instead, and delete
   # the entry once every host has rebuilt past it.
-  retiredKeys = [ ];
+  retiredKeys = [ "advisorModel" ];
 
   # The retired edit and shell guard hook. The merger reconciles hooks only
   # while a group is declared, so this identity stays with every event empty
