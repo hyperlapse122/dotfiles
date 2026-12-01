@@ -97,6 +97,9 @@ let
   # Resolves the newest stable OpenCode v2 release from the GitHub release list.
   opencodeRelease = releaseHelper "opencode-release" ../scripts/opencode-release;
 
+  # Resolves the newest stable Orca release and its deb and macOS zip digests.
+  orcaRelease = releaseHelper "orca-release" ../scripts/orca-release;
+
   # Seeds OpenCode's credential store from the published API key files.
   opencodeAuthSync = pythonHelper "opencode-auth-sync" ../scripts/opencode-auth-sync;
 
@@ -152,6 +155,7 @@ in
     miseRelease
     preztoRelease
     opencodeRelease
+    orcaRelease
     opencodeAuthSync
     ompAuthSync
     opencodeServingModel

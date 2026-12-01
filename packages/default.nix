@@ -31,6 +31,7 @@ in
   );
   opencode-release = agentTools.opencodeRelease;
   opencode = import ./opencode.nix { inherit pkgs; };
+  orca-release = agentTools.orcaRelease;
   omp-release = agentTools.ompRelease;
   npm-release = agentTools.npmRelease;
   acpx = import ./acpx.nix { inherit pkgs; };
