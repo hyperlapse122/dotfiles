@@ -367,7 +367,7 @@ nix build --no-link --print-build-logs \
   .#checks.aarch64-darwin.darwin-provisioning
 ```
 
-Run `nix flake check` on the Mac to build all declared macOS checks, including `darwin-outputs`, which builds the fixture systems. CI also builds every production and bootstrap `darwinConfigurations` closure on its `macos-26` runner when triggered (`main` push, manual dispatch, or `full-ci` label).
+Run `nix flake check` on the Mac to build all declared macOS checks, including `darwin-outputs`, which builds the fixture systems. CI also builds every production and bootstrap `darwinConfigurations` closure on its `macos-26` runner when triggered (`main` push, manual dispatch, or a pull request that is not docs-only).
 
 These checks do not activate a Mac. Confirm hardware and GUI behavior on the Mac itself after applying and report live Mac checks separately from repository checks.
 

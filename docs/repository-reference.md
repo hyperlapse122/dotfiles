@@ -47,7 +47,7 @@ done
 
 ## CI job routing
 
-A `darwinConfigurations` output and `checks.aarch64-darwin.darwin-outputs` build only on `aarch64-darwin`. In CI (`.github/workflows/check.yml`), pull requests run `fmt`, `changes`, `markdown-lint` (on docs-only PRs), `flake-check` (`nix flake check --no-build`), and the `light-*` shards of `checkShards`. The heavy closure jobs (`host-checks`, `vm-checks`, `build`, and `build-darwin`) run on a push to `main`, a manual `workflow_dispatch`, and on a later push to or reopening of a pull request that has the `full-ci` label. Adding `full-ci` starts a separate run with only the closure jobs, beside the run already on the head; a run for any other label has no jobs. Label runs never cancel or get cancelled, so the run a pull request opens with never includes the closure jobs, and a push leaves the previous head's label run to finish.
+A `darwinConfigurations` output and `checks.aarch64-darwin.darwin-outputs` build only on `aarch64-darwin`. In CI (`.github/workflows/check.yml`), pull requests run `fmt`, `changes`, `markdown-lint` (on docs-only PRs), `flake-check` (`nix flake check --no-build`), the `light-*` shards of `checkShards`, and the heavy closure jobs (`host-checks`, `vm-checks`, `build`, and `build-darwin`). A docs-only pull request skips the Nix jobs, closure jobs included; when the `changes` classifier fails or is skipped, they run. A push to `main` and a manual `workflow_dispatch` run every job. Adding a label starts no run, and a new push to a pull request cancels the previous head's run.
 
 ## Topic-specific reading
 
