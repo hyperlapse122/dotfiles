@@ -157,9 +157,8 @@ jobs:
           # binary, because the Darwin build compares that file with the
           # binary's own output and fails on any difference; the runner can
           # execute the Linux binary, which the Nix build sandbox cannot. The
-          # pin and the completion move together or not at all. The pin then
-          # moves the omp input to the same release tag, and the lock must
-          # name the commit the pin recorded.
+          # pin then moves the omp input to the same release tag, and the lock
+          # must name the commit the pin recorded.
           if ! nix run .#omp-release -- --output packages/omp-release.json; then
             echo "::warning title=omp update skipped::omp-release failed; keeping the current pin in packages/omp-release.json."
             git checkout -- packages/omp-release.json
