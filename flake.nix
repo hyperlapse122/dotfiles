@@ -36,7 +36,7 @@
     # holds still until the update workflow moves the tag, and the omp check
     # fails when the locked revision differs from the pinned one.
     omp = {
-      url = "github:can1357/oh-my-pi/v19.3.0";
+      url = "github:can1357/oh-my-pi/v19.4.0";
       inputs.nixpkgs.follows = "nixpkgs";
     };
     # Pinned to a release tag rather than a branch, and the registry in
@@ -45,7 +45,7 @@
     # is not a pin -- the agent-plugins check compares this input's locked
     # revision against that recorded value and fails when upstream moves it.
     compound-engineering-plugin = {
-      url = "github:EveryInc/compound-engineering-plugin/compound-engineering-v3.39.0";
+      url = "github:EveryInc/compound-engineering-plugin/compound-engineering-v3.40.0";
       flake = false;
     };
     korean-skills = {

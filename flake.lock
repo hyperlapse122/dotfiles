@@ -20,11 +20,11 @@
     "brew-src": {
       "flake": false,
       "locked": {
-        "lastModified": 1795980314,
-        "narHash": "sha256-G1xg6CcLvXs8MnPe27lZZ2kedrJ9UNT4Nwrboc94lI4=",
+        "lastModified": 1796099901,
+        "narHash": "sha256-iVnv1CU1XEBRSffDSNCv+Fo5521j3R4muLYoYB8jXCI=",
         "owner": "Homebrew",
         "repo": "brew",
-        "rev": "17fbd1a26be5a232c38ce78383adb3dd67c6eb13",
+        "rev": "53fe92738d73c29f6bd21f123ec9a56b5f8bfe0c",
         "type": "github"
       },
       "original": {
@@ -102,16 +102,16 @@
     "compound-engineering-plugin": {
       "flake": false,
       "locked": {
-        "lastModified": 1795937467,
-        "narHash": "sha256-B58cACmly13FGkwyH/C3ViXdbLFp9BZnACeiHrqGmL8=",
+        "lastModified": 1796079495,
+        "narHash": "sha256-WGtb8omOjehosH6Dfi4ZDa1qiIkpcLnmTti17KaBQ+k=",
         "owner": "EveryInc",
         "repo": "compound-engineering-plugin",
-        "rev": "bea80fcea450cae35de947d0e35494c80a62d81d",
+        "rev": "fee989473c030702c76a8e3e9df69f06cf49fb85",
         "type": "github"
       },
       "original": {
         "owner": "EveryInc",
-        "ref": "compound-engineering-v3.39.0",
+        "ref": "compound-engineering-v3.40.0",
         "repo": "compound-engineering-plugin",
         "type": "github"
       }
@@ -170,11 +170,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1795168368,
-        "narHash": "sha256-D35n2Q2v1KrlF9LS/pFl8Z3EBMJW6qvPw5q4HMbXXLg=",
+        "lastModified": 1796026689,
+        "narHash": "sha256-D95UsazXHYGv3cCKoiKAdkWttY+IewbtrCy1IB/b7rQ=",
         "owner": "nix-community",
         "repo": "disko",
-        "rev": "44761d4f745b95e037458a0e57133c5700c8e320",
+        "rev": "b4b178f363e2e301a6137d734414b1c0182690aa",
         "type": "github"
       },
       "original": {
@@ -289,11 +289,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1795827905,
-        "narHash": "sha256-Udjs2j0EkvK+qGXKHRIQwXWRgzNBIl4oXSUktuOzbmQ=",
+        "lastModified": 1796066311,
+        "narHash": "sha256-eJpMNE/0ncEv/deNrr8wxhF4E/LZqHeDFDOkumUoR8c=",
         "owner": "nix-community",
         "repo": "home-manager",
-        "rev": "5f5abf5eb8de62d954232f3797b5bf4505656b91",
+        "rev": "84b10ba48b25ae0e8a87867684e5f025f550db58",
         "type": "github"
       },
       "original": {
@@ -422,11 +422,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1795747999,
-        "narHash": "sha256-VTPsIOYem/zQCO1QF3cpa4pLg2EoexjX5R1u3fs3L4k=",
+        "lastModified": 1796097184,
+        "narHash": "sha256-ODt8fCTzG7Ijfja5S9j9Ea9Gle0XJrbeVRwuCG58ut8=",
         "owner": "nix-darwin",
         "repo": "nix-darwin",
-        "rev": "594c680c429be020d7130cc2b17d43c4760d17c7",
+        "rev": "1722c669c27ac41528d73e4933f4bbede026f34b",
         "type": "github"
       },
       "original": {
@@ -499,16 +499,16 @@
         "rust-overlay": "rust-overlay_2"
       },
       "locked": {
-        "lastModified": 1795910610,
-        "narHash": "sha256-DaKYtTiI+TLg6mOaNAGdJnHyN+PpgF1/srGFio5qQ4M=",
+        "lastModified": 1796047774,
+        "narHash": "sha256-vzQog5Z5s9HjeGSumhxQkq363bowagyXDq7ztUB8eR0=",
         "owner": "can1357",
         "repo": "oh-my-pi",
-        "rev": "828ffec8b1250c7da95df78d6ce27857ae9a8df7",
+        "rev": "b28a3d938dfc2dc51a94c4e068e7f5041f77379a",
         "type": "github"
       },
       "original": {
         "owner": "can1357",
-        "ref": "v19.3.0",
+        "ref": "v19.4.0",
         "repo": "oh-my-pi",
         "type": "github"
       }

@@ -45,6 +45,7 @@ _omp_commands() {
 		'completions:Print a shell completion script (bash, zsh, or fish)'
 		'compress:Rewrite a text file into the dense prompt register, reporting what it drops'
 		'config:Manage configuration settings'
+		'debug:Profile, dump a report bundle, or collect memory stats of a running omp from another terminal (SIGUSR2; results in ~/.omp/reports). Signals only an omp session that advertises the handler in ~/.omp/debug/<pid>.ready. The target’s main event loop must come back to answer  a wedged main thread cannot'
 		'dry-balance:Dry-run OAuth account balancing across random session ids'
 		'find:Semantic search  describe a behavior, get the files and line ranges that implement it'
 		'gallery:Preview tool, composer, and status-line renderers in a deterministic visual gallery'
@@ -58,6 +59,7 @@ _omp_commands() {
 		'join:Join a shared collab session (same as /join)'
 		'login:Log in to a model provider (terminal counterpart of /login)'
 		'models:List, search, and refresh available models'
+		'mv:Move a folder and its OMP sessions, prompt history, and recaps'
 		'play:Replay a /record session recording in the terminal (space pauses, q quits)'
 		'plugin:Manage plugins (install, uninstall, list, etc.)'
 		'predict:Type a prompt and compare every word-completion engine’s ghost text live'
@@ -251,6 +253,16 @@ _omp_cmd_config() {
 		':value:_files'
 }
 
+_omp_cmd_debug() {
+	_arguments -s \
+		'(-h --help)'{-h,--help}'[Show help]' \
+		'(-s --seconds)'{-s,--seconds}'[Profile length in seconds (profile; default 10, max 600)]:value:' \
+		'--timeout[Seconds to wait for the result (default  60, plus the profile length for profile)]:value:' \
+		'(-j --json)'{-j,--json}'[Print the raw result record as JSON]' \
+		':action:(profile report memory)' \
+		':pid:_files'
+}
+
 _omp_cmd_dry_balance() {
 	_arguments -s \
 		'(-h --help)'{-h,--help}'[Show help]' \
@@ -401,6 +413,13 @@ _omp_cmd_models() {
 		'*--config[Load an extra config.yml-style overlay for this run (repeatable)]:file:_files' \
 		':action:_files' \
 		':pattern:_files'
+}
+
+_omp_cmd_mv() {
+	_arguments -s \
+		'(-h --help)'{-h,--help}'[Show help]' \
+		':source:_files' \
+		':destination:_files'
 }
 
 _omp_cmd_play() {
@@ -688,7 +707,7 @@ _omp() {
 		'--provider[Provider to use (legacy; prefer --model)]:file:_files' \
 		'--api-key[API key (defaults to env vars)]:file:_files' \
 		'--system-prompt[System prompt (default  coding assistant prompt)]:file:_files' \
-		'--system-prompt-template[Handlebars system prompt template (mutually exclusive with --system-prompt)]:file:_files' \
+		'--system-prompt-template[System prompt template (mutually exclusive with --system-prompt)]:file:_files' \
 		'--append-system-prompt[Append text or file contents to the system prompt]:file:_files' \
 		'--allow-home[Allow starting in ~ without auto-switching to a temp dir]' \
 		'--profile[Use an isolated profile for auth, sessions, settings, and caches]:file:_files' \
@@ -760,6 +779,7 @@ _omp() {
 			completions) _omp_cmd_completions ;;
 			compress) _omp_cmd_compress ;;
 			config) _omp_cmd_config ;;
+			debug) _omp_cmd_debug ;;
 			dry-balance) _omp_cmd_dry_balance ;;
 			find) _omp_cmd_find ;;
 			gallery) _omp_cmd_gallery ;;
@@ -773,6 +793,7 @@ _omp() {
 			join) _omp_cmd_join ;;
 			login) _omp_cmd_login ;;
 			models) _omp_cmd_models ;;
+			mv) _omp_cmd_mv ;;
 			play) _omp_cmd_play ;;
 			plugin|plugins) _omp_cmd_plugin ;;
 			predict) _omp_cmd_predict ;;
