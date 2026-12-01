@@ -1,0 +1,15 @@
+{
+  "version": "1.4.285",
+  "platforms": {
+    "x86_64-linux": {
+      "asset": "orca-ide_1.4.285_amd64.deb",
+      "sha256": "27552e3a2852c7663b7b174713e36a8a60d29d225e5b2b253b4c3aad394dcc4b",
+      "hash": "sha256-J1UuOihSx2Y7exdHE+NqimDSnSJeWyslO0w6rTlNzEs="
+    },
+    "aarch64-darwin": {
+      "asset": "Orca-1.4.285-arm64-mac.zip",
+      "sha256": "40df16c1d704e17fde384ae211cf0451fcd4d54a4e9a4e48a8fe93bad20152dc",
+      "hash": "sha256-QN8WwdcE4X/eOEriEc8EUfzU1UpOmk5IqP6TutIBUtw="
+    }
+  }
+}

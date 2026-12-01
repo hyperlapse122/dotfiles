@@ -91,6 +91,7 @@ EOF
   printf '{"tag": "v0.40.16"}\n' >"$clone/packages/ollama-release.json"
   printf '{"zshLock":{"archives":[{"commit":"1111111111111111111111111111111111111111"}]}}\n' >"$clone/packages/prezto-pin.json"
   printf '{"version": "2.3.1", "platforms": {}}\n' >"$clone/packages/opencode-release.json"
+  printf '{"version": "1.4.284", "platforms": {}}\n' >"$clone/packages/orca-release.json"
   printf '{"version": "19.1.1", "rev": "3333333333333333333333333333333333333333", "platforms": {}}\n' >"$clone/packages/omp-release.json"
   printf '{"version": "0.20.0"}\n' >"$clone/packages/acpx-release.json"
   printf '{"lockfileVersion": 3, "name": "acpx"}\n' >"$clone/packages/acpx/package-lock.json"
@@ -183,6 +184,14 @@ case "\$*" in
     fi
     printf '{"version": "2.3.2", "platforms": {}}\n' >packages/opencode-release.json
     ;;
+  "run .#orca-release -- --output packages/orca-release.json")
+    if [[ " \${FAIL_SOFT:-} " == *" orca "* ]]; then
+      printf '{"version": "partial' >packages/orca-release.json
+      echo "orca-release: release v1.4.286 lists 0 Orca-1.4.286-arm64-mac.zip assets" >&2
+      exit 1
+    fi
+    printf '{"version": "1.4.285", "platforms": {}}\n' >packages/orca-release.json
+    ;;
   "run .#overlay-release -- --output packages/bun-pin.json"|"run .#overlay-release -- --output packages/overlay-fonts.json")
     echo "\$*" >>"$clone/overlay-calls.log"
     ;;
@@ -242,6 +251,8 @@ grep -q '"2.1.0"' "$clone/packages/claude-code-manifest.json" ||
 [[ $(jq -r .tag "$clone/packages/ollama-release.json") == v0.40.17 ]] || fail "Ollama updater did not run"
 grep -q '"2.3.2"' "$clone/packages/opencode-release.json" ||
   fail "update step did not update packages/opencode-release.json"
+[[ $(jq -r .version "$clone/packages/orca-release.json") == 1.4.285 ]] ||
+  fail "update step did not update packages/orca-release.json"
 grep -q '"9.9.9"' "$clone/packages/acpx-release.json" &&
   grep -q '"new": true' "$clone/packages/acpx/package-lock.json" ||
   fail "update step did not update acpx pin and lock file"
@@ -312,19 +323,20 @@ grep -q 'the omp input locked 5555555555555555555555555555555555555555, but pack
   fail "update step did not name both omp revisions: $(cat "$scratch/update-omp-rev-mismatch-step.log")"
 pass 'the update step stops when the omp lock differs from the pinned revision'
 
-read -r status clone <<<"$(run_update_step update-soft-fail "FAIL_SOFT=opencode acpx ollama")"
+read -r status clone <<<"$(run_update_step update-soft-fail "FAIL_SOFT=opencode orca acpx ollama")"
 ((status == 0)) || fail "soft-failing updaters aborted the update step: $(cat "$scratch/update-soft-fail-step.log")"
-for title in "OpenCode update skipped" "acpx update skipped" "Ollama update skipped"; do
+for title in "OpenCode update skipped" "Orca update skipped" "acpx update skipped" "Ollama update skipped"; do
   grep -q "^::warning title=$title::" "$scratch/update-soft-fail-step.log" ||
     fail "missing warning for '$title': $(cat "$scratch/update-soft-fail-step.log")"
 done
 [[ -z $("$git_bin" -C "$clone" status --porcelain \
   packages/opencode-release.json \
+  packages/orca-release.json \
   packages/ollama-release.json \
   packages/acpx-release.json \
   packages/acpx/package-lock.json) ]] ||
   fail "soft-failing updaters left partial changes in their pin or lock files"
-pass 'soft-failing updaters (opencode, acpx, ollama) warn, restore their files, and let the step continue'
+pass 'soft-failing updaters (opencode, orca, acpx, ollama) warn, restore their files, and let the step continue'
 
 read -r status clone <<<"$(run_update_step update-claude-code-failure "FAIL_SOFT=claude-code")"
 ((status == 0)) || fail "a failing Claude Code release aborted the update step"
@@ -362,6 +374,7 @@ printf '{"tag": "v0.40.17"}\n' >"$clone/packages/ollama-release.json"
 printf '{"zshLock":{"archives":[{"commit":"2222222222222222222222222222222222222222"}]}}\n' >"$clone/packages/prezto-pin.json"
 printf '{"version": "0.21.0"}\n' >"$clone/packages/acpx-release.json"
 printf '{"version": "2.3.2", "platforms": {}}\n' >"$clone/packages/opencode-release.json"
+printf '{"version": "1.4.285", "platforms": {}}\n' >"$clone/packages/orca-release.json"
 printf '{"version": "2.1.0"}\n' >"$clone/packages/claude-code-manifest.json"
 printf '{"lockfileVersion": 3, "name": "acpx", "new": true}\n' >"$clone/packages/acpx/package-lock.json"
 sed -i 's/compound-engineering-v2.67.0/compound-engineering-v2.68.0/' \
@@ -371,7 +384,7 @@ sed -i 's/1111111111111111111111111111111111111111/22222222222222222222222222222
 (cd "$clone" && bash -e -c "$push_script") >"$scratch/pin-bumps-step.log" 2>&1 ||
   fail "the push step failed on the per-pin updates: $(tail -n 5 "$scratch/pin-bumps-step.log")"
 commits=$("$git_bin" -C "$clone" log --reverse --format='%H %s' "$base_sha..HEAD")
-[[ $(wc -l <<<"$commits") == 7 ]] || fail "expected 7 per-pin commits, found: $commits"
+[[ $(wc -l <<<"$commits") == 8 ]] || fail "expected 8 per-pin commits, found: $commits"
 for expected in \
   'chore(packages): bump ant to 2.0.0|packages/ant-release.json' \
   'chore(packages): refresh ollama-release|packages/ollama-release.json' \
@@ -379,6 +392,7 @@ for expected in \
   'chore(packages): bump claude-code to 2.1.0|packages/claude-code-manifest.json' \
   'chore(packages): bump acpx to 0.21.0|packages/acpx-release.json packages/acpx/package-lock.json' \
   'chore(packages): bump opencode to 2.3.2|packages/opencode-release.json' \
+  'chore(packages): bump orca to 1.4.285|packages/orca-release.json' \
   'chore(agents): bump compound-engineering to compound-engineering-v2.68.0|flake.lock flake.nix home/h82/agents/agent-plugin-pins.nix'; do
   subject=${expected%%|*} want=${expected#*|}
   sha=$(awk -v s="$subject" '{ sha = $1; sub(/^[^ ]+ /, "") } $0 == s { print sha }' <<<"$commits")
@@ -386,7 +400,7 @@ for expected in \
   files=$("$git_bin" -C "$clone" show --format= --name-only "$sha" | sort | paste -sd ' ')
   [[ $files == "$want" ]] || fail "'$subject' carries $files, want $want"
 done
-pass 'the Prezto, claude-code, opencode, ollama, acpx, and compound-engineering changes each land as their own commit with only their files'
+pass 'the Prezto, claude-code, opencode, orca, ollama, acpx, and compound-engineering changes each land as their own commit with only their files'
 read -r origin clone <<<"$(setup_clone omp-bump)"
 base_sha=$("$git_bin" -C "$clone" rev-parse HEAD)
 printf '{"version": "19.2.0", "rev": "4444444444444444444444444444444444444444", "platforms": {}}\n' >"$clone/packages/omp-release.json"

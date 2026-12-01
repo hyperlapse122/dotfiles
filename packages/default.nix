@@ -9,6 +9,7 @@ in
   decide = import ./decide.nix { inherit pkgs; };
   impeccable = import ./impeccable.nix { inherit pkgs inputs; };
   omp = import ./omp.nix { inherit pkgs; };
+  orca = import ./orca.nix { inherit pkgs; };
 }
 // pkgs.lib.optionalAttrs pkgs.stdenv.hostPlatform.isLinux {
   disko = inputs.disko.packages.${system}.disko;
@@ -31,6 +32,7 @@ in
   );
   opencode-release = agentTools.opencodeRelease;
   opencode = import ./opencode.nix { inherit pkgs; };
+  orca-release = agentTools.orcaRelease;
   omp-release = agentTools.ompRelease;
   npm-release = agentTools.npmRelease;
   acpx = import ./acpx.nix { inherit pkgs; };

@@ -39,6 +39,11 @@ let
       executables = [ "discord" ];
       desktopEntries = [ "discord.desktop" ];
     }
+    {
+      pname = "orca-ide";
+      executables = [ "orca-ide" ];
+      desktopEntries = [ "orca-ide.desktop" ];
+    }
   ];
 in
 pkgs.runCommand "desktop-packages-tests" { } ''

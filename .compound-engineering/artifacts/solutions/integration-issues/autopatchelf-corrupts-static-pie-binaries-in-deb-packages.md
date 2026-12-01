@@ -1,8 +1,9 @@
 ---
 title: "autoPatchelfHook corrupts static-pie and prebuilt Go binaries bundled in a .deb, and postFixup runs before the hook"
 date: "2026-10-01"
+last_updated: "2026-12-01"
 category: integration-issues
-module: "ChatGPT, T3 Code CLI, and WiFiman Desktop packages (packages/chatgpt.nix, packages/t3code-cli.nix, packages/wifiman-desktop.nix)"
+module: "ChatGPT, T3 Code CLI, WiFiman Desktop, and Orca packages (packages/chatgpt.nix, packages/t3code-cli.nix, packages/wifiman-desktop.nix, packages/orca.nix)"
 problem_type: integration_issue
 component: tooling
 severity: medium
@@ -96,6 +97,7 @@ A static-pie binary relocates itself at startup and has no dynamic loader that w
 - When a package uses `autoPatchelfHook` with `appendRunpaths` or `runtimeDependencies`, run `file` over the unpacked tree and look for `static-pie linked`. autoPatchelf skips only `ET_EXEC` static binaries (`auto-patchelf.py:34-36`), so a static-pie binary will be patched.
 - Do not try to undo the hook's work in the `postFixup` attribute. A derivation's own `pre*`/`post*` string runs before that hook's `*Hooks` array (`setup.sh:211`), so it cannot run after `autoPatchelfPostFixup`. Set `dontAutoPatchelf = true` and call `autoPatchelf` yourself where the order matters.
 - When a check covers a binary that patching or wrapping can break, run it (`--version` is enough). Checking that the file exists and is executable passes on a binary that segfaults. Mutation-test the check by re-enabling the breaking step, as described in [mutation testing for check assertions](../best-practices/mutation-testing-reveals-decorative-nix-check-assertions.md).
+- A "status 128 or more fails" run check catches only crashes. A dynamically linked helper whose library or interpreter is missing never starts and exits 127, not by a signal. `ld.so` prints `error while loading shared libraries`, and when `timeout` launches the file, it prints `failed to run command`. Raising the threshold to 126 is not a fix either. Some helpers exec their arguments and exit 127 on their own: Orca's `orca-provider-exec` prints `exec %s failed` when handed `--version`. The Orca package's installCheck (`packages/orca.nix`) therefore fails on a signal status, other than `timeout`'s 124, or on one of those loader messages in the helper's stderr. It never relies on the exit status alone. This check has not been mutation-tested yet: the Mac that wrote it cannot build x86_64-linux.
 - Before removing this workaround, confirm that nixpkgs' `is_static_executable` also covers `ET_DYN` files without `.interp`, or that `autoPatchelfPostFixup` skips them. Then rebuild with the automatic hook re-enabled and confirm that the `t3code` check stays green on x86_64.
 - A prebuilt Go binary with an interpreter breaks the same way; see the next section. Give a runpath only to the files that `dlopen` the library, never through `appendRunpaths`, which reaches every ELF file.
 
