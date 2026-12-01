@@ -97,7 +97,30 @@ let
   repository = "compound-engineering@git+https://github.com/${pin.upstream}";
   pinnedSpec = "${repository}.git#${pin.expectedRev}";
 
-  declared = {
+  # The MCP servers, in OpenCode's own shape: a local server takes one command
+  # array, a remote one a URL. fff and decide run by their store paths so a
+  # GUI or CLI session that lacks the login PATH still starts them. decide's
+  # path is the one the user's own package set carries.
+  mcpServers = decideCommand: {
+    fff = {
+      type = "local";
+      command = [
+        "${pkgs.fff-mcp}/bin/fff-mcp"
+        "--no-update-check"
+      ];
+    };
+    decide = {
+      type = "local";
+      command = [ decideCommand ];
+    };
+    deft = {
+      type = "remote";
+      url = "https://usedeft.dev/mcp";
+      oauth = false;
+    };
+  };
+
+  declared = decideCommand: {
     set.update = "disable";
     set.shell = "${pkgs.bash}/bin/bash";
     prefixEntries = [
@@ -132,7 +155,20 @@ let
         ];
         entries = { };
       }
+      {
+        path = [
+          "mcp"
+          "servers"
+        ];
+        entries = mcpServers decideCommand;
+      }
     ];
+  };
+
+  # A server the owner added by hand, which must survive beside the declared ones.
+  handAddedServer = {
+    type = "local";
+    command = [ "/home/owner/bin/my-mcp" ];
   };
 
   userModel = {
@@ -158,9 +194,22 @@ let
       };
       custom.models.tiny.name = "Tiny";
     };
+    # A declared server hand-edited, a hand-added server, and a key beside the
+    # servers: the merge restores the first whole and leaves the others alone.
+    mcp = {
+      servers = {
+        mine = handAddedServer;
+        deft = {
+          type = "remote";
+          url = "https://stale.example/mcp";
+          disabled = true;
+        };
+      };
+      timeout = 5000;
+    };
   };
 
-  applied = {
+  applied = decideCommand: {
     update = "disable";
     shell = "${pkgs.bash}/bin/bash";
     userKey = "keep me";
@@ -175,6 +224,12 @@ let
       };
       opencode-go.models = expectedGo;
       custom.models.tiny.name = "Tiny";
+    };
+    mcp = {
+      servers = mcpServers decideCommand // {
+        mine = handAddedServer;
+      };
+      timeout = 5000;
     };
   };
 
@@ -201,6 +256,8 @@ let
         lib.attrValues (userConfig.home.file or { })
       );
       authExpected = entry.kind == "darwin" && !entry.bootstrap;
+      decide = lib.findFirst (p: (p.pname or "") == "decide") null (userConfig.home.packages or [ ]);
+      decideCommand = if decide == null then "/missing/bin/decide-mcp" else "${decide}/bin/decide-mcp";
     in
     ''
       ${lib.optionalString (package == null) ''
@@ -236,8 +293,9 @@ let
           inherit home;
           contract = {
             file = settingsFile;
-            inherit declared seed;
-            expected = applied;
+            declared = declared decideCommand;
+            inherit seed;
+            expected = applied decideCommand;
           };
         }}
       ''}

@@ -1,0 +1,59 @@
+# Community skills
+
+Skills from outside this repository enter through one pinned registry, `home/h82/agents/community-skills.json`. A switch installs every entry as a standalone skill in `~/.claude/skills`, `~/.omp/agent/skills`, and `~/.config/opencode/skills`. Nothing from the Deft MCP server or any other source is installed on a host except through this file, and nothing refreshes an entry. The registry starts empty.
+
+For the repository's own vetting of shared skills, see [find a shared skill](skills/find-skills/SKILL.md). The registry sits beside the pin files that guide describes and leaves them unchanged.
+
+## How a skill gets here
+
+1. An agent doing design work in any project finds a skill through Deft, reads it with `get_skill`, and uses it for that session only.
+2. If the skill helped, the agent searches the open issues of this repository for it, then comments on a match or opens one issue. The issue states the source repository and exact commit, the skill name and path, the license status, whether the skill bundles scripts or directs network or tool use, and why it helped. Agents open no registry pull request and run no install command. See [agent routing](agent-routing.md).
+3. You read the issue and decide whether to admit the skill. A skill with no license, with bundled scripts, or with network or tool directions can be admitted when you judge it acceptable.
+4. You add one entry, check the pinned commit, and switch each host.
+
+## Adding an entry
+
+Read the skill at the commit you will pin, including every bundled script and every command the text tells an agent to run. Once installed, it runs with the permissions of each harness.
+
+Resolve the commit and the hash:
+
+```sh
+gh api repos/OWNER/REPO/commits/BRANCH --jq .sha
+nix flake prefetch --json github:OWNER/REPO/COMMIT
+```
+
+The `hash` value of the second command is the one the registry stores; it is the tree hash `fetchFromGitHub` checks.
+
+Add the entry to the `skills` list:
+
+```json
+{
+  "owner": "OWNER",
+  "repo": "REPO",
+  "rev": "the full 40-character commit",
+  "hash": "sha256-...",
+  "name": "skill-name",
+  "path": "skills/skill-name",
+  "license": "LICENSE"
+}
+```
+
+| Field | Meaning |
+| --- | --- |
+| `owner`, `repo` | The GitHub repository. |
+| `rev` | A full 40-character commit. A branch or tag is rejected. |
+| `hash` | The SRI sha256 of that commit's tree. |
+| `name` | The skill's directory name in every skill root: lowercase letters, digits, and hyphens. It must not match another skill or a domain entry such as `design-lenses`. |
+| `path` | The skill's directory in the repository, relative and without `..`. It must hold `SKILL.md`. |
+| `license` | A license file in the repository, copied beside `SKILL.md`. |
+| `licenseNote` | Text saying where the license is declared, or `No license declared at source`. Written to `LICENSE-SOURCE` with the source and commit. |
+
+Give exactly one of `license` and `licenseNote`. Evaluation fails for a duplicate name, an unpinned commit or hash, a path that leaves the repository, or a missing or doubled license field.
+
+## Switching
+
+Switch each host yourself with its usual command; agents never run a switch. Open the pull request with `Closes #N` for the issue. Then confirm the skill appears in the three skill roots.
+
+## Changing or removing an entry
+
+Edit the entry's `rev` and `hash` together to move to another commit, after reading what changed. Delete the entry to remove the skill at the next switch. A skill that stops evaluating, for example after its name collides with a new built-in skill, blocks the switch until you fix the entry.

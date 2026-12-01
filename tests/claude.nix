@@ -153,8 +153,9 @@ let
     leftArrowOpensAgents = false;
   };
 
-  # The user-scope fff MCP server, by its store path so a GUI or CLI session
-  # that lacks the login PATH still starts it.
+  # The user-scope MCP servers. fff and decide run by their store paths so a
+  # GUI or CLI session that lacks the login PATH still starts them; deft is a
+  # remote server that needs no credentials.
   globalConfigEntries = decideCommand: [
     {
       path = [ "mcpServers" ];
@@ -166,6 +167,10 @@ let
       entries.decide = {
         type = "stdio";
         command = decideCommand;
+      };
+      entries.deft = {
+        type = "http";
+        url = "https://usedeft.dev/mcp";
       };
     }
   ];

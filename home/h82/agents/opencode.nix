@@ -39,6 +39,10 @@ let
     ) goCatalog
   );
 
+  fff = import ./fff-server.nix { inherit pkgs; };
+  decide = import ./decide-server.nix { inherit config pkgs; };
+  deft = import ./deft-server.nix;
+
   # The release the Compound Engineering flake input is pinned to, in the
   # name@spec form OpenCode already accepts, so the entry an earlier unpinned
   # install left in the file is replaced rather than joined by a second one.
@@ -85,6 +89,28 @@ let
             "models"
           ];
           entries = { };
+        }
+        {
+          path = [
+            "mcp"
+            "servers"
+          ];
+          entries = {
+            fff = {
+              type = "local";
+              command = [ fff.command ] ++ fff.args;
+            };
+            decide = {
+              type = "local";
+              command = [ decide.command ];
+            };
+            deft = {
+              type = "remote";
+              inherit (deft) url;
+              # Deft needs no login, so OpenCode is told not to probe for OAuth.
+              oauth = false;
+            };
+          };
         }
       ];
     }

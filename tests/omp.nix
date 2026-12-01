@@ -14,6 +14,13 @@
   - The ompConfig activation, executed in a scratch HOME, installs a
     ~/.omp/agent/config.yml byte-identical to the declared mapping below, which
     catches both drift toward omp's runtime writes and omissions.
+  - The ompMcp activation runs after installPackages. Executed in a scratch
+    HOME over a seeded ~/.omp/agent/mcp.json, it writes fff and decide as stdio
+    servers and deft as an HTTP server under mcpServers, keeps a server added
+    by hand and the top-level disabledServers list, and restores a declared
+    server whose entry was hand-edited. No Home Manager file targets mcp.json,
+    which omp rewrites. How the merger treats an empty or malformed file is
+    covered by the agent-settings check.
   - On a production macOS output, the ompAuth activation runs after secret
     publication and the settings copy. Executed against a recording stub, it
     hands omp-auth-sync the managed omp and each published key file under its
@@ -39,6 +46,8 @@ let
   inherit (pkgs) lib;
 
   esc = value: lib.escapeShellArg (toString value);
+
+  executeActivation = import ./lib/agent-activation.nix { inherit pkgs; };
 
   omp = import ../packages/omp.nix { inherit pkgs; };
   pin = builtins.fromJSON (builtins.readFile ../packages/omp-release.json);
@@ -171,6 +180,98 @@ let
       ''}
     '';
 
+  mcpFile = ".omp/agent/mcp.json";
+
+  # The MCP servers, in omp's own shape: a stdio server takes a command and its
+  # arguments, an HTTP one a URL. fff and decide run by their store paths so a
+  # session that lacks the login PATH still starts them; decide's path is the
+  # one the user's own package set carries.
+  mcpServers = decideCommand: {
+    fff = {
+      type = "stdio";
+      command = "${pkgs.fff-mcp}/bin/fff-mcp";
+      args = [ "--no-update-check" ];
+    };
+    decide = {
+      type = "stdio";
+      command = decideCommand;
+    };
+    deft = {
+      type = "http";
+      url = "https://usedeft.dev/mcp";
+    };
+  };
+
+  # A server the owner added by hand, and a denylist entry `/mcp disable`
+  # recorded for a server defined in another tool's file; both must outlive a
+  # switch. A declared server the owner hand-edited is restored whole.
+  handAddedServer = {
+    type = "stdio";
+    command = "/home/owner/bin/my-mcp";
+  };
+  mcpSeed = {
+    mcpServers = {
+      mine = handAddedServer;
+      deft = {
+        type = "http";
+        url = "https://stale.example/mcp";
+        enabled = false;
+      };
+    };
+    disabledServers = [ "fff" ];
+  };
+
+  assertMcp =
+    entry: user:
+    let
+      hostName = entry.name;
+      activation = user.home.activation.ompMcp or null;
+      script = if activation == null then "" else (activation.data or "");
+      decide = lib.findFirst (p: (p.pname or "") == "decide") null (user.home.packages or [ ]);
+      decideCommand = if decide == null then "/missing/bin/decide-mcp" else "${decide}/bin/decide-mcp";
+      home = user.home.homeDirectory or "";
+      targeted = lib.any (file: (file.target or "") == mcpFile) (lib.attrValues (user.home.file or { }));
+    in
+    ''
+      ${lib.optionalString (activation == null) ''
+        echo 'missing home.activation.ompMcp on ${hostName}' >&2
+        failed=1
+      ''}
+      ${lib.optionalString (activation != null) ''
+        # After installPackages, so a refusal cannot strand linkGeneration and
+        # installPackages behind it.
+        if [ ${
+          esc (lib.boolToString (lib.elem "installPackages" (activation.after or [ ])))
+        } != true ]; then
+          echo 'ompMcp must run after installPackages on ${hostName}' >&2
+          failed=1
+        fi
+        ${executeActivation {
+          inherit script home;
+          contract = {
+            file = mcpFile;
+            declared.ownEntries = [
+              {
+                path = [ "mcpServers" ];
+                entries = mcpServers decideCommand;
+              }
+            ];
+            seed = mcpSeed;
+            expected = {
+              mcpServers = mcpServers decideCommand // {
+                mine = handAddedServer;
+              };
+              disabledServers = [ "fff" ];
+            };
+          };
+        }}
+      ''}
+      if [ ${esc (lib.boolToString targeted)} != false ]; then
+        echo 'Home Manager must not target ~/${mcpFile} on ${hostName}; omp rewrites it' >&2
+        failed=1
+      fi
+    '';
+
   assertEntry =
     entry:
     let
@@ -212,6 +313,7 @@ let
           failed=1
         fi
       ''}
+      ${assertMcp entry user}
       ${assertAuth entry user}
     '';
 in

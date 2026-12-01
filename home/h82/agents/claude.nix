@@ -168,6 +168,7 @@ let
   # user adds with `claude mcp add -s user`.
   fff = import ./fff-server.nix { inherit pkgs; };
   decide = import ./decide-server.nix { inherit config pkgs; };
+  deft = import ./deft-server.nix;
   declaredGlobalConfig = pkgs.writeText "claude-declared-global-config.json" (
     builtins.toJSON {
       set = globalConfigTier;
@@ -181,6 +182,10 @@ let
           entries.decide = {
             type = "stdio";
             inherit (decide) command;
+          };
+          entries.deft = {
+            type = "http";
+            inherit (deft) url;
           };
         }
       ];
