@@ -33,7 +33,7 @@ The omp pin and the checked-in `_omp` are updated together by the update workflo
 
 - R1. When the update workflow moves the omp pin, it regenerates `packages/zsh-completions/_omp` from that pinned binary in the same run.
 - R2. The regenerated file is committed together with the pin files, so no commit on the update branch has a pin without its matching completion.
-- R3. If regeneration fails, the omp pin, `flake.nix`, and `flake.lock` revert to their pre-update state with a warning, as a failed `omp-release` already does.
+- R3. If regeneration fails, the omp pin and `_omp` revert to their pre-update state with a warning, and the flake tag and lock stay unmoved, as a failed `omp-release` already does.
 - R4. The Darwin `cmp` guard in `packages/zsh-completions.nix` is unchanged and still fails on drift from any other source.
 - R5. The update-workflow shell test covers the regeneration, the commit contents, and the revert on failure.
 
@@ -51,7 +51,7 @@ The omp pin and the checked-in `_omp` are updated together by the update workflo
 ### Key Technical Decisions
 
 - KTD1. **Regenerate in the update workflow, not at build time.** Making `_omp` a pure build output requires executing the omp binary inside the Nix build on both systems. The Linux sandbox cannot (nix-ld), and the checked-in copy exists because of that. The update job runs on `ubuntu-24.04` outside the Nix sandbox, where the Linux release binary runs directly, and it already owns every other pin refresh. Rejected: build-time generation (breaks Linux builds), import-from-derivation (same sandbox limit), generating from the `omp` flake input's source (needs a Bun build of the CLI just for a script).
-- KTD2. **One shape, after the omp relock.** In the omp branch of the update step, after the relock and rev check, run `nix build .#omp --no-link --print-out-paths`, execute `<out>/bin/omp completions zsh` into `packages/zsh-completions/_omp`, and add that file to the `commit_if_pin_changed omp` file list. A failure restores `packages/omp-release.json flake.nix flake.lock packages/zsh-completions/_omp` with `git checkout --` and prints a `::warning`.
+- KTD2. **One shape, before the omp relock.** In the omp branch of the update step, right after the pin changes and before the flake tag and relock move, run `nix build .#omp --no-link --print-out-paths`, execute `<out>/bin/omp completions zsh` into `packages/zsh-completions/_omp`, and add that file to the `commit_if_pin_changed omp` file list. A failure restores only `packages/omp-release.json packages/zsh-completions/_omp` with `git checkout --` and prints a `::warning`; restoring `flake.nix` or `flake.lock` would discard edits earlier steps made in the same run.
 - KTD3. **Keep the Darwin guard.** It is the only check that runs the macOS build of omp, and it still catches a hand-edited pin.
 
 ### Assumptions
