@@ -74,7 +74,7 @@ EOF
   }
 }
 EOF
-  mkdir -p "$clone/home/h82/agents" "$clone/packages/acpx"
+  mkdir -p "$clone/home/h82/agents" "$clone/packages/acpx" "$clone/packages/zsh-completions"
   cat >"$clone/home/h82/agents/agent-plugin-pins.nix" <<'EOF'
 {
   compound-engineering = {
@@ -94,6 +94,7 @@ EOF
   printf '{"version": "19.1.1", "rev": "3333333333333333333333333333333333333333", "platforms": {}}\n' >"$clone/packages/omp-release.json"
   printf '{"version": "0.20.0"}\n' >"$clone/packages/acpx-release.json"
   printf '{"lockfileVersion": 3, "name": "acpx"}\n' >"$clone/packages/acpx/package-lock.json"
+  printf '# omp completion 19.1.1\n' >"$clone/packages/zsh-completions/_omp"
   printf 'base\n' >"$clone/tracked.txt"
   "$git_bin" -C "$clone" add -A
   "$git_bin" -C "$clone" commit -qm init
@@ -137,6 +138,13 @@ case "\$*" in
     fi
     if [[ \${OMP_UNCHANGED:-0} == 1 ]]; then exit 0; fi
     printf '{"version": "19.2.0", "rev": "4444444444444444444444444444444444444444", "platforms": {}}\n' >packages/omp-release.json
+    ;;
+  "build .#omp --no-link --print-out-paths")
+    if [[ " \${FAIL_SOFT:-} " == *" omp-completion "* ]]; then exit 1; fi
+    mkdir -p "$scratch/$name-omp/bin"
+    printf '#!%s\n[[ \$* == "completions zsh" ]] || exit 2\nprintf "# omp completion %%s\\n" "\$(jq -r .version packages/omp-release.json)"\n' "$BASH" >"$scratch/$name-omp/bin/omp"
+    chmod +x "$scratch/$name-omp/bin/omp"
+    printf '%s\n' "$scratch/$name-omp"
     ;;
   "flake lock --update-input omp")
     jq --arg rev "\${OMP_LOCKED_REV:-4444444444444444444444444444444444444444}" \
@@ -250,6 +258,10 @@ grep -qx 'flake lock --update-input omp' "$scratch/update-all-nix.log" ||
   fail 'update step did not relock only the omp input'
 pass 'a new omp pin moves the flake tag and relocks the omp input'
 
+[[ $(<"$clone/packages/zsh-completions/_omp") == '# omp completion 19.2.0' ]] ||
+  fail "a new omp pin did not regenerate the zsh completion: $(cat "$clone/packages/zsh-completions/_omp")"
+pass 'a new omp pin regenerates the zsh completion from the pinned binary'
+
 read -r status clone <<<"$(run_update_step update-omp-unchanged OMP_UNCHANGED=1)"
 ((status == 0)) || fail "an unchanged omp pin aborted the update step: $(cat "$scratch/update-omp-unchanged-step.log")"
 grep -q 'github:can1357/oh-my-pi/v19.1.1"' "$clone/flake.nix" ||
@@ -258,6 +270,12 @@ if grep -qx 'flake lock --update-input omp' "$scratch/update-omp-unchanged-nix.l
   fail 'an unchanged omp pin relocked the omp input'
 fi
 pass 'an unchanged omp pin leaves the flake tag and lock alone'
+[[ $(<"$clone/packages/zsh-completions/_omp") == '# omp completion 19.1.1' ]] ||
+  fail 'an unchanged omp pin rewrote the zsh completion'
+if grep -qx 'build .#omp --no-link --print-out-paths' "$scratch/update-omp-unchanged-nix.log"; then
+  fail 'an unchanged omp pin rebuilt omp'
+fi
+pass 'an unchanged omp pin leaves the zsh completion alone'
 
 read -r status clone <<<"$(run_update_step update-omp-soft-fail FAIL_SOFT=omp)"
 ((status == 0)) || fail "a failing omp release aborted the update step: $(cat "$scratch/update-omp-soft-fail-step.log")"
@@ -271,6 +289,21 @@ if grep -qx 'flake lock --update-input omp' "$scratch/update-omp-soft-fail-nix.l
   fail 'a failing omp release relocked the omp input'
 fi
 pass 'a failing omp release warns, restores its pin, and leaves the flake tag alone'
+
+read -r status clone <<<"$(run_update_step update-omp-completion-fail "FAIL_SOFT=omp-completion")"
+((status == 0)) || fail "a failing omp completion aborted the update step: $(cat "$scratch/update-omp-completion-fail-step.log")"
+grep -q '^::warning title=omp update skipped::the pinned omp could not regenerate' "$scratch/update-omp-completion-fail-step.log" ||
+  fail "missing omp completion warning: $(cat "$scratch/update-omp-completion-fail-step.log")"
+[[ -z $("$git_bin" -C "$clone" status --porcelain packages/omp-release.json packages/zsh-completions/_omp) ]] ||
+  fail 'a failing omp completion left a changed pin or completion'
+grep -q 'github:can1357/oh-my-pi/v19.1.1"' "$clone/flake.nix" ||
+  fail 'a failing omp completion moved the flake tag'
+if grep -qx 'flake lock --update-input omp' "$scratch/update-omp-completion-fail-nix.log"; then
+  fail 'a failing omp completion relocked the omp input'
+fi
+grep -q '"2.3.2"' "$clone/packages/opencode-release.json" ||
+  fail 'a failing omp completion stopped later updates'
+pass 'a failing omp completion warns, restores the pin and completion, and lets later updates continue'
 
 read -r status _ <<<"$(run_update_step update-omp-rev-mismatch OMP_LOCKED_REV=5555555555555555555555555555555555555555)"
 ((status != 0)) || fail 'update step accepted an omp lock that differs from the pinned revision'
@@ -359,14 +392,15 @@ base_sha=$("$git_bin" -C "$clone" rev-parse HEAD)
 printf '{"version": "19.2.0", "rev": "4444444444444444444444444444444444444444", "platforms": {}}\n' >"$clone/packages/omp-release.json"
 sed -i 's#oh-my-pi/v19.1.1#oh-my-pi/v19.2.0#' "$clone/flake.nix"
 sed -i 's/3333333333333333333333333333333333333333/4444444444444444444444444444444444444444/' "$clone/flake.lock"
+printf '# omp completion 19.2.0\n' >"$clone/packages/zsh-completions/_omp"
 (cd "$clone" && bash -e -c "$push_script") >"$scratch/omp-bump-step.log" 2>&1 ||
   fail "the push step failed on the omp update: $(tail -n 5 "$scratch/omp-bump-step.log")"
 commits=$("$git_bin" -C "$clone" log --format='%H %s' "$base_sha..HEAD")
 [[ $(wc -l <<<"$commits") == 1 && $commits == *' chore(packages): bump omp to 19.2.0' ]] ||
   fail "expected one omp bump commit, found: $commits"
 files=$("$git_bin" -C "$clone" show --format= --name-only HEAD | sort | paste -sd ' ')
-[[ $files == 'flake.lock flake.nix packages/omp-release.json' ]] ||
-  fail "the omp bump carries $files, want flake.lock flake.nix packages/omp-release.json"
-pass 'an omp update lands as one commit carrying its pin, the flake tag, and the lock'
+[[ $files == 'flake.lock flake.nix packages/omp-release.json packages/zsh-completions/_omp' ]] ||
+  fail "the omp bump carries $files, want flake.lock flake.nix packages/omp-release.json packages/zsh-completions/_omp"
+pass 'an omp update lands as one commit carrying its pin, the flake tag, the lock, and the zsh completion'
 
 python3 "$runner" "$workflow" "$publisher" "$verifier"

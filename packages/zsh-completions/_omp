@@ -24,7 +24,7 @@ _omp_models_list() {
 	done
 	_values -s , 'models' $items
 }
-_omp_tools() { _values -s , 'tools' read bash edit ast_grep ast_edit ask debug eval github glob grep find lsp checkpoint rewind context_notes new_context security_scan task wait todo web_search write memory_edit retain recall reflect learn manage_skill }
+_omp_tools() { _values -s , 'tools' read bash edit ast_grep ast_edit ask debug eval github gitlab glob grep find lsp checkpoint rewind context_notes new_context security_scan task wait todo web_search write memory_edit retain recall reflect learn manage_skill }
 
 _omp_commands() {
 	local -a commands
@@ -32,7 +32,7 @@ _omp_commands() {
 		'acp:Run omp as an ACP (Agent Client Protocol) server over stdio'
 		'agents:Manage bundled task agents'
 		'anonymize:Write a shareable copy of a session and its subagents  turn contents redacted, metadata kept, paths and literals replaced by consistent mock tokens'
-		'auth:Export or import stored provider credentials (API keys and OAuth logins) as JSON'
+		'auth:Export or import stored provider credentials (API keys and OAuth logins) as JSON, or show or set the key that encrypts them'
 		'auth-broker:Manage the omp auth-broker (credential vault)'
 		'auth-gateway:Run an auth-gateway  an HTTP forward proxy backed by the configured broker, or JSON lines on stdio with your own credentials'
 		'bash:Run bash 5.3 on the built-in shell engine (all arguments go to bash)'
@@ -113,7 +113,7 @@ _omp_cmd_anonymize() {
 _omp_cmd_auth() {
 	_arguments -s \
 		'(-h --help)'{-h,--help}'[Show help]' \
-		':action:(export import)' \
+		':action:(export import key)' \
 		':file:_files'
 }
 
@@ -245,6 +245,7 @@ _omp_cmd_config() {
 		'(-h --help)'{-h,--help}'[Show help]' \
 		'--json[Output JSON]' \
 		'--scope[With list  only the keys the "global" (config.yml in the agent dir) or "project" (<cwd>/.omp) layer sets, as written]:value:(global project)' \
+		'*--config[Load an extra config.yml-style overlay for get/list (repeatable)]:file:_files' \
 		':action:(list get set reset path init-xdg)' \
 		':key:_files' \
 		':value:_files'
@@ -677,6 +678,7 @@ _omp() {
 		'--smol[Smol/fast model for lightweight tasks (or PI_SMOL_MODEL env)]:model:_omp_call models' \
 		'--slow[Slow/reasoning model for thorough analysis (or PI_SLOW_MODEL env)]:model:_omp_call models' \
 		'--plan[Plan model for architectural planning (or PI_PLAN_MODEL env)]:model:_omp_call models' \
+		'--preset[Start on a saved model preset (its role models and default thinking level)]:file:_files' \
 		'--goal[Start fresh in goal mode (interactive only; bypasses autoResume; no positional prompt, startup plan mode, or explicit resume)]:file:_files' \
 		'--prewalk[Switch from the active model to a fast/cheap model at the first edit/write after the plan’s todo list exists (default off; see prewalk.enabled)]' \
 		'--no-prewalk[Disable prewalk, including prewalk.auto, even if prewalk.enabled is set]' \
@@ -715,7 +717,7 @@ _omp() {
 		'--service-tier[OpenAI service tier for this session (none omits service_tier)]:value:(none auto default flex scale priority ultrafast)' \
 		'--hide-thinking[Hide thinking blocks in TUI output (display only, does not disable model thinking)]' \
 		'--advisor[Enable the advisor runtime (passively reviews each turn and injects notes)]' \
-		'--wait-async[Print mode  before exiting, wait for this run’s background jobs and wake the session with each result (async.printWake); no time limit unless --max-time is set]' \
+		'--wait-async[Print mode  before exiting, wait for this run’s background jobs and wake the session with each result, even when async.printWake is off; no time limit unless --max-time is set]' \
 		'--external-thinking[Use a private scratchpad while disabling supported GPT, Claude, and Gemini reasoning (at your own risk  providers have flagged this request shape as abuse)]' \
 		'*--hook[Load a hook/extension file (can be used multiple times)]:file:_files' \
 		'*'{-e,--extension}'[Load an extension file (can be used multiple times)]:file:_files' \
@@ -729,6 +731,7 @@ _omp() {
 		'--spinner-interval[Milliseconds between spinner frames (default 80, terminal title 250; 0 = static). Overrides tui.spinnerInterval and PI_SPINNER_INTERVAL for this run]:file:_files' \
 		'--max-fps[Repaint ceiling in frames per second (default 30; 1-120); keystroke echo keeps 30 fps. Overrides tui.maxFps and PI_MAX_FPS for this run]:file:_files' \
 		'--motion[Animation preset  full (default), reduced (250 ms spinners, no shimmer or blink), or none (static). Overrides tui.motion and PI_MOTION for this run]:file:_files' \
+		'--prepaint[Draw the composer before startup finishes  on (default; skipped when other flags or a --config overlay would change that frame), off, or force]:value:(on off force)' \
 		'--no-ui[With --mode rpc or rpc-ui  run extensions headless (rpc-ui tool UI remains enabled)]' \
 		'--print-thoughts[Include thinking blocks in print mode text output]' \
 		'--max-time[Stop the session after this duration (e.g., 600, 10m, 1h)]:file:_files' \
