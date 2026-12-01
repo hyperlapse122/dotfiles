@@ -215,6 +215,7 @@ let
       masExe = lib.getExe entry.host.pkgs.mas;
       peers = lib.concatStringsSep "," (expectedPeers user.home.packages);
       acpx = lib.getExe (import ../packages/acpx.nix { inherit (entry.host) pkgs; });
+      orca = import ../packages/orca.nix { inherit (entry.host) pkgs; };
       # Only these four Dock keys may be written; the rest stay the user's.
       expectedDock = pkgs.writeText "expected-dock.json" (
         builtins.toJSON {
@@ -398,6 +399,11 @@ let
 
       [ "$(readlink -f "$gen/home-path/bin/acpx" || true)" = ${lib.escapeShellArg acpx} ] \
         || bad "acpx on PATH is not the packaged binary"
+
+      [ "$(readlink -f "$gen/home-path/bin/orca" || true)" = "$(readlink -f ${orca}/bin/orca)" ] \
+        || bad "orca on PATH is not the CLI bundled in the pinned Orca.app"
+      [ -d "$gen/home-path/Applications/Orca.app" ] \
+        || bad "Orca.app is not in the Home Manager Applications that copyApps copies"
 
       [ -x "$gen/home-path/bin/sccache" ] || bad "sccache is missing from PATH"
       cargoBlock=$TMPDIR/cargo-settings-$variant.sh

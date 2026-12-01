@@ -25,6 +25,7 @@ in
   ]
   ++ [
     ./dev
+    ./orca.nix
     ./security
     ./shell
     ./t3-retirement.nix
