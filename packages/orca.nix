@@ -191,17 +191,24 @@ else
       fail() { echo "orca-ide: $*" >&2; exit 1; }
       orca=$out/opt/Orca
 
-      # Run each local helper far enough to prove it loads; a broken runpath or
-      # interpreter crashes with a signal (status 128 or more).
+      # Run each local helper far enough to prove it loads. The exit status alone
+      # cannot tell: orca-provider-exec execs its arguments and may itself exit
+      # 127. A missing library or interpreter is recognized by the loader's or
+      # timeout's message instead, and a broken binary by a signal (status 128
+      # or more); 124 is the timeout of a helper that waits for input.
       for bin in resources/bin/orca-sidecar resources/bin/orca-provider-exec \
         resources/bin/journal-file-lock resources/bin/orca-wayland-clipboard \
         resources/ripgrep/linux-x64/rg; do
         [ -x "$orca/$bin" ] || fail "$bin is missing"
         status=0
-        timeout 5 "$orca/$bin" --version </dev/null >/dev/null 2>&1 || status=$?
+        err=$(timeout 5 "$orca/$bin" --version </dev/null 2>&1 >/dev/null) || status=$?
         if [ "$status" -ge 128 ] && [ "$status" -ne 124 ]; then
           fail "the bundled $bin does not run (status $status)"
         fi
+        case $err in
+          *'error while loading shared libraries'* | *'failed to run command'* | *'cannot execute'*)
+            fail "the bundled $bin does not load: $err" ;;
+        esac
       done
       ELECTRON_RUN_AS_NODE=1 "$orca/orca-ide" -e 'process.exit(0)' \
         || fail "the Electron binary does not run in Node mode"
