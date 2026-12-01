@@ -2,7 +2,8 @@
 let
   # The pinned Linux release needs nix-ld on the host, so the build sandbox
   # cannot execute it. Linux installs this generated copy; Darwin regenerates
-  # it from the pinned package and fails if the checked-in copy drifts.
+  # it from the pinned package and fails if the checked-in copy drifts. The
+  # update workflow regenerates the copy whenever it moves the omp pin.
   ompCompletion = ./zsh-completions/_omp;
 in
 pkgs.runCommand "personal-zsh-completions"
