@@ -20,8 +20,6 @@ from release_pin import Failure, fetch, hex_to_sri, pinned_version, version_tupl
 
 DEFAULT_SOURCE_URL = "https://api.github.com/repos/stablyai/orca/releases?per_page=100"
 
-# Every system a host in this flake can be, and the release file installed on
-# it. Both names carry the version.
 TARGET_ASSETS = {
     "x86_64-linux": "orca-ide_{version}_amd64.deb",
     "aarch64-darwin": "Orca-{version}-arm64-mac.zip",

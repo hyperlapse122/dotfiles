@@ -40,8 +40,6 @@ let
       desktopEntries = [ "discord.desktop" ];
     }
     {
-      # Orca's CLI is orca-ide on Linux; the package adds no bin/orca, which
-      # its installCheck enforces.
       pname = "orca-ide";
       executables = [ "orca-ide" ];
       desktopEntries = [ "orca-ide.desktop" ];
