@@ -1,23 +1,18 @@
 name: Nix
 on:
   pull_request:
-    types: [opened, synchronize, reopened, labeled]
+    types: [opened, synchronize, reopened]
   workflow_dispatch:
   push:
     branches: [main]
-# A push cancels the previous run on the ref. A label event gets a group of
-# its own, so it never cancels the run already on the head (which would leave
-# a cancelled run there) and no later event cancels it: adding full-ci starts
-# a run with only the closure jobs beside the existing run, and any other
-# label starts a run with no jobs.
+# A push cancels the previous run on the ref, closure jobs included.
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}${{ github.event.action == 'labeled' && format('-labeled-{0}', github.run_id) || '' }}
+  group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 permissions:
   contents: read
 jobs:
   fmt:
-    if: github.event.action != 'labeled'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
@@ -27,7 +22,6 @@ jobs:
         run: nix fmt -- --ci
 
   agent-check:
-    if: github.event.action != 'labeled'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
@@ -89,7 +83,7 @@ jobs:
   markdown-lint:
     needs: changes
     # Other events run markdown-lint in a light shard.
-    if: "!cancelled() && github.event_name == 'pull_request' && github.event.action != 'labeled' && needs.changes.result == 'success' && needs.changes.outputs.docs_only == 'true'"
+    if: "!cancelled() && github.event_name == 'pull_request' && needs.changes.result == 'success' && needs.changes.outputs.docs_only == 'true'"
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
@@ -99,9 +93,7 @@ jobs:
         run: nix build --no-link .#checks.x86_64-linux.markdown-lint
 
   changes:
-    # Of the label events, only full-ci needs the docs-only classifier; any
-    # other label leaves the run with no jobs.
-    if: github.event_name == 'pull_request' && (github.event.action != 'labeled' || github.event.label.name == 'full-ci')
+    if: github.event_name == 'pull_request'
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     outputs:
@@ -127,10 +119,12 @@ jobs:
     # validation, so this condition (not the implicit needs-succeeded
     # default) decides whether the job runs: any event other than
     # pull_request, or a classifier that did not complete successfully,
-    # always runs; only a definitive docs_only:true skips.
-    if: &run-light-checks >-
+    # always runs; only a definitive docs_only:true skips. The light jobs and
+    # the closure jobs share it, so every non-docs-only pull request builds
+    # the closures without a label.
+    if: &run-nix-checks >-
       !cancelled()
-      && (github.event_name != 'pull_request' || (github.event.action != 'labeled' && (needs.changes.result != 'success' || needs.changes.outputs.docs_only != 'true')))
+      && (github.event_name != 'pull_request' || needs.changes.result != 'success' || needs.changes.outputs.docs_only != 'true')
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     steps:
@@ -144,7 +138,7 @@ jobs:
 
   check-shard-names:
     needs: changes
-    if: *run-light-checks
+    if: *run-nix-checks
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     outputs:
@@ -166,7 +160,7 @@ jobs:
 
   check-shards:
     needs: [changes, check-shard-names]
-    if: *run-light-checks
+    if: *run-nix-checks
     runs-on: ubuntu-24.04
     timeout-minutes: 150
     strategy:
@@ -212,12 +206,7 @@ jobs:
 
   host-checks:
     needs: changes
-    if: &run-closure-checks >-
-      !cancelled()
-      && (github.event_name == 'push' || github.event_name == 'workflow_dispatch'
-      || (github.event_name == 'pull_request' && ((github.event.action == 'labeled' && github.event.label.name == 'full-ci')
-      || ((github.event.action == 'synchronize' || github.event.action == 'reopened') && contains(github.event.pull_request.labels.*.name, 'full-ci')))))
-      && (github.event_name != 'pull_request' || needs.changes.result != 'success' || needs.changes.outputs.docs_only != 'true')
+    if: *run-nix-checks
     runs-on: ubuntu-24.04
     timeout-minutes: 150
     steps:
@@ -232,7 +221,7 @@ jobs:
 
   vm-check-names:
     needs: changes
-    if: *run-closure-checks
+    if: *run-nix-checks
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     outputs:
@@ -254,7 +243,7 @@ jobs:
 
   vm-checks:
     needs: [changes, vm-check-names]
-    if: *run-closure-checks
+    if: *run-nix-checks
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     strategy:
@@ -281,7 +270,7 @@ jobs:
 
   hosts:
     needs: changes
-    if: *run-closure-checks
+    if: *run-nix-checks
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     outputs:
@@ -312,7 +301,7 @@ jobs:
 
   build:
     needs: [changes, hosts]
-    if: *run-closure-checks
+    if: *run-nix-checks
     runs-on: ubuntu-24.04
     timeout-minutes: 150
     strategy:
@@ -338,7 +327,7 @@ jobs:
 
   build-darwin:
     needs: [changes, hosts]
-    if: *run-closure-checks
+    if: *run-nix-checks
     # macOS outputs build on an Apple Silicon runner; nothing is activated.
     runs-on: macos-26
     timeout-minutes: 120

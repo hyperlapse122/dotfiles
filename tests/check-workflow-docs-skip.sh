@@ -22,7 +22,11 @@ def policy(w):
     triggers = w.get("on", w.get(True))
     assert triggers["push"]["branches"] == ["main"]
     assert "workflow_dispatch" in triggers
-    assert set(triggers["pull_request"]["types"]) == {"opened", "synchronize", "reopened", "labeled"}
+    # Adding a label starts no run, and no gate reads a label.
+    assert set(triggers["pull_request"]["types"]) == {"opened", "synchronize", "reopened"}
+    gates = [w["concurrency"]["group"]] + [job.get("if", "") for job in w["jobs"].values()]
+    for gate in gates:
+        assert "labeled" not in gate and "full-ci" not in gate, gate
     jobs = w["jobs"]
     assert "build-linux" not in jobs
     assert "needs" not in jobs["fmt"]
@@ -52,9 +56,7 @@ def policy(w):
 def evaluate(condition, ctx):
     """Evaluate a GitHub Actions expression over a flat context."""
     expression = condition.replace("!cancelled()", "True")
-    expression = expression.replace(
-        "contains(github.event.pull_request.labels.*.name, 'full-ci')", repr(ctx["has_label"]))
-    for name in ["github.event.label.name", "github.event.action", "github.event_name",
+    for name in ["github.event.action", "github.event_name",
                  "github.workflow", "github.ref", "github.run_id",
                  "needs.changes.result", "needs.changes.outputs.docs_only"]:
         expression = expression.replace(name, repr(ctx[name]))
@@ -66,10 +68,10 @@ def evaluate(condition, ctx):
 def interpolate(template, ctx):
     return re.sub(r"\$\{\{(.*?)\}\}", lambda m: str(evaluate(m[1].strip(), ctx)), template)
 
-def context(event, action="", added="", has_label=False, result="skipped", docs="", ref="refs/pull/7/merge", run_id="1"):
+def context(event, action="", result="skipped", docs="", ref="refs/pull/7/merge", run_id="1"):
     return {
-        "github.event_name": event, "github.event.action": action, "github.event.label.name": added,
-        "has_label": has_label, "needs.changes.result": result, "needs.changes.outputs.docs_only": docs,
+        "github.event_name": event, "github.event.action": action,
+        "needs.changes.result": result, "needs.changes.outputs.docs_only": docs,
         "github.workflow": "Nix", "github.ref": ref, "github.run_id": run_id,
     }
 
@@ -79,40 +81,27 @@ def runs(job, ctx):
 def behavior(w):
     jobs = w["jobs"]
     cases = [("push", ""), ("workflow_dispatch", "")] + [
-        ("pull_request", a) for a in ["opened", "synchronize", "reopened", "labeled"]]
-    for (event, action), added, has_label, result, docs in itertools.product(
-            cases, ["full-ci", "bug"], [False, True], ["success", "failure", "skipped"], ["true", "false", ""]):
-        if action != "labeled" and added != "full-ci":
-            continue
-        if action == "labeled" and added == "full-ci" and not has_label:
-            continue
-        ctx = context(event, action, added if action == "labeled" else "", has_label, result, docs)
+        ("pull_request", a) for a in ["opened", "synchronize", "reopened"]]
+    for (event, action), result, docs in itertools.product(
+            cases, ["success", "failure", "skipped"], ["true", "false", ""]):
+        ctx = context(event, action, result, docs)
         pr = event == "pull_request"
-        label_event = pr and action == "labeled"
+        # Only a classifier that succeeded and said docs-only skips the Nix
+        # jobs; the closure jobs run wherever the light jobs do.
         docs_skip = pr and result == "success" and docs == "true"
-        closure = (not pr or (label_event and added == "full-ci")
-                   or (action in {"synchronize", "reopened"} and has_label))
-        want = {"changes": pr and (not label_event or added == "full-ci"),
-                "fmt": not label_event,
-                "agent-check": not label_event,
-                "markdown-lint": not label_event and docs_skip}
-        want.update({name: not label_event and not docs_skip for name in light})
-        want.update({name: closure and not docs_skip for name in heavy})
+        want = {"changes": pr, "fmt": True, "agent-check": True, "markdown-lint": docs_skip}
+        want.update({name: not docs_skip for name in light | heavy})
         assert set(jobs) == set(want), sorted(set(jobs) ^ set(want))
         for name, expected in want.items():
-            assert runs(jobs[name], ctx) == expected, (name, event, action, added, has_label, result, docs)
+            assert runs(jobs[name], ctx) == expected, (name, event, action, result, docs)
 
     concurrency = w["concurrency"]
     assert concurrency["cancel-in-progress"] is True
     group = lambda **kw: interpolate(concurrency["group"], context(**kw))
-    pr_groups = {action: group(event="pull_request", action=action) for action in ["opened", "synchronize", "reopened"]}
-    # A push replaces any earlier non-label run on the ref.
-    assert len(set(pr_groups.values())) == 1, pr_groups
-    assert group(event="pull_request", action="synchronize", run_id="1") == group(event="pull_request", action="synchronize", run_id="2")
-    # A label run neither cancels nor is cancelled by any other run.
-    labeled = [group(event="pull_request", action="labeled", added=a, run_id=r) for a, r in [("full-ci", "1"), ("full-ci", "2"), ("bug", "3")]]
-    assert len(set(labeled)) == 3, labeled
-    assert not set(labeled) & set(pr_groups.values()), labeled
+    # A push replaces the previous head's run, closure jobs included.
+    pr_groups = {group(event="pull_request", action=a, run_id=r)
+                 for a in ["opened", "synchronize", "reopened"] for r in ["1", "2"]}
+    assert len(pr_groups) == 1, pr_groups
     assert group(event="push", ref="refs/heads/main") == "Nix-refs/heads/main"
     assert group(event="push", ref="refs/heads/main", run_id="9") == group(event="workflow_dispatch", ref="refs/heads/main")
 
@@ -125,11 +114,10 @@ def mutate(edit):
     assert mutant != workflow, "mutation changed nothing"
     return mutant
 
-def replace_in(names, old, new):
+def set_if(names, condition):
     def edit(w):
         for name in names:
-            assert old in w["jobs"][name]["if"], (name, old)
-            w["jobs"][name]["if"] = w["jobs"][name]["if"].replace(old, new)
+            w["jobs"][name]["if"] = condition
     return edit
 
 def set_key(path, value):
@@ -143,22 +131,22 @@ def set_key(path, value):
             node[path[-1]] = value
     return edit
 
-closure_actions = "(github.event.action == 'synchronize' || github.event.action == 'reopened')"
-label_gate = "(github.event.action == 'labeled' && github.event.label.name == 'full-ci')"
+skip_pull_requests = "!cancelled() && github.event_name != 'pull_request'"
 mutants = {
-    "group without run id": set_key(["concurrency", "group"], "${{ github.workflow }}-${{ github.ref }}"),
-    "group without action condition": set_key(["concurrency", "group"], "${{ github.workflow }}-${{ github.ref }}-labeled-${{ github.run_id }}"),
+    "group per run": set_key(["concurrency", "group"], "${{ github.workflow }}-${{ github.ref }}-${{ github.run_id }}"),
     "no cancel-in-progress": set_key(["concurrency", "cancel-in-progress"], False),
-    "closure jobs on opened": replace_in(heavy, closure_actions, "github.event.action != 'labeled'"),
-    "closure jobs on any label": replace_in(heavy, label_gate, "github.event.action == 'labeled'"),
-    "light jobs on label runs": replace_in(light, "github.event.action != 'labeled' && ", ""),
-    "markdown-lint on label runs": replace_in(["markdown-lint"], "github.event.action != 'labeled' && ", ""),
-    "fmt on label runs": set_key(["jobs", "fmt", "if"], None),
-    "agent-check on label runs": set_key(["jobs", "agent-check", "if"], None),
-    "changes on every label": set_key(["jobs", "changes", "if"], "github.event_name == 'pull_request'"),
+    "closure jobs ignore docs-only": set_if(heavy, "!cancelled()"),
+    "closure jobs skip when the classifier failed": set_if(heavy,
+        "!cancelled() && (github.event_name != 'pull_request' || (needs.changes.result == 'success' && needs.changes.outputs.docs_only != 'true'))"),
+    "light jobs ignore docs-only": set_if(light, "!cancelled()"),
+    "markdown-lint on every pull request": set_if(["markdown-lint"], "!cancelled() && github.event_name == 'pull_request'"),
+    "fmt skips pull requests": set_if(["fmt"], skip_pull_requests),
+    "agent-check skips pull requests": set_if(["agent-check"], skip_pull_requests),
+    "changes on push": set_if(["changes"], "github.event_name != 'workflow_dispatch'"),
 }
+# Each closure job that skips pull requests, as the label gate did, must fail.
 for name in heavy:
-    mutants["unlabelled closure: " + name] = replace_in([name], label_gate, "github.event_name == 'pull_request'")
+    mutants["closure skips pull requests: " + name] = set_if([name], skip_pull_requests)
 for label, edit in mutants.items():
     try:
         behavior(mutate(edit))
@@ -166,6 +154,17 @@ for label, edit in mutants.items():
         pass
     else:
         raise AssertionError("survived mutation: " + label)
+
+for label, edit in {
+    "label trigger": lambda w: w.get("on", w.get(True))["pull_request"]["types"].append("labeled"),
+    "label gate": set_if(["build-darwin"], "github.event.label.name == 'full-ci'"),
+}.items():
+    try:
+        policy(mutate(edit))
+    except AssertionError:
+        pass
+    else:
+        raise AssertionError("survived policy mutation: " + label)
 
 mutant = copy.deepcopy(workflow)
 for step in mutant["jobs"]["check-shard-names"]["steps"]:
