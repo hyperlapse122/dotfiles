@@ -202,6 +202,11 @@ in
 {
   my.agents.crossModelPeers = [ "claude" ];
 
+  # Claude Code reads agent files but never rewrites them, so unlike the merged
+  # settings files each one can be a store symlink. Linking files one by one
+  # rather than the directory leaves agents the user adds untouched.
+  home.file.".claude/agents/advice.md".source = ./claude-agents/advice.md;
+
   # A running session drops a stream that stalls after a network switch within
   # a minute instead of Claude Code's 180-second default, so it recovers on the
   # next request once the network recovery daemon has the Mac back online.
