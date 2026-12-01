@@ -12,8 +12,8 @@
     # filters on this prefix. Stripping it from `tag` also yields the version
     # segment the materialized path is keyed by.
     tagPrefix = "compound-engineering-";
-    tag = "compound-engineering-v3.39.0";
-    expectedRev = "bea80fcea450cae35de947d0e35494c80a62d81d";
+    tag = "compound-engineering-v3.40.0";
+    expectedRev = "fee989473c030702c76a8e3e9df69f06cf49fb85";
     # Read from the source's own manifests, never invented here: the install
     # identifier is `<plugin>@<marketplace>`.
     plugin = "compound-engineering";
