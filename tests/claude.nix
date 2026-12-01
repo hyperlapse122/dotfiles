@@ -75,6 +75,7 @@ let
     CLAUDE_CODE_DISABLE_AUTO_MEMORY = "1";
     CLAUDE_CODE_MAX_CONCURRENT_SUBAGENTS = "20";
     CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH = "1";
+    CLAUDE_CODE_DISABLE_ADVISOR_TOOL = "1";
     CLAUDE_CODE_EVEN_MORE_DANGEROUSLY_SKIP_PERMISSIONS = "1";
   };
 
@@ -89,12 +90,11 @@ let
     inputNeededNotifEnabled = false;
     cleanupPeriodDays = 30;
     disableClaudeAiConnectors = true;
-    model = "sonnet";
+    model = "opus[1m]";
     effortLevel = "medium";
-    advisorModel = "opus";
   };
 
-  retiredKeys = [ ];
+  retiredKeys = [ "advisorModel" ];
 
   marketplaceEntries = [
     {
@@ -132,6 +132,13 @@ let
         "CLAUDE_CODE_SHELL"
       ];
       value = "${pkgs.bash}/bin/bash";
+    }
+    {
+      path = [
+        "env"
+        "CLAUDE_CODE_DISABLE_ADVISOR_TOOL"
+      ];
+      value = "1";
     }
     {
       path = [
@@ -401,12 +408,12 @@ let
                 inputNeededNotifEnabled = false;
                 cleanupPeriodDays = 30;
                 disableClaudeAiConnectors = true;
-                model = "sonnet";
+                model = "opus[1m]";
                 effortLevel = "medium";
-                advisorModel = "opus";
                 env = {
                   DISABLE_AUTOUPDATER = "1";
                   CLAUDE_CODE_SHELL = "${pkgs.bash}/bin/bash";
+                  CLAUDE_CODE_DISABLE_ADVISOR_TOOL = "1";
                   OWNER = "keep";
                 };
                 extraKnownMarketplaces.other.source = {
