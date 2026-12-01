@@ -24,6 +24,7 @@ let
     baloo-extractor = import ./baloo-extractor.nix { inherit pkgs self; };
     boot-splash = import ./boot-splash.nix { inherit pkgs self; };
     cargo-settings = import ./cargo-settings.nix { inherit pkgs self; };
+    claude-agents = import ./claude-agents.nix { inherit pkgs self; };
     desktop-autostart = import ./desktop-autostart.nix { inherit pkgs self; };
     desktop-ssh = import ./desktop-ssh.nix { inherit pkgs self; };
     elf-load-segments = import ./elf-load-segments.nix { inherit pkgs self; };

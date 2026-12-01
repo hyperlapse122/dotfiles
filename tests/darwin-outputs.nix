@@ -122,6 +122,7 @@ let
       )
       [
         ./claude.nix
+        ./claude-agents.nix
         ./agent-plugins.nix
         ./korean-skills.nix
         ./flutter.nix
