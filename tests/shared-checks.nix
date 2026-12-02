@@ -27,6 +27,8 @@ in
       touch "$out"
     '';
   community-skills = import ./community-skills.nix { inherit pkgs; };
+  orca-agent-skills = import ./orca-agent-skills.nix { inherit pkgs; };
+  orca-agent-skills-helper = import ./orca-agent-skills-helper.nix { inherit pkgs; };
   pinentry-keyring = import ../packages/pinentry-keyring.nix { inherit pkgs; };
   decide = import ./decide.nix { inherit pkgs self darwinFixtures; };
   darwin-provisioning =
