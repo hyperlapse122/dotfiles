@@ -1,8 +1,5 @@
-# The skills bundled with the pinned Orca, laid out for the three harnesses:
-# `skills/` for OpenCode and omp, `.claude-plugin/plugin.json` so Claude Code
-# loads the tree as a plugin, and `omp.yml`, a config overlay naming the
-# skills directory. `skillsDir` is the stable path the tree is linked at, so
-# the overlay keeps the same text when the pin moves.
+# `skillsDir` is the stable path the tree is linked at, so the omp overlay
+# keeps the same text when the pin moves.
 {
   pkgs,
   skillsDir,

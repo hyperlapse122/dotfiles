@@ -2,9 +2,7 @@
 // Writes every skill in an Orca package's bundled skill manifest as
 // <out>/skills/<name>/SKILL.md. Orca keeps the installed text inside a main
 // process chunk whose file name carries a build hash, so the chunk is found by
-// prefix and its export is found by shape. Every written file must hash to the
-// manifest's exactSha256, which ties the tree to the pinned release and fails
-// the build when a release changes either side.
+// prefix and its export is found by shape.
 
 const crypto = require('node:crypto');
 const fs = require('node:fs');

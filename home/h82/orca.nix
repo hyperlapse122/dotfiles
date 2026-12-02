@@ -7,12 +7,11 @@
 let
   orca = import ../../packages/orca.nix { inherit pkgs; };
 
-  # Orca's bundled skills reach only the agents Orca launches: the tree sits
-  # outside every harness skill root, and Orca's per-agent launch environment
-  # points each harness at it. The values name this stable link rather than
-  # the store path, so they stay valid when the pin moves.
+  # The launch variables name this stable link rather than the store path, so
+  # they stay valid when the pin moves.
   skillsDir = "${config.home.homeDirectory}/.local/share/orca-agent-skills";
   skillTree = import ../../packages/orca-agent-skills.nix { inherit pkgs orca skillsDir; };
+  opencodeConfig = builtins.toJSON { skills.paths = [ "${skillsDir}/skills" ]; };
 
   # Orca agent ids. Agent Teams starts Claude Code on its own id, and OpenCode
   # has one id per major version.
@@ -20,8 +19,8 @@ let
     builtins.toJSON {
       claude.CLAUDE_CODE_PLUGIN_DIRS = skillsDir;
       claude-agent-teams.CLAUDE_CODE_PLUGIN_DIRS = skillsDir;
-      opencode.OPENCODE_CONFIG_CONTENT = builtins.toJSON { skills.paths = [ "${skillsDir}/skills" ]; };
-      opencode2.OPENCODE_CONFIG_CONTENT = builtins.toJSON { skills.paths = [ "${skillsDir}/skills" ]; };
+      opencode.OPENCODE_CONFIG_CONTENT = opencodeConfig;
+      opencode2.OPENCODE_CONFIG_CONTENT = opencodeConfig;
       omp.PI_CONFIG_FILES = "${skillsDir}/omp.yml";
     }
   );
