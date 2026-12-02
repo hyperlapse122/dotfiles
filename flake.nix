@@ -36,7 +36,7 @@
     # holds still until the update workflow moves the tag, and the omp check
     # fails when the locked revision differs from the pinned one.
     omp = {
-      url = "github:can1357/oh-my-pi/v19.4.0";
+      url = "github:can1357/oh-my-pi/v19.4.1";
       inputs.nixpkgs.follows = "nixpkgs";
     };
     # Pinned to a release tag rather than a branch, and the registry in
