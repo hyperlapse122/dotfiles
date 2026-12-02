@@ -1,8 +1,8 @@
 {
   "data": [
     {
-      "id": "beam-free",
-      "name": "Beam Free",
+      "id": "beam-contributor",
+      "name": "Beam Contributor",
       "limit": {
         "context": 1048576,
         "output": 131072
