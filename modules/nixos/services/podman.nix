@@ -1,7 +1,6 @@
 {
   config,
   lib,
-  pkgs,
   ...
 }:
 let
@@ -16,10 +15,6 @@ in
     virtualisation.podman = {
       enable = true;
       dockerCompat = true;
-      # Rootless exec must clamp the oom_score_adj 0 that the Docker-compatible
-      # API stores for clients such as Testcontainers to the floor of 100 the
-      # user manager inherits; Podman 6.2.1 does so upstream, and
-      # tests/podman-exec-oom.nix guards it.
     };
 
     # Disable the rootful systemd socket so only the rootless user socket is active.
