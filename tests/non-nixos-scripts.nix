@@ -34,7 +34,10 @@ in
       '';
 
   nr-darwin = pkgs.runCommand "nr-darwin-tests" { nativeBuildInputs = [ pkgs.git ]; } ''
-    ! grep -Eq '@[A-Z_]+@' ${nixTools.nrDarwin}/bin/nr
+    if grep -Eq '@[A-Z_]+@' ${nixTools.nrDarwin}/bin/nr; then
+      echo 'nr-darwin still holds an unsubstituted @PLACEHOLDER@' >&2
+      exit 1
+    fi
     mkdir -p tests
     cp ${./nr-darwin.sh} tests/nr-darwin.sh
     bash tests/nr-darwin.sh ${nixTools.nrDarwin}/bin/nr

@@ -119,7 +119,7 @@ let
                 elif grep -q ${secret.file} "$publisher"; then
                   fail ${host'}": publish-cli-auth must not read the ${secret.label} API key"
                 fi
-                if ! printf '%s' "$omp_import" | grep -qF -- "--credential '${secret.omp}=/run/secrets/cli-auth/${secret.file}'"; then
+                if ! grep -qF -- "--credential '${secret.omp}=/run/secrets/cli-auth/${secret.file}'" <<<"$omp_import"; then
                   fail ${host'}": the omp import does not receive the ${secret.label} API key as ${secret.omp}"
                 fi
               ''
@@ -128,7 +128,7 @@ let
                 if [ -n "$secrets" ]; then
                   fail ${host'}": a configuration with ${secret.option} off must not decrypt the ${secret.label} secret, got: '$secrets'"
                 fi
-                if printf '%s' "$omp_import" | grep -qF -- "'${secret.omp}="; then
+                if grep -qF -- "'${secret.omp}=" <<<"$omp_import"; then
                   fail ${host'}": a configuration with ${secret.option} off must not import the ${secret.label} key into omp"
                 fi
               ''
