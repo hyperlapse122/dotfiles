@@ -26,6 +26,10 @@ while IFS= read -r -d '' path; do
 done < "$AGENT_CHECK_FILES"
 
 status=0
+python3 -I scripts/repo-lint.py || status=$?
+if [[ -n ${AGENT_CHECK_SUBJECTS:-} ]]; then
+  python3 -I scripts/repo-lint.py --subjects < "$AGENT_CHECK_SUBJECTS" || status=$?
+fi
 if [[ ${nix_files[0]+set} ]]; then
   if command -v nixfmt >/dev/null; then
     nixfmt --check "${nix_files[@]}" || status=$?

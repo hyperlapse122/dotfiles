@@ -13,11 +13,16 @@ in
         cp ${../scripts/agent-check-inspect.py} scripts/agent-check-inspect.py
         cp ${../scripts/check-changed-files} scripts/check-changed-files
         cp ${../scripts/lint-staged-markdown} scripts/lint-staged-markdown
+        cp ${../scripts/repo-lint.py} scripts/repo-lint.py
         chmod u+w scripts/*
         patchShebangs scripts/agent-check
         python3 ${./agent-check.py} "$PWD/scripts/agent-check"
         touch "$out"
       '';
+  repo-lint = pkgs.runCommand "repo-lint-tests" { nativeBuildInputs = [ pkgs.python3 ]; } ''
+    python3 ${./repo-lint.py} ${../scripts/repo-lint.py} ${self}
+    touch "$out"
+  '';
   project-skills =
     let
       module = import ../home/h82/agents/tanstack-intent.nix { inherit pkgs; };

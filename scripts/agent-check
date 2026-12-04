@@ -59,19 +59,31 @@ cd "$root"
 tmp=$(mktemp -d)
 trap 'rm -rf -- "$tmp"' EXIT
 
+whitespace_status=0
+: > "$tmp/whitespace"
 case $mode in
   worktree)
     git diff --cached --no-renames --name-only -z > "$tmp/paths"
     git diff --no-renames --name-only -z >> "$tmp/paths"
     git ls-files --others --exclude-standard -z >> "$tmp/paths"
+    if git rev-parse -q --verify HEAD > /dev/null; then
+      git diff --check HEAD > "$tmp/whitespace" || whitespace_status=$?
+    fi
     ;;
   staged)
     git diff --cached --no-renames --name-only -z > "$tmp/paths"
+    git diff --cached --check > "$tmp/whitespace" || whitespace_status=$?
     ;;
   range)
     base=$(git rev-parse --verify --end-of-options "$2^{tree}")
     head=$(git rev-parse --verify --end-of-options "$3^{commit}")
     git diff --no-renames --name-only -z "$base" "$head" > "$tmp/paths"
+    git diff --check "$base" "$head" > "$tmp/whitespace" || whitespace_status=$?
+    # The project check lints the subjects of the commits the range adds.
+    if base_commit=$(git rev-parse -q --verify --end-of-options "$2^{commit}"); then
+      git log --no-merges --format=%s "$base_commit..$head" > "$tmp/subjects"
+      export AGENT_CHECK_SUBJECTS="$tmp/subjects"
+    fi
     ;;
 esac
 [ -s "$tmp/paths" ] || exit 0
@@ -100,8 +112,12 @@ task_status=0
 python3 -I "$script_dir/agent-check-inspect.py" --paths "$AGENT_CHECK_FILES" > "$tmp/inspection" || inspection_status=$?
 bash scripts/check-changed-files > "$tmp/output" 2>&1 || task_status=$?
 cat "$tmp/inspection" >&2
+cat "$tmp/whitespace" >&2
 if [ "$task_status" -ne 0 ]; then
   head -n 100 "$tmp/output" >&2
   exit "$task_status"
+fi
+if [ "$whitespace_status" -ne 0 ]; then
+  exit 1
 fi
 exit "$inspection_status"
