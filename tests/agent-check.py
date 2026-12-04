@@ -28,7 +28,8 @@ def fixture(root):
     (repo / "tracked file").write_text("committed\n")
     (repo / "mise.toml").write_text("[settings]\n")
     (repo / "scripts").mkdir()
-    for name in ("agent-check", "agent-check-inspect.py", "check-changed-files", "lint-staged-markdown"):
+    for name in ("agent-check", "agent-check-inspect.py", "check-changed-files", "lint-staged-markdown",
+                 "repo-lint.py"):
         shutil.copy2(HELPER.parent / name, repo / "scripts" / name)
     run("git", "add", ".", cwd=repo)
     run("git", "commit", "-qm", "base", cwd=repo)
@@ -84,6 +85,20 @@ exec '{sys.executable}' "$@"
     run("git", "commit", "-qm", "add sample", cwd=repo)
     output = check("--range", "HEAD^", "HEAD", expected=1)
     assert "BAD staged" in output and "GOOD working" not in output, output
+    assert "commit-subject: 'add sample'" in output, output
+    assert "'base'" not in output, "the range base's own subject was linted"
+
+    # Whitespace errors fail every mode even when the project check passes.
+    (repo / "sample.nix").write_text("GOOD trailing \n")
+    output = check(expected=1)
+    assert "trailing whitespace" in output, output
+    run("git", "add", "sample.nix", cwd=repo)
+    assert "trailing whitespace" in check("--staged", expected=1)
+    run("git", "commit", "-qm", "test: add trailing whitespace", cwd=repo)
+    assert "trailing whitespace" in check("--range", "HEAD^", "HEAD", expected=1)
+    (repo / "sample.nix").write_text("GOOD working\n")
+    run("git", "commit", "-qam", "test: drop trailing whitespace", cwd=repo)
+    assert check("--range", "HEAD^", "HEAD") == ""
 
     # The selected tree supplies its own project-check implementation.
     project_check = repo / "scripts/check-changed-files"

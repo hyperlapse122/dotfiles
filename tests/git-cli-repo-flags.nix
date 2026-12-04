@@ -30,8 +30,7 @@
   does.
 
   Each output goes to a file first and grep reads that file, so no pipe can
-  report a miss when grep stops early. See
-  .compound-engineering/artifacts/solutions/logic-errors/printf-pipe-grep-q-under-pipefail-reports-a-miss.md
+  report a miss when grep stops early.
   Every miss is recorded, so one red build names all of them.
 */
 {

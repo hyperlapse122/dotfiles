@@ -7,8 +7,7 @@ Exercises scripts/agent-settings against a seeded settings file.
 The fixture starts divergent on purpose: declared keys hold values other than
 the declared ones, and undeclared keys sit beside them.  A fixture that already
 held the declared values would let a whole-file writer and a correct merger
-produce byte-identical output, so the round could not tell them apart.  See
-.compound-engineering/artifacts/solutions/best-practices/converged-fixture-state-defeats-nix-check-mutation-testing.md
+produce byte-identical output, so the round could not tell them apart.
 """
 import importlib.machinery
 import importlib.util

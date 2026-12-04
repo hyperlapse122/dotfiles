@@ -233,7 +233,7 @@ let
                 # Only the line that runs the tailscale subcommand counts.
                 command=$([ -n "$script" ] && grep -E '(^|[/[:space:]])tailscale ${subcommand} ' "$script" || true)
                 ${lib.concatMapStrings (flag: ''
-                  if ! printf '%s\n' "$command" | grep -qF -- ${lib.escapeShellArg flag}; then
+                  if ! grep -qF -- ${lib.escapeShellArg flag} <<<"$command"; then
                     ${fail "${unit}.service does not run tailscale ${subcommand} with ${flag} on ${host}"}
                   fi
                 '') flags}
