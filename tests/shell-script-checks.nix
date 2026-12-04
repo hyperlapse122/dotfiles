@@ -61,6 +61,7 @@
         cp ${../scripts/check-changed-files} scripts/check-changed-files
         cp ${../scripts/agent-check} scripts/agent-check
         cp ${../scripts/agent-check-inspect.py} scripts/agent-check-inspect.py
+        cp ${../scripts/repo-lint.py} scripts/repo-lint.py
         cp ${./lint-staged-markdown.sh} tests/lint-staged-markdown.sh
         cp ${../.githooks/pre-commit} .githooks/pre-commit
         cp ${../.markdownlint-cli2.jsonc} .markdownlint-cli2.jsonc
