@@ -33,8 +33,7 @@
   It cannot see whether VSCodium starts or whether nixd attaches to a file.
 
   Every lookup carries an `or` fallback so a mutation that removes an entry
-  reaches the builder as shell rather than failing evaluation. See
-  .compound-engineering/artifacts/solutions/best-practices/unguarded-derivation-interpolation-defeats-nix-check-mutation-testing.md
+  reaches the builder as shell rather than failing evaluation.
   The builder collects every failure, so one red build names every broken
   assertion across every configuration.
 */

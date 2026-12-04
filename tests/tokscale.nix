@@ -38,8 +38,7 @@
   check never runs bun or Tokscale.
 
   Every lookup carries an `or` fallback so a mutation that removes an entry
-  reaches the builder as shell rather than failing evaluation. See
-  .compound-engineering/artifacts/solutions/best-practices/unguarded-derivation-interpolation-defeats-nix-check-mutation-testing.md
+  reaches the builder as shell rather than failing evaluation.
   The helper's guard runs first, so an empty configuration list, or one with no
   bootstrap output, fails the build instead of passing it. The builder collects
   every failure, so one red build names every broken assertion across every

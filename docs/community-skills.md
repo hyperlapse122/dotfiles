@@ -2,12 +2,12 @@
 
 Skills from outside this repository enter through one pinned registry, `home/h82/agents/community-skills.json`. A switch installs every entry as a standalone skill in `~/.claude/skills`, `~/.omp/agent/skills`, and `~/.config/opencode/skills`. Nothing from the Deft MCP server or any other source is installed on a host except through this file, and nothing refreshes an entry. The registry starts empty.
 
-For the repository's own vetting of shared skills, see [find a shared skill](skills/find-skills/SKILL.md). The registry sits beside the pin files that guide describes and leaves them unchanged.
+The registry sits beside the pin files of the shared skill collection and leaves them unchanged.
 
 ## How a skill gets here
 
 1. An agent doing design work in any project finds a skill through Deft, reads it with `get_skill`, and uses it for that session only.
-2. If the skill helped, the agent searches the open issues of this repository for it, then comments on a match or opens one issue. The issue states the source repository and exact commit, the skill name and path, the license status, whether the skill bundles scripts or directs network or tool use, and why it helped. Agents open no registry pull request and run no install command. See [agent routing](agent-routing.md).
+2. If the skill helped, the agent searches the open issues of this repository for it, then comments on a match or opens one issue. The issue states the source repository and exact commit, the skill name and path, the license status, whether the skill bundles scripts or directs network or tool use, and why it helped. Agents open no registry pull request and run no install command.
 3. You read the issue and decide whether to admit the skill. A skill with no license, with bundled scripts, or with network or tool directions can be admitted when you judge it acceptable.
 4. You add one entry, check the pinned commit, and switch each host.
 

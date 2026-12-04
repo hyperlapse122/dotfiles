@@ -98,9 +98,8 @@ pkgs.testers.nixosTest {
       # --- Structural checks on the *materialized* units, not just the
       # declared config -- a systemd.services.<name>.enable = false sibling
       # would leave the declared After/Wants/WantedBy values unchanged while
-      # installing no unit at all (see AGENTS.md's linked solution:
-      # nix-check-reads-option-value-not-materialized-output.md). `systemctl
-      # cat` fails outright if the unit was never installed, so this is a
+      # installing no unit at all. `systemctl cat` fails outright if the
+      # unit was never installed, so this is a
       # check on what actually landed on the running system.
       # (U2, U3, U4 test scenarios)
 

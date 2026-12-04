@@ -21,8 +21,7 @@
     smudge restores the pointer.
 
   The fixture exercises the filter rather than matching config text, so a
-  driver that is declared but never reaches the rendered file fails here. See
-  .compound-engineering/artifacts/solutions/best-practices/nix-check-reads-option-value-not-materialized-output.md
+  driver that is declared but never reaches the rendered file fails here.
 
   A missing git-lfs binary records a failure but does not end the host's
   subshell: the filter commands in the rendered config use absolute store
@@ -31,8 +30,6 @@
 
   Every lookup carries an `or` fallback so a mutation that removes a declaration
   reaches the builder as a failing assertion rather than an evaluation error.
-  See
-  .compound-engineering/artifacts/solutions/best-practices/unguarded-derivation-interpolation-defeats-nix-check-mutation-testing.md
 
   Each configuration runs in a subshell and records failures in a file, so one
   red build names every broken assertion across every configuration. A failed

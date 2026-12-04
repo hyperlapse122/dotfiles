@@ -46,8 +46,7 @@
 
   Every lookup carries an `or` fallback and every conditional block is behind
   `lib.optionalString`, so a mutation that removes a declaration reaches the
-  builder as shell rather than failing evaluation on a null interpolation. See
-  .compound-engineering/artifacts/solutions/best-practices/unguarded-derivation-interpolation-defeats-nix-check-mutation-testing.md
+  builder as shell rather than failing evaluation on a null interpolation.
 
   The builder collects every failure instead of exiting at the first, so one
   red build names every broken assertion across every configuration.

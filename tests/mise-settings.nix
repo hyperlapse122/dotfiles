@@ -37,8 +37,6 @@
   Every lookup carries an `or` fallback, and store paths are interpolated only
   when the user generation exists, so a mutation that removes a declaration
   reaches the builder as a failing assertion rather than an evaluation error.
-  See
-  .compound-engineering/artifacts/solutions/best-practices/unguarded-derivation-interpolation-defeats-nix-check-mutation-testing.md
 
   Each user runs in a subshell and records failures in a file, so one red
   build names every broken assertion across every user. The helper's guard

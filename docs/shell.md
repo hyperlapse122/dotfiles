@@ -22,7 +22,7 @@ Backups are not sourced automatically.
 
 On NixOS, an unchanged Home Manager generation does not necessarily activate again during an unchanged system rebuild.
 The macOS integration invokes Home Manager activation directly on each apply.
-See [generations](../CONCEPTS.md#generations) and [activation reassertion](../CONCEPTS.md#coding-agent-configuration) for those distinctions.
+On NixOS, Home Manager activation runs only when a rebuild produces a new generation; macOS and direct Home Manager activation reassert on every apply.
 
 ## Updating Prezto
 
