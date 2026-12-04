@@ -52,6 +52,27 @@ with tempfile.TemporaryDirectory() as root:
     if lint(root).returncode != 0:
         failures.append("nix-file-name: a lowercase hyphenated name failed")
 
+# A closure-reading check outside hostClosureChecks fails; moving it inside passes.
+REGISTRY = """let
+  hostClosureChecks = {
+{inside}
+  };
+in
+{
+{outside}
+}
+"""
+ENTRY = "    agents = import ./agents.nix { inherit pkgs self; };"
+for inside, outside, expect_fail in (("", ENTRY, True), (ENTRY, "", False)):
+    with tempfile.TemporaryDirectory() as root:
+        Path(root, "tests").mkdir()
+        Path(root, "tests/agents.nix").write_text('"${user.home-files}/.claude/agents/x.md"\n')
+        Path(root, "tests/linux-checks.nix").write_text(REGISTRY.replace("{inside}", inside).replace("{outside}", outside))
+        result = lint(root)
+        hit = "host-closure-check: agents.nix" in result.stderr
+        if expect_fail != (result.returncode == 1 and hit):
+            failures.append(f"host-closure-check: expected {'fail' if expect_fail else 'pass'}: {result.stderr!r}")
+
 SUBJECTS = {
     "feat(home): add a read-only critic agent": True,
     "chore(locks/npm-sentry-dotagents): updated lock files": True,

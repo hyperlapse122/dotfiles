@@ -69,7 +69,26 @@ def scan(root):
         # Skills under home/ get their reference files at build time.
         if rel.endswith(".md") and top not in {"home", ".compound-engineering"}:
             errors.extend(markdown_links(rel, path))
+    errors.extend(host_closure_checks(root))
     return errors
+
+
+def host_closure_checks(root):
+    """A Linux check that reads a host or Home Manager closure must run in the hosts shard."""
+    registry = os.path.join(root, "tests/linux-checks.nix")
+    if not os.path.isfile(registry):
+        return []
+    text = "\n".join(lines(registry))
+    block = re.search(r"hostClosureChecks = \{(.*?)\n  \};", text, re.S)
+    inside = set(re.findall(r"import \./([\w-]+\.nix)", block.group(1) if block else ""))
+    found = []
+    for name in sorted(set(re.findall(r"import \./([\w-]+\.nix)", text)) - inside):
+        path = os.path.join(root, "tests", name)
+        if os.path.isfile(path) and re.search(r"home-files|\.toplevel\b", "\n".join(lines(path))):
+            number = text.count("\n", 0, text.index(f"./{name}")) + 1
+            found.append(f"tests/linux-checks.nix:{number}: host-closure-check: {name} reads a host or Home Manager "
+                         "closure; register it in hostClosureChecks")
+    return found
 
 
 def markdown_links(rel, path):
