@@ -1,16 +1,16 @@
 {
-  "version": "19.4.3",
-  "rev": "95ebe3e61da61c2d6e1bfaee8e95f604db5312f0",
+  "version": "19.4.4",
+  "rev": "a9fcb2a51bc7fc9f35796d872ade47c9298e114e",
   "platforms": {
     "x86_64-linux": {
       "asset": "omp-linux-x64",
-      "sha256": "ea713a087e5627cc4aecfba4385e6a47c8f428df85cf1ba61a8ec103e2f7388d",
-      "hash": "sha256-6nE6CH5WJ8xK7PukOF5qR8j0KN+FzxumGo7BA+L3OI0="
+      "sha256": "4dd0a99606debdb0cc3bf374583ef687216cf977837d06c6d3cc998ce550f9f6",
+      "hash": "sha256-TdCplgbevbDMO/N0WD72hyFs+XeDfQbG08yZjOVQ+fY="
     },
     "aarch64-darwin": {
       "asset": "omp-darwin-arm64",
-      "sha256": "a2ed6dedfee33a6d35e56218eeca05f23c226658d6f6da0356ee13a56eaae7be",
-      "hash": "sha256-ou1t7f7jOm015WIY7soF8jwiZljW9toDVu4TpW6q574="
+      "sha256": "6a1e00c7cfc55019e4dd064ce34e13743f3425d16dba672d035441e683571e5b",
+      "hash": "sha256-ah4Ax8/FUBnk3QZM404TdD80JdFtumctA1RB5oNXHls="
     }
   }
 }
