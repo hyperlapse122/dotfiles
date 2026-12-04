@@ -1,7 +1,7 @@
 """Drive orca-release against fake GitHub release-list fixtures.
 
-The helper's `curl` command is stubbed on `PATH` so these tests feed it a
-fixture body instead of a network call.
+The helper's `curl` command is stubbed on `PATH` so these tests feed it fixture
+bodies, keyed by URL, instead of network calls.
 """
 
 import base64
@@ -19,7 +19,25 @@ LINUX_HEX = "27552e3a2852c7663b7b174713e36a8a60d29d225e5b2b253b4c3aad394dcc4b"
 DARWIN_HEX = "40df16c1d704e17fde384ae211cf0451fcd4d54a4e9a4e48a8fe93bad20152dc"
 OTHER_HEX = "9d10185acdb72336e086e699ca363a6065f410fd3c1caed0dc8046e95ac06ccb"
 
+SKILL_HEX = "5c2e5d1fd6f08a0bbd77c4a3d2a2fa7c6f9b1e0e3a3e7b3f9f1c5b4b8f6a1d20"
+
 DEFAULT_URL = "https://api.github.com/repos/stablyai/orca/releases?per_page=100"
+
+
+def manifest_url(tag):
+    return f"https://raw.githubusercontent.com/stablyai/orca/{tag}/resources/skills/current-manifest.json"
+
+
+def manifest(*skills):
+    """Build a bundled skill manifest; each skill is (name, files)."""
+    return json.dumps({"schemaVersion": 3, "skills": [{"name": name, "files": files} for name, files in skills]})
+
+
+def skill_md(digest=SKILL_HEX):
+    return [{"path": "SKILL.md", "exactSha256": digest}]
+
+
+ONE_SKILL = manifest(("orca-cli", skill_md()))
 
 
 def linux_asset(version):
@@ -63,15 +81,15 @@ def sri(hex_digest):
 
 
 FAKE_CURL = """#!{python}
-import os, sys
-expected = ['-sfL', '--max-time', '60', os.environ['FAKE_EXPECTED_URL']]
-if sys.argv[1:] != expected:
-    sys.stderr.write(f'unexpected curl argv: {{sys.argv[1:]!r}} != {{expected!r}}\\n')
+import json, os, sys
+bodies = json.loads(os.environ['FAKE_BODIES'])
+if sys.argv[1:4] != ['-sfL', '--max-time', '60'] or len(sys.argv) != 5 or sys.argv[4] not in bodies:
+    sys.stderr.write(f'unexpected curl argv: {{sys.argv[1:]!r}}\\n')
     sys.exit(99)
-status = int(os.environ.get('FAKE_STATUS', '0'))
-if status:
-    sys.exit(status)
-sys.stdout.write(os.environ.get('FAKE_BODY', ''))
+body = bodies[sys.argv[4]]
+if isinstance(body, int):
+    sys.exit(body)
+sys.stdout.write(body)
 """
 
 
@@ -87,12 +105,21 @@ class OrcaReleaseTestCase(unittest.TestCase):
         curl.chmod(0o755)
         self.output = root / "orca-release.json"
 
-    def run_release(self, body, extra_args=None, status=0):
+    def run_release(self, body, extra_args=None, status=0, manifests=None):
+        """Run against a release list and, by default, one skill manifest per listed tag.
+
+        A body or manifest given as an int makes curl exit with that status.
+        """
+        bodies = {DEFAULT_URL: status or body}
+        if manifests is None:
+            try:
+                manifests = {item["tag_name"]: ONE_SKILL for item in json.loads(body)}
+            except (json.JSONDecodeError, TypeError):
+                manifests = {}
+        bodies.update({manifest_url(tag): value for tag, value in manifests.items()})
         env = dict(os.environ)
         env["PATH"] = f"{self.bin_dir}:{env.get('PATH', '')}"
-        env["FAKE_EXPECTED_URL"] = DEFAULT_URL
-        env["FAKE_BODY"] = body
-        env["FAKE_STATUS"] = str(status)
+        env["FAKE_BODIES"] = json.dumps(bodies)
         args = [sys.executable, str(SCRIPT)]
         args.extend(extra_args if extra_args is not None else ["--dry-run"])
         return subprocess.run(args, capture_output=True, text=True, env=env)
@@ -126,8 +153,40 @@ class OrcaReleaseTestCase(unittest.TestCase):
                         "hash": sri(DARWIN_HEX),
                     },
                 },
+                "skills": {"orca-cli": {"sha256": SKILL_HEX, "hash": sri(SKILL_HEX)}},
             },
         )
+
+    def test_pins_every_skill_from_the_resolved_tag(self):
+        body = manifest(("orca-cli", skill_md()), ("orchestration", skill_md(LINUX_HEX)))
+        result = self.run_release(releases(release("v1.4.286")), manifests={"v1.4.286": body})
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(
+            json.loads(result.stdout)["skills"],
+            {
+                "orca-cli": {"sha256": SKILL_HEX, "hash": sri(SKILL_HEX)},
+                "orchestration": {"sha256": LINUX_HEX, "hash": sri(LINUX_HEX)},
+            },
+        )
+
+    def test_a_skill_manifest_it_cannot_pin_refuses_and_keeps_the_previous_pin(self):
+        cases = {
+            "failed": 22,
+            "not JSON": "not json",
+            "lists no skills": manifest(),
+            "other than one SKILL.md": manifest(("orca-cli", skill_md() + [{"path": "ref.md", "exactSha256": SKILL_HEX}])),
+            "invalid sha256 digest": manifest(("orca-cli", skill_md("abc"))),
+            "invalid or repeated skill name": manifest(("orca-cli", skill_md()), ("orca-cli", skill_md())),
+        }
+        for needle, body in cases.items():
+            with self.subTest(needle=needle):
+                self.write_pin("1.4.284")
+                before = self.output.read_bytes()
+                result = self.run_release(
+                    releases(release("v1.4.285")), ["-o", str(self.output)], manifests={"v1.4.285": body}
+                )
+                self.assert_refused(result, needle)
+                self.assertEqual(self.output.read_bytes(), before)
 
     def test_skips_android_tags_and_picks_the_highest_version(self):
         body = releases(
