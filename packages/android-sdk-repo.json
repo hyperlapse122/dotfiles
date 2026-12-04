@@ -306,7 +306,7 @@
   "latest": {
     "build-tools": "37.0.0",
     "cmake": "3.22.1",
-    "cmdline-tools": "23.0",
+    "cmdline-tools": "24.0",
     "emulator": "37.3.10",
     "ndk": "29.0.14206865",
     "platform-tools": "37.0.3",
@@ -446,44 +446,44 @@
       }
     },
     "cmdline-tools": {
-      "23.0": {
+      "24.0": {
         "archives": [
           {
             "arch": "all",
             "os": "linux",
-            "sha1": "e025545c62a8e64c7559119566a569fb1dec5f60",
-            "size": 181052239,
-            "url": "https://dl.google.com/android/repository/commandlinetools-linux-16111833_latest.zip"
+            "sha1": "004febf4fc1c08a429c3a8bb9811ce5b48c69652",
+            "size": 172115615,
+            "url": "https://dl.google.com/android/repository/commandlinetools-linux-17093898_latest.zip"
           },
           {
             "arch": "x64",
             "os": "macosx",
-            "sha1": "112cf9618794a997ff273537d55bee02c22abffe",
-            "size": 155582504,
-            "url": "https://dl.google.com/android/repository/commandlinetools-mac_x86_64-16111833_latest.zip"
+            "sha1": "cb496b3939f2e07eb999cf766d5201641c485d2f",
+            "size": 149016571,
+            "url": "https://dl.google.com/android/repository/commandlinetools-mac_x86_64-17093898_latest.zip"
           },
           {
             "arch": "aarch64",
             "os": "macosx",
-            "sha1": "ad03dc49bfacfd52c110b14104ea548b8a07e830",
-            "size": 155384151,
-            "url": "https://dl.google.com/android/repository/commandlinetools-mac_arm64-16111833_latest.zip"
+            "sha1": "5b48dd166df0f8c1fd468a2420f1b763df069a9c",
+            "size": 148818148,
+            "url": "https://dl.google.com/android/repository/commandlinetools-mac_arm64-17093898_latest.zip"
           },
           {
             "arch": "all",
             "os": "windows",
-            "sha1": "57d04f2d75eb8e8fffc5000a987e5de4b5a63e9d",
-            "size": 154957218,
-            "url": "https://dl.google.com/android/repository/commandlinetools-win-16111833_latest.zip"
+            "sha1": "967ec3b35648fec8bb5720e2745b04073767a1ce",
+            "size": 148405829,
+            "url": "https://dl.google.com/android/repository/commandlinetools-win-17093898_latest.zip"
           }
         ],
         "displayName": "Android SDK Command-line Tools",
         "license": "android-sdk-license",
         "name": "cmdline-tools",
-        "path": "cmdline-tools/23.0",
-        "revision": "23.0",
+        "path": "cmdline-tools/24.0",
+        "revision": "24.0",
         "revision-details": {
-          "major:0": "23",
+          "major:0": "24",
           "minor:1": "0"
         },
         "type-details": {

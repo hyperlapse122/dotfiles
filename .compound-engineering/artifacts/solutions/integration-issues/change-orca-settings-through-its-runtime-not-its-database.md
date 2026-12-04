@@ -60,7 +60,7 @@ ELECTRON_RUN_AS_NODE=1 "$A/MacOS/Orca" -e '
 
 Two other facts from the same work, which the code does not show:
 
-- In the Orca package, the installed skill text lives in `out/main/chunks/bundled-skill-filesystem-*.js` (its hashes match `skills/current-manifest.json`). `out/cli/skills/bundled-skill-guides.js` holds the guides `orca skills get` prints, which hash differently.
+- The installed skill text matches `skills/<name>/SKILL.md` in Orca's repository at the release tag, and `resources/skills/current-manifest.json` there records its hashes, so `packages/orca-agent-skills.nix` fetches it from the tag. Reading it out of the app's main-process chunks broke in 1.4.287, when `bundled-skill-filesystem-*.js` was merged into `node-cli-*.js`, which requires modules that stay inside `app.asar`. `out/cli/skills/bundled-skill-guides.js` holds the guides `orca skills get` prints, which hash differently.
 - Orca 1.4.285 adds `--standalone` to every OpenCode 2 launch, so a per-launch `OPENCODE_CONFIG_CONTENT` never reaches a background service that other OpenCode clients share.
 
 Related: [Orca rejects skill files hardlinked by the Nix store optimiser](orca-rejects-hardlinked-nix-store-skill-files.md) covers the earlier global install that this per-launch delivery replaces.

@@ -68,14 +68,16 @@ _omp_commands() {
 		'render:Draw a session’s entire thread through the production transcript pipeline (with repaint timing)'
 		'say:Synthesize text with the local TTS engine and play it through the speakers'
 		'search:Test web search providers'
+		'secrets:List, add, remove, or rename encrypted named secrets'
 		'session:Hand a session to another machine (pack, unpack, moved) or check which sessions a running omp owns (lease)'
 		'setup:Run onboarding setup or install dependencies for optional features'
 		'sh:Run a POSIX sh on the built-in shell engine (all arguments go to sh)'
 		'share:Share a saved session via an encrypted link (same as /share)'
 		'shell:Interactive shell console'
+		'size-bench:Estimate model parameter count and memory profile using incompressible Wikidata facts and public-domain text memorization'
 		'skill:Install, search, publish, and manage skills on the Skillshare registry (skills.omp.sh)'
 		'ssh:Manage SSH host configurations'
-		'stats:View usage statistics'
+		'stats:View usage statistics and composer prediction acceptance'
 		'stream:Broadcast local omp session screens and chat to your public live channel'
 		'tiny-models:Download tiny local models (session titles, memory, word completion)'
 		'token:Get the API key or OAuth token for a provider'
@@ -83,6 +85,7 @@ _omp_commands() {
 		'ttsr:Inspect and test Time-Traveling Stream Rules (TTSR)'
 		'update:Check for and install updates'
 		'usage:Show provider usage limits for every authenticated account'
+		'wm-bench:Estimate reliable working-memory span  filter and numerically sort progressively larger shuffled lists of Korean and Chinese names'
 		'worktree:List or clear managed Git and ovnfs worktrees, or add a linked Git worktree at a path'
 		'zsh:Run zsh 5.9 on the built-in shell engine (all arguments go to zsh)'
 	)
@@ -508,6 +511,15 @@ _omp_cmd_search() {
 		':query:_files'
 }
 
+_omp_cmd_secrets() {
+	_arguments -s \
+		'(-h --help)'{-h,--help}'[Show help]' \
+		'--stdin[Read the exact secret value from piped stdin (add/set only)]' \
+		':action:_files' \
+		':name:_files' \
+		':newName:_files'
+}
+
 _omp_cmd_session() {
 	_arguments -s \
 		'(-h --help)'{-h,--help}'[Show help]' \
@@ -546,6 +558,16 @@ _omp_cmd_shell() {
 		'(-C --cwd)'{-C,--cwd}'[Set working directory for commands]:file:_files' \
 		'(-t --timeout)'{-t,--timeout}'[Timeout per command in milliseconds]:value:' \
 		'--no-snapshot[Skip sourcing snapshot from user shell]'
+}
+
+_omp_cmd_size_bench() {
+	_arguments -s \
+		'(-h --help)'{-h,--help}'[Show help]' \
+		'--probes[Probes per family (factual + verbatim), 6-96 (default  96)]:value:' \
+		'--par[Models benchmarked concurrently (default  2)]:value:' \
+		'--probe-par[Concurrent probe requests per model (default  12)]:value:' \
+		'--json[Output JSON with full calibration, tier curve, and estimates]' \
+		':models:_files'
 }
 
 _omp_cmd_skill() {
@@ -588,7 +610,8 @@ _omp_cmd_stats() {
 		'(-p --port)'{-p,--port}'[Port for the dashboard server]:value:' \
 		'--host[Host to bind]:file:_files' \
 		'(-j --json)'{-j,--json}'[Output stats as JSON]' \
-		'(-s --summary)'{-s,--summary}'[Print summary to console]'
+		'(-s --summary)'{-s,--summary}'[Print summary to console]' \
+		'--predictions[Report acceptance across logged composer prediction alternatives]'
 }
 
 _omp_cmd_stream() {
@@ -665,6 +688,19 @@ _omp_cmd_usage() {
 		':target:_files'
 }
 
+_omp_cmd_wm_bench() {
+	_arguments -s \
+		'(-h --help)'{-h,--help}'[Show help]' \
+		'--start[Starting list size (default  8)]:value:' \
+		'--max[Largest list size (default and limit  6000)]:value:' \
+		'--refine[Bisection steps between pass and failure, 0-10 (default  2)]:value:' \
+		'--seed[Fixture seed, an unsigned 32-bit integer (default  1)]:value:' \
+		'--max-tokens[Max output tokens per request (default  32768)]:value:' \
+		'--par[Models benchmarked concurrently (default  4)]:value:' \
+		'--json[Output JSON with fixtures, attempts, span estimates, and usage]' \
+		':models:_files'
+}
+
 _omp_cmd_worktree() {
 	_arguments -s \
 		'(-h --help)'{-h,--help}'[Show help]' \
@@ -709,6 +745,7 @@ _omp() {
 		'--system-prompt[System prompt (default  coding assistant prompt)]:file:_files' \
 		'--system-prompt-template[System prompt template (mutually exclusive with --system-prompt)]:file:_files' \
 		'--append-system-prompt[Append text or file contents to the system prompt]:file:_files' \
+		'--agent-name[Agent name matched by rule `agents` scoping (default "main"); changes nothing else]:file:_files' \
 		'--allow-home[Allow starting in ~ without auto-switching to a temp dir]' \
 		'--profile[Use an isolated profile for auth, sessions, settings, and caches]:file:_files' \
 		'--alias[Create a shell shortcut for the selected profile and exit]:file:_files' \
@@ -723,6 +760,7 @@ _omp() {
 		'--from-claude[Import a Claude Code session into OMP]' \
 		'--from-codex[Import a Codex session into OMP]' \
 		'--session-dir[Directory for session storage and lookup]:dir:_files -/' \
+		'--session-id[Open the session with this ID (a lowercase UUID), or start one under it]:file:_files' \
 		'--no-session[Don’t save session (ephemeral)]' \
 		'--models[Comma-separated model patterns for Ctrl+P cycling]:models:_omp_models_list' \
 		'--no-tools[Allow only the built-in tools named in --tools; load no MCP, LSP, extensions, custom tools or memory]' \
@@ -743,6 +781,7 @@ _omp() {
 		'--no-extensions[Disable extension discovery (explicit -e paths still work)]' \
 		'--no-skills[Disable skills discovery and loading]' \
 		'--skills[Comma-separated glob patterns to filter skills (e.g., git-*,docker)]:file:_files' \
+		'--only-mcp[Comma-separated MCP server names; load only these, skipping every other discovered server]:file:_files' \
 		'--no-rules[Disable rules discovery and loading]' \
 		'--no-context-files[Disable context files (AGENTS.md, CLAUDE.md, ...)]' \
 		'--export[Export session file to HTML and exit]:file:_files' \
@@ -802,11 +841,13 @@ _omp() {
 			render) _omp_cmd_render ;;
 			say) _omp_cmd_say ;;
 			search|q|web-search) _omp_cmd_search ;;
+			secrets) _omp_cmd_secrets ;;
 			session) _omp_cmd_session ;;
 			setup) _omp_cmd_setup ;;
 			sh) _omp_cmd_sh ;;
 			share) _omp_cmd_share ;;
 			shell) _omp_cmd_shell ;;
+			size-bench) _omp_cmd_size_bench ;;
 			skill|skills) _omp_cmd_skill ;;
 			ssh) _omp_cmd_ssh ;;
 			stats) _omp_cmd_stats ;;
@@ -817,6 +858,7 @@ _omp() {
 			ttsr) _omp_cmd_ttsr ;;
 			update) _omp_cmd_update ;;
 			usage) _omp_cmd_usage ;;
+			wm-bench) _omp_cmd_wm_bench ;;
 			worktree|wt) _omp_cmd_worktree ;;
 			zsh) _omp_cmd_zsh ;;
 			esac

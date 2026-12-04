@@ -1,15 +1,61 @@
 {
-  "version": "1.4.286",
+  "version": "1.4.290",
   "platforms": {
     "x86_64-linux": {
-      "asset": "orca-ide_1.4.286_amd64.deb",
-      "sha256": "de1692e299311e48c071197c58628cf7fd3c9f89c16276331eb7af3ca39ac966",
-      "hash": "sha256-3haS4pkxHkjAcRl8WGKM9/08n4nBYnYzHrevPKOayWY="
+      "asset": "orca-ide_1.4.290_amd64.deb",
+      "sha256": "ba2c8d8a12b856e419198d00f5f32eace11e0dfce3073e17f73190ed1ca1f3cf",
+      "hash": "sha256-uiyNihK4VuQZGY0A9fMurOEeDfzjBz4X9zGQ7Ryh888="
     },
     "aarch64-darwin": {
-      "asset": "Orca-1.4.286-arm64-mac.zip",
-      "sha256": "dd21e507ec8f8bd53a3cd459c7264976f695ae4b1c8c08f3097cadde7dc4571e",
-      "hash": "sha256-3SHlB+yPi9U6PNRZxyZJdvaVrkscjAjzCXyt3n3EVx4="
+      "asset": "Orca-1.4.290-arm64-mac.zip",
+      "sha256": "f83f2512d5fafa9492d648e62d5d52cc8e2eb7db2d908d613dcae8432eaceee1",
+      "hash": "sha256-+D8lEtX6+pSS1kjmLV1SzI4ut9stkI1hPcroQy6s7uE="
+    }
+  },
+  "skills": {
+    "jira-tickets": {
+      "sha256": "0be31d17b3a504165b231b035600df03769d866ad365b72a869f0ba76cfa3d6a",
+      "hash": "sha256-C+MdF7OlBBZbIxsDVgDfA3adhmrTZbcqhp8Lp2z6PWo="
+    },
+    "linear-tickets": {
+      "sha256": "6c915c7fab93d7291bddedb19d9f8cb86db8868dfc37166cbcb41d2b7de1a9fe",
+      "hash": "sha256-bJFcf6uT1ykb3e2xnZ+MuG24ho38NxZsvLQdK33hqf4="
+    },
+    "orca-cli": {
+      "sha256": "9aa54d4af8bb639986a385e3a20952012b66dfeb6519a4729e3964fc185ab2f2",
+      "hash": "sha256-mqVNSvi7Y5mGo4XjoglSAStm3+tlGaRynjlk/BhasvI="
+    },
+    "orca-computer-use": {
+      "sha256": "f15e6e66e1f5e6e1152bc0c9000062d0ed3a696618d25a31a641539492a6a721",
+      "hash": "sha256-8V5uZuH15uEVK8DJAABi0O06aWYY0loxpkFTlJKmpyE="
+    },
+    "orca-emulator": {
+      "sha256": "fd7fc9854ab163a6d2d32727db763fc2ae50896f48530ed8d6846be86be29b33",
+      "hash": "sha256-/X/JhUqxY6bS0ycn23Y/wq5QiW9IUw7Y1oRr6GvimzM="
+    },
+    "orca-emulator-android": {
+      "sha256": "223c934242a48d9fc8f11c60b4311d36f8d1b81a3b402237938b35c7f1c93459",
+      "hash": "sha256-IjyTQkKkjZ/I8RxgtDEdNvjRuBo7QCI3k4s1x/HJNFk="
+    },
+    "orca-jira": {
+      "sha256": "a71f7a82ec9ca43d2f771b83c585d543b0ee8b9b1f3c690df559cec88fd873b4",
+      "hash": "sha256-px96guycpD0vdxuDxYXVQ7Dui5sfPGkN9VnOyI/Yc7Q="
+    },
+    "orca-linear": {
+      "sha256": "9515a4493f105dcd1c61dba175e6a86222fdb71b5a65557205fe8fdb301524eb",
+      "hash": "sha256-lRWkST8QXc0cYduhdeaoYiL9txtaZVVyBf6P2zAVJOs="
+    },
+    "orca-per-workspace-env": {
+      "sha256": "7b449975d16efe714c9a43c1f03e36ca616bf363c128fe381393b6b87c0c9dbe",
+      "hash": "sha256-e0SZddFu/nFMmkPB8D42ymFr82PBKP44E5O2uHwMnb4="
+    },
+    "orca-plugin-authoring": {
+      "sha256": "84a130b9b5fcf26b19bd0e146c1110a11ecaba38140ddaab4bef7508449f8cdb",
+      "hash": "sha256-hKEwubX88msZvQ4UbBEQoR7KujgUDdqrS+91CESfjNs="
+    },
+    "orchestration": {
+      "sha256": "ce16ea779956800f0664027cae97ea1df14a75a912d3136c29027bae3c1e63a3",
+      "hash": "sha256-zhbqd5lWgA8GZAJ8rpfqHfFKdakS0xNsKQJ7rjweY6M="
     }
   }
 }

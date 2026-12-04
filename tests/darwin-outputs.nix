@@ -9,7 +9,7 @@ let
   inherit (pkgs) lib;
   fakeSecrets = import ./lib/fake-secrets.nix { inherit pkgs; };
   ollamaEffects = pkgs.writeText "ollama-darwin-effects.py" ''
-    import json, os, plistlib, subprocess, sys, tempfile
+    import json, os, plistlib, shlex, subprocess, sys, tempfile
     from pathlib import Path
 
     generation, original, enabled = Path(sys.argv[1]), sys.argv[2], sys.argv[3] == "1"
@@ -27,10 +27,14 @@ let
         assert plist["RunAtLoad"] is True and plist["KeepAlive"] == {"SuccessfulExit": False}
         assert plist["ThrottleInterval"] == 60
         def launch_executable(plist):
+            # Home Manager runs each agent through its certificate wrapper:
+            # exec /bin/sh <launchd-certificate-environment> <command>.
             shell, flag, command = plist["ProgramArguments"]
             prefix = "/bin/wait4path /nix/store && exec "
             assert [shell, flag] == ["/bin/sh", "-c"] and command.startswith(prefix)
-            return Path(command.removeprefix(prefix))
+            wrapper_shell, wrapper, executable = shlex.split(command.removeprefix(prefix))
+            assert wrapper_shell == "/bin/sh" and wrapper.endswith("-launchd-certificate-environment")
+            return Path(executable)
         step = body.split(note, 1)[1].split('_iNote "Activating %s"', 1)[0]
         with tempfile.TemporaryDirectory() as scratch:
             root = Path(scratch)

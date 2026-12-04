@@ -99,7 +99,7 @@ let
         (cudaDefault [ "nvidia" ])
       ];
   script = pkgs.writeText "decide-assembly.py" ''
-    import ast, configparser, json, os, pathlib, plistlib, re, subprocess, sys, tempfile
+    import ast, configparser, json, os, pathlib, plistlib, re, shlex, subprocess, sys, tempfile
 
     entries = json.loads(pathlib.Path(sys.argv[1]).read_text())
     assert entries and {e['bootstrap'] for e in entries} == {False, True}
@@ -119,7 +119,9 @@ let
                 assert args[:2] == ['/bin/sh', '-c'] and len(args) == 3
                 prefix = '/bin/wait4path /nix/store && exec '
                 assert args[2].startswith(prefix)
-                launcher = args[2][len(prefix):]
+                # Home Manager runs the agent through its certificate wrapper.
+                wrapper_shell, wrapper, launcher = shlex.split(args[2][len(prefix):])
+                assert wrapper_shell == '/bin/sh' and wrapper.endswith('-launchd-certificate-environment')
             else:
                 binary = pathlib.Path(entry['path']) / 'bin/decide'
                 unit = pathlib.Path(entry['files']) / '.config/systemd/user/decide.service'

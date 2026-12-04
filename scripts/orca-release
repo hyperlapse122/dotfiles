@@ -3,8 +3,10 @@
 
 Fetches stablyai/orca's release list, takes the highest non-prerelease vX.Y.Z
 tag, reads the sha256 digest GitHub records for the release file
-packages/orca.nix installs on each supported system, and writes or checks the
-pin file that package consumes. The repository also publishes android-v* tags,
+packages/orca.nix installs on each supported system and the digest the tag's
+bundled skill manifest records for each SKILL.md that
+packages/orca-agent-skills.nix fetches, and writes or checks the pin file those
+packages consume. The repository also publishes android-v* tags,
 so the list is read and filtered instead of trusting releases/latest. Refuses
 to write a pin for a release missing any of those files or their digests, or a
 version that is not strictly newer than the one already pinned, so neither an
@@ -19,6 +21,9 @@ import sys
 from release_pin import Failure, fetch, hex_to_sri, pinned_version, version_tuple
 
 DEFAULT_SOURCE_URL = "https://api.github.com/repos/stablyai/orca/releases?per_page=100"
+MANIFEST_URL = "https://raw.githubusercontent.com/stablyai/orca/{tag}/resources/skills/current-manifest.json"
+SKILL_NAME_PATTERN = re.compile(r"^[a-z0-9][a-z0-9-]*$")
+HEX_PATTERN = re.compile(r"^[0-9a-f]{64}$")
 
 TARGET_ASSETS = {
     "x86_64-linux": "orca-ide_{version}_amd64.deb",
@@ -45,8 +50,37 @@ def newest_stable(releases):
     return version, item
 
 
+def parse_skills(body, tag):
+    """Return the SKILL.md digest of every skill in a bundled skill manifest."""
+    try:
+        data = json.loads(body)
+    except json.JSONDecodeError as exc:
+        raise Failure(f"the {tag} skill manifest is not JSON: {exc}") from None
+    entries = data.get("skills") if isinstance(data, dict) else None
+    if not isinstance(entries, list) or not entries:
+        raise Failure(f"the {tag} skill manifest lists no skills")
+    skills = {}
+    for entry in entries:
+        name = entry.get("name") if isinstance(entry, dict) else None
+        if not isinstance(name, str) or not SKILL_NAME_PATTERN.match(name) or name in skills:
+            raise Failure(f"the {tag} skill manifest holds an invalid or repeated skill name: {name!r}")
+        files = entry.get("files")
+        if (
+            not isinstance(files, list)
+            or len(files) != 1
+            or not isinstance(files[0], dict)
+            or files[0].get("path") != "SKILL.md"
+        ):
+            raise Failure(f"{name} in {tag} ships files other than one SKILL.md; refusing to write an incomplete pin")
+        digest = files[0].get("exactSha256")
+        if not isinstance(digest, str) or not HEX_PATTERN.match(digest):
+            raise Failure(f"invalid sha256 digest for {name}/SKILL.md in {tag}: {digest!r}")
+        skills[name] = {"sha256": digest, "hash": hex_to_sri(digest)}
+    return skills
+
+
 def parse_releases(body):
-    """Return the pin for the newest stable release in a release list."""
+    """Return the tag and pin for the newest stable release in a release list."""
     try:
         data = json.loads(body)
     except json.JSONDecodeError as exc:
@@ -73,7 +107,7 @@ def parse_releases(body):
             raise Failure(f"invalid sha256 digest for {name} in {tag}: {digest!r}")
         sha256_hex = match.group(1).lower()
         platforms[system] = {"asset": name, "sha256": sha256_hex, "hash": hex_to_sri(sha256_hex)}
-    return {"version": version, "platforms": platforms}
+    return tag, {"version": version, "platforms": platforms}
 
 
 def main(argv=None):
@@ -96,7 +130,7 @@ def main(argv=None):
     args = parser.parse_args(argv)
 
     try:
-        resolved = parse_releases(fetch(args.source_url))
+        tag, resolved = parse_releases(fetch(args.source_url))
         current_version = pinned_version(args.output) if args.output and not args.dry_run else None
         if current_version is not None:
             try:
@@ -110,6 +144,7 @@ def main(argv=None):
                 )
                 return 0
 
+        resolved["skills"] = parse_skills(fetch(MANIFEST_URL.format(tag=tag)), tag)
         out_json = json.dumps(resolved, indent=2) + "\n"
         if args.dry_run or not args.output:
             sys.stdout.write(out_json)
