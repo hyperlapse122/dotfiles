@@ -1,20 +1,20 @@
 {
-  "version": "2026.12.1",
+  "version": "2026.12.3",
   "systems": {
     "x86_64-linux": {
       "asset": "linux-x64-musl",
-      "sha256": "886e1aa18ab6f8d00b12d19864a3ff1accc97473ab78e7dbc93fd9f9b4648cb4",
-      "hash": "sha256-iG4aoYq2+NALEtGYZKP/GszJdHOreOfbyT/Z+bRkjLQ="
+      "sha256": "17e3120b67781b93da3d49c0dc62e287f2576e338b32f5d1c3095c9de7d2ba1e",
+      "hash": "sha256-F+MSC2d4G5PaPUnA3GLih/JXbjOLMvXRwwlcnefSuh4="
     },
     "aarch64-linux": {
       "asset": "linux-arm64-musl",
-      "sha256": "62565bbba99cb07316cfb73fa3d710b0ee0617338a6b9585d6c918927c2c869b",
-      "hash": "sha256-YlZbu6mcsHMWz7c/o9cQsO4GFzOKa5WF1skYknwshps="
+      "sha256": "7777120ca0a3fb2f0394122fe25a556b7b84a7b450cd18a340fb825cbd1b99b4",
+      "hash": "sha256-d3cSDKCj+y8DlBIv4lpVa3uEp7RQzRijQPuCXL0bmbQ="
     },
     "aarch64-darwin": {
       "asset": "macos-arm64",
-      "sha256": "6e4146328883ab8de77476e7944ee8003e623b3eaede36912ade3f2869ee1e58",
-      "hash": "sha256-bkFGMoiDq43ndHbnlE7oAD5iOz6u3jaRKt4/KGnuHlg="
+      "sha256": "133fb88f530eb3a3e2a7637f5a568c7ea5b683c7a49f391be39fcb8f4b3e98c7",
+      "hash": "sha256-Ez+4j1MOs6Pip2N/WlaMfqW2g8eknzkb45/Lj0s+mMc="
     }
   }
 }
