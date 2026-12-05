@@ -57,7 +57,9 @@ The declared document is a JSON object with these fields:
                                     one string entry in the list at path:
                                     drops every string entry starting with
                                     prefix, then appends value unless it is
-                                    null; other entries stay
+                                    null; other entries stay. Several may
+                                    share a list when no prefix starts
+                                    another
   own       {name: any JSON}        top-level keys whose whole value is
                                     declared here
   ownEntries [{path: [key, ...], key: name, entries: [object],
@@ -334,7 +336,13 @@ def prefix_entries(entries, assign, retire, owned, paths, upserts, declared):
         if value is not None and (not isinstance(value, str) or not value.startswith(prefix)):
             raise ValueError('declared prefix entry must be null or a string under its prefix: {}'.format(describe(path)))
         check_top_level(path, assign, retire, owned)
-        check_disjoint(path, assigned_paths(paths, upserts, prefixes))
+        check_disjoint(path, assigned_paths(paths, upserts, []))
+        # Two prefix entries on one list are fine when neither prefix starts
+        # the other; otherwise one's drop would remove the other's value.
+        for other, other_prefix, _ in prefixes:
+            if path == other and not (prefix.startswith(other_prefix) or other_prefix.startswith(prefix)):
+                continue
+            check_disjoint(path, [other])
         prefixes.append((path, prefix, value))
     return prefixes
 

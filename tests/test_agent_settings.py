@@ -1249,6 +1249,21 @@ class PrefixEntryTests(unittest.TestCase):
                 document['prefixEntries'] = [entry] + document.get('prefixEntries', [])
                 self.assert_refused(document)
 
+    def test_disjoint_prefixes_share_one_list(self):
+        other = '/home/h82/.local/share/agent-plugins/pstack/'
+        self.seed({'plugins': [other + 'v0.9.0', USER_PLUGIN, PREFIX + 'v3.30.0']})
+        self.declared.write_text(json.dumps({'prefixEntries': [
+            {'path': ['plugins'], 'prefix': PREFIX, 'value': PREFIX_VALUE},
+            {'path': ['plugins'], 'prefix': other, 'value': other + 'v0.9.1'},
+        ]}))
+        self.merge()
+        self.assertEqual(self.read()['plugins'], [USER_PLUGIN, PREFIX_VALUE, other + 'v0.9.1'])
+
+    def test_refuses_a_prefix_that_starts_another_on_one_list(self):
+        entry = {'path': ['plugins'], 'prefix': PREFIX, 'value': PREFIX_VALUE}
+        shorter = PREFIX.rstrip('/')
+        self.assert_refused({'prefixEntries': [entry, dict(entry, prefix=shorter)]})
+
     def test_process_merges_prefix_entries(self):
         self.seed({'plugins': [USER_PLUGIN]})
         result = subprocess.run(
