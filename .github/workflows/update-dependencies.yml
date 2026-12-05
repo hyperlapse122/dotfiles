@@ -153,8 +153,6 @@ jobs:
               sed -i "$block s#expectedRev = \"[0-9a-f]*\";#expectedRev = \"$rev\";#" "$pins"
             fi
           }
-          update_plugin compound-engineering compound-engineering-plugin \
-            EveryInc/compound-engineering-plugin compound-engineering-
           update_plugin pstack pstack-plugin michael-denyer/pstack-claude v
 
           # Update omp. A release can be published before its binaries and

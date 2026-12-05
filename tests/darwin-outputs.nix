@@ -192,7 +192,6 @@ let
   mapping = import ../modules/shared/darwin-apps.nix;
 
   androidPin = import ./lib/android-pin.nix { inherit lib; };
-  expectedPeers = import ./lib/cross-model-peers.nix { inherit lib; };
 
   fontFamilies = [
     "Jetendard"
@@ -217,7 +216,6 @@ let
       deviceArgs = map androidPin.deviceArg (user.my.mobileDevices or [ ]);
       androidSdkRoot = "${config.my.user.home}/Library/Android/sdk";
       masExe = lib.getExe entry.host.pkgs.mas;
-      peers = lib.concatStringsSep "," (expectedPeers user.home.packages);
       acpx = lib.getExe (import ../packages/acpx.nix { inherit (entry.host) pkgs; });
       orca = import ../packages/orca.nix { inherit (entry.host) pkgs; };
       # Only these four Dock keys may be written; the rest stay the user's.
@@ -324,14 +322,6 @@ let
       agent() { tr -d ' \t\n' 2>/dev/null < "$gen/LaunchAgents/org.nix-community.home.$1.plist" || true; }
       [ -z "$(agent podman-machine-podman-machine-default)" ] || bad "Podman watchdog reached Darwin"
       [ -z "$(agent container-environment)" ] || bad "Podman GUI agent reached Darwin"
-      grep -Fxq 'export CROSS_MODEL_PEERS="${peers}"' "$vars" \
-        || bad "the session does not set CROSS_MODEL_PEERS to ${peers}"
-      grep -Fxq 'export CROSS_MODEL_MAX_PEERS="2"' "$vars" || bad "the session does not set CROSS_MODEL_MAX_PEERS to 2"
-      peeragent=$(agent cross-model-peers)
-      case $peeragent in
-        *'launchctlsetenvCROSS_MODEL_PEERS${peers}/bin/launchctlsetenvCROSS_MODEL_MAX_PEERS2'*'<key>RunAtLoad</key><true/>'*) ;;
-        *) bad "no login agent sets CROSS_MODEL_PEERS to ${peers} and CROSS_MODEL_MAX_PEERS to 2 for GUI apps" ;;
-      esac
       [ -z "$(agent minikube)" ] || bad "minikube agent reached Darwin"
       [ -x "$gen/home-path/bin/kubectl" ] && [ -x "$gen/home-path/bin/minikube" ] || bad "Kubernetes clients missing"
 

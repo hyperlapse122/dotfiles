@@ -68,15 +68,10 @@ let
 
   pins = import ../home/h82/agents/agent-plugin-pins.nix;
   lock = builtins.fromJSON (builtins.readFile ../flake.lock);
-  agentsToml = builtins.readFile ../agents.toml;
 
   # Every plugin the agent-plugins module syncs, with the flake input that
   # holds its tree, in the module's membership order.
   plugins = map facts [
-    {
-      name = "compound-engineering";
-      input = "compound-engineering-plugin";
-    }
     {
       name = "pstack";
       input = "pstack-plugin";
@@ -137,6 +132,27 @@ let
           base = "${baseRoot}/${plugin.name}-omp";
         }
       ];
+
+      retiredRows =
+        map
+          (
+            row:
+            row
+            // {
+              plugin = "compound-engineering";
+              marketplace = "compound-engineering-plugin";
+            }
+          )
+          [
+            {
+              harness = "claude";
+              base = "${baseRoot}/compound-engineering";
+            }
+            {
+              harness = "omp";
+              base = "${baseRoot}/compound-engineering-omp";
+            }
+          ];
 
       activation = userConfig.home.activation.agentPlugins or null;
       script = if activation == null then "" else (activation.data or "");
@@ -250,6 +266,16 @@ let
             failed=1
           fi
         '') plugins}
+
+        # The retired Compound Engineering rows must still be cleaned up; the
+        # runtime contract below pins each row's base and marketplace.
+        ${lib.concatMapStrings (row: ''
+          block=$(blockForHarness ${esc script} compound-engineering ${esc row.harness})
+          if ! grep -qF -- '--retire' <<< "$block"; then
+            echo "the agentPlugins activation script never retires compound-engineering for ${row.harness} on ${hostName}" >&2
+            failed=1
+          fi
+        '') retiredRows}
       '';
 
       symlinkPresent = lib.concatMapStrings (
@@ -266,17 +292,29 @@ let
         mode = "plugins";
         inherit script;
         home = homeDir;
-        contract = lib.concatMap (
-          plugin:
-          map (harness: {
-            harness = harness.name;
-            cli = harness.expectedCli;
-            source = plugin.pinnedSource;
-            inherit (harness) base;
-            segment = plugin.lockSegment;
-            inherit (plugin) plugin marketplace;
-          }) (harnessChecks plugin)
-        ) plugins;
+        contract =
+          lib.concatMap (
+            plugin:
+            map (harness: {
+              harness = harness.name;
+              cli = harness.expectedCli;
+              source = plugin.pinnedSource;
+              inherit (harness) base;
+              segment = plugin.lockSegment;
+              inherit (plugin) plugin marketplace;
+            }) (harnessChecks plugin)
+          ) plugins
+          ++ map (row: {
+            inherit (row)
+              harness
+              base
+              plugin
+              marketplace
+              ;
+            cli = packagePath (if row.harness == "claude" then "claude-code" else "omp") (
+              if row.harness == "claude" then "claude" else "omp"
+            );
+          }) retiredRows;
       }}
     '';
   userEntries = if entries == null then configurations.userEntries else entries;
@@ -350,13 +388,6 @@ pkgs.runCommand "agent-plugins-tests"
         fi
       done
     '') plugins}
-
-    # This work installs Compound Engineering for the user; the project-scope
-    # dotagents declaration is a separate layer and stays exactly as it was.
-    if ! grep -qF 'EveryInc/compound-engineering-plugin' <<< ${esc agentsToml}; then
-      echo 'agents.toml no longer declares the plugin for the project scope' >&2
-      failed=1
-    fi
 
     ${lib.concatMapStringsSep "\n" assertEntry userEntries}
 

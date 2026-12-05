@@ -48,33 +48,37 @@ let
   # the file is replaced rather than joined by a second one. pstack's package
   # root exports its OpenCode 2 server plugin.
   pins = import ./agent-plugin-pins.nix;
-  plugins =
-    map
-      (
-        name:
-        let
-          pin = pins.${name};
-          repository = "${name}@git+https://github.com/${pin.upstream}";
-        in
-        {
-          inherit repository;
-          spec = "${repository}.git#${pin.expectedRev}";
-        }
-      )
-      [
-        "compound-engineering"
-        "pstack"
-      ];
+  plugins = map (
+    name:
+    let
+      pin = pins.${name};
+      repository = "${name}@git+https://github.com/${pin.upstream}";
+    in
+    {
+      inherit repository;
+      spec = "${repository}.git#${pin.expectedRev}";
+    }
+  ) [ "pstack" ];
 
   declared = pkgs.writeText "opencode-declared-settings.json" (
     builtins.toJSON {
       set.update = "disable";
       set.shell = "${pkgs.bash}/bin/bash";
-      prefixEntries = map (plugin: {
-        path = [ "plugins" ];
-        prefix = plugin.repository;
-        value = plugin.spec;
-      }) plugins;
+      prefixEntries =
+        map (plugin: {
+          path = [ "plugins" ];
+          prefix = plugin.repository;
+          value = plugin.spec;
+        }) plugins
+        # A null value only drops the entry an earlier generation added for
+        # the retired Compound Engineering plugin.
+        ++ [
+          {
+            path = [ "plugins" ];
+            prefix = "compound-engineering@";
+            value = null;
+          }
+        ];
       ownEntries = [
         # OpenCode's own catalog lists the Synthetic and Anthropic models. The
         # empty sets remove the rows earlier generations declared, including
@@ -135,7 +139,6 @@ in
     opencode
     tools.opencodeServingModel
   ];
-  my.agents.crossModelPeers = [ "opencode" ];
 
   # OpenCode rewrites its own config (`plugin add` and the settings it saves),
   # so activation assigns the declared keys and leaves the rest as it wrote

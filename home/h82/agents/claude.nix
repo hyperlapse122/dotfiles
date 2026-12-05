@@ -72,17 +72,6 @@ let
     {
       path = [
         "extraKnownMarketplaces"
-        "compound-engineering-plugin"
-      ];
-      entries.autoUpdate = false;
-      entries.source = {
-        source = "directory";
-        path = toString inputs.compound-engineering-plugin;
-      };
-    }
-    {
-      path = [
-        "extraKnownMarketplaces"
         "pstack-claude"
       ];
       entries.autoUpdate = false;
@@ -94,13 +83,6 @@ let
   ];
 
   settingsPaths = [
-    {
-      path = [
-        "enabledPlugins"
-        "compound-engineering@compound-engineering-plugin"
-      ];
-      value = true;
-    }
     {
       path = [
         "enabledPlugins"
@@ -161,6 +143,18 @@ let
   # the entry once every host has rebuilt past it.
   retiredKeys = [ "advisorModel" ];
 
+  # Nested entries of plugins this repository dropped, removed the same way.
+  retiredPaths = [
+    {
+      path = [ "enabledPlugins" ];
+      key = "compound-engineering@compound-engineering-plugin";
+    }
+    {
+      path = [ "extraKnownMarketplaces" ];
+      key = "compound-engineering-plugin";
+    }
+  ];
+
   # The retired edit and shell guard hook. The merger reconciles hooks only
   # while a group is declared, so this identity stays with every event empty
   # until each host has removed the handler it wrote; then delete it.
@@ -182,6 +176,7 @@ let
     pkgs.writeText name (
       builtins.toJSON {
         inherit set remove setPaths;
+        removePaths = retiredPaths;
         ownEntries = marketplaceEntries;
         hookGroups = retiredHookGroups;
       }
@@ -218,8 +213,6 @@ let
   );
 in
 {
-  my.agents.crossModelPeers = [ "claude" ];
-
   # Claude Code reads agent files but never rewrites them, so unlike the merged
   # settings files each one can be a store symlink. Linking files one by one
   # rather than the directory leaves agents the user adds untouched.

@@ -11,7 +11,6 @@
     ./agent-plugins.nix
     ./claude.nix
     ./community-skills.nix
-    ./cross-model-peers.nix
     ./fff.nix
     ./opencode.nix
     ./omp.nix

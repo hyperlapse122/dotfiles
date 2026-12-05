@@ -6,20 +6,6 @@
 # recorded, so a re-pointed upstream tag fails a check instead of arriving as a
 # lock diff.
 {
-  compound-engineering = {
-    upstream = "EveryInc/compound-engineering-plugin";
-    # Upstream interleaves several tag trains in one namespace, so resolution
-    # filters on this prefix. Stripping it from `tag` also yields the version
-    # segment the materialized path is keyed by.
-    tagPrefix = "compound-engineering-";
-    tag = "compound-engineering-v3.40.0";
-    expectedRev = "fee989473c030702c76a8e3e9df69f06cf49fb85";
-    # Read from the source's own manifests, never invented here: the install
-    # identifier is `<plugin>@<marketplace>`.
-    plugin = "compound-engineering";
-    marketplace = "compound-engineering-plugin";
-  };
-
   pstack = {
     upstream = "michael-denyer/pstack-claude";
     # Upstream tags only its releases, as v<version>.
