@@ -404,10 +404,20 @@ let
       [ "$(readlink -f "$gen/home-path/bin/acpx" || true)" = ${lib.escapeShellArg acpx} ] \
         || bad "acpx on PATH is not the packaged binary"
 
-      [ "$(readlink -f "$gen/home-path/bin/orca" || true)" = "$(readlink -f ${orca}/bin/orca)" ] \
-        || bad "orca on PATH is not the CLI bundled in the pinned Orca.app"
-      [ -d "$gen/home-path/Applications/Orca.app" ] \
-        || bad "Orca.app is not in the Home Manager Applications that copyApps copies"
+      # Orca reports its CLI as installed only when the first `orca` on PATH
+      # links in one hop to the running app's launcher; the profile's store
+      # link reads as a conflict and brings back Orca's CLI setup prompt.
+      [ ! -e "$gen/home-path/bin/orca" ] \
+        || bad "the profile puts a store-linked orca on PATH, which Orca reports as a conflicting CLI"
+      [ "$(readlink -f "$gen/home-path/Applications/Orca.app" || true)" = "$(readlink -f ${orca}/Applications/Orca.app)" ] \
+        || bad "the pinned Orca.app is not in the Home Manager Applications that copyApps copies"
+      copyApps=$(step copyApps); orcaCli=$(step orcaCli)
+      [ -n "$orcaCli" ] && [ "$orcaCli" -gt "''${copyApps:-0}" ] && [ "''${copyApps:-0}" -gt 0 ] \
+        || bad "the Orca CLI link must be made after copyApps"
+      orca_home=$(mktemp -d)
+      (run() { "$@"; }; HOME=$orca_home; eval "$(stepBlock orcaCli)") \
+        || bad "the Orca CLI link activation failed"
+      [ "$(readlink "$orca_home/.local/bin/orca" || true)" = "$orca_home/"${lib.escapeShellArg "${user.targets.darwin.copyApps.directory}/Orca.app/Contents/Resources/bin/orca"} ] || bad "~/.local/bin/orca does not link straight to the launcher in the copied Orca.app"
 
       [ -x "$gen/home-path/bin/sccache" ] || bad "sccache is missing from PATH"
       cargoBlock=$TMPDIR/cargo-settings-$variant.sh
