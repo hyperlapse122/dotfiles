@@ -553,6 +553,23 @@
         "type": "github"
       }
     },
+    "pstack-plugin": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1796381840,
+        "narHash": "sha256-Wre6inlaKGzn5fOSDz6Mq6OlajdigW1yg5LBBa64aFM=",
+        "owner": "michael-denyer",
+        "repo": "pstack-claude",
+        "rev": "73c70134789c5a8825e85b7f7ac27728ab8d13a7",
+        "type": "github"
+      },
+      "original": {
+        "owner": "michael-denyer",
+        "ref": "v0.9.176",
+        "repo": "pstack-claude",
+        "type": "github"
+      }
+    },
     "root": {
       "inputs": {
         "anthropic-skills": "anthropic-skills",
@@ -572,6 +589,7 @@
         "nixpkgs": "nixpkgs",
         "omp": "omp",
         "playwright-best-practices-skill": "playwright-best-practices-skill",
+        "pstack-plugin": "pstack-plugin",
         "sops-nix": "sops-nix",
         "ux-writing-skill": "ux-writing-skill",
         "vercel-agent-skills": "vercel-agent-skills"

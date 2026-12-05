@@ -130,26 +130,32 @@ jobs:
           # 1. Update flake inputs
           nix flake update
 
-          # 2. Update agent plugins
-          PLUGIN_SOURCE="EveryInc/compound-engineering-plugin"
-          TAG_PREFIX="compound-engineering-"
-          resolved=$(nix run .#agent-plugin-release -- --source "$PLUGIN_SOURCE" --tag-prefix "$TAG_PREFIX")
-          current=$(sed -n 's#.*url = "github:EveryInc/compound-engineering-plugin/\(.*\)";#\1#p' flake.nix)
-          if [ -n "$resolved" ] && [ "$resolved" != "$current" ]; then
-            case "$resolved" in
-              "$TAG_PREFIX"v[0-9]*) ;;
-              *) echo "refusing an unexpected resolved tag: $resolved" >&2; exit 1 ;;
-            esac
-            sed -i "s#compound-engineering-plugin/$current#compound-engineering-plugin/$resolved#" flake.nix
-            sed -i "s#tag = \"$current\";#tag = \"$resolved\";#" home/h82/agents/agent-plugin-pins.nix
-            nix flake lock --update-input compound-engineering-plugin
-            rev=$(jq -r '.nodes["compound-engineering-plugin"].locked.rev' flake.lock)
-            case "$rev" in
-              [0-9a-f][0-9a-f]*) ;;
-              *) echo "flake.lock recorded no usable revision" >&2; exit 1 ;;
-            esac
-            sed -i "s#expectedRev = \"[0-9a-f]*\";#expectedRev = \"$rev\";#" home/h82/agents/agent-plugin-pins.nix
-          fi
+          # 2. Update agent plugins. Each edit is scoped to the plugin's own
+          # block of the pin file, which holds every plugin's tag and revision.
+          update_plugin() {
+            local key=$1 input=$2 source=$3 prefix=$4 pins=home/h82/agents/agent-plugin-pins.nix
+            local block="/^  $key = {\$/,/^  };\$/" resolved current rev
+            resolved=$(nix run .#agent-plugin-release -- --source "$source" --tag-prefix "$prefix")
+            current=$(sed -n "s#.*url = \"github:$source/\(.*\)\";#\1#p" flake.nix)
+            if [ -n "$resolved" ] && [ "$resolved" != "$current" ]; then
+              case "$resolved" in
+                "$prefix"v[0-9]* | "$prefix"[0-9]*) ;;
+                *) echo "refusing an unexpected resolved tag: $resolved" >&2; exit 1 ;;
+              esac
+              sed -i "s#github:$source/$current\"#github:$source/$resolved\"#" flake.nix
+              sed -i "$block s#tag = \"$current\";#tag = \"$resolved\";#" "$pins"
+              nix flake lock --update-input "$input"
+              rev=$(jq -r --arg input "$input" '.nodes[$input].locked.rev' flake.lock)
+              case "$rev" in
+                [0-9a-f][0-9a-f]*) ;;
+                *) echo "flake.lock recorded no usable revision for $input" >&2; exit 1 ;;
+              esac
+              sed -i "$block s#expectedRev = \"[0-9a-f]*\";#expectedRev = \"$rev\";#" "$pins"
+            fi
+          }
+          update_plugin compound-engineering compound-engineering-plugin \
+            EveryInc/compound-engineering-plugin compound-engineering-
+          update_plugin pstack pstack-plugin michael-denyer/pstack-claude v
 
           # Update omp. A release can be published before its binaries and
           # digests are, so a resolver failure keeps the current pin. A new
@@ -290,10 +296,21 @@ jobs:
             git commit -m "chore(packages): bump android sdk pin" -m "Pinned: $PINNED"
           fi
 
-          if [ -n "$(git status --porcelain home/h82/agents/agent-plugin-pins.nix)" ]; then
-            NEW_TAG=$(sed -n 's/.*tag = "\(.*\)";/\1/p' home/h82/agents/agent-plugin-pins.nix)
-            git add flake.nix flake.lock home/h82/agents/agent-plugin-pins.nix
-            git commit -m "chore(agents): bump compound-engineering to $NEW_TAG"
+          PINS=home/h82/agents/agent-plugin-pins.nix
+          if [ -n "$(git status --porcelain "$PINS")" ]; then
+            plugin_tag() {
+              sed -n "/^  $1 = {\$/,/^  };\$/ s/.*tag = \"\(.*\)\";/\1/p"
+            }
+            BUMPS=
+            for key in $(sed -n 's/^  \([a-z0-9-]*\) = {$/\1/p' "$PINS"); do
+              NEW_TAG=$(plugin_tag "$key" <"$PINS")
+              OLD_TAG=$(git show "HEAD:$PINS" | plugin_tag "$key")
+              if [ "$NEW_TAG" != "$OLD_TAG" ]; then
+                BUMPS="${BUMPS:+$BUMPS, }$key to $NEW_TAG"
+              fi
+            done
+            git add flake.nix flake.lock "$PINS"
+            git commit -m "chore(agents): bump ${BUMPS:-agent plugin pins}"
           fi
 
           for pin in bun-pin overlay-fonts ollama-release; do

@@ -48,6 +48,10 @@
       url = "github:EveryInc/compound-engineering-plugin/compound-engineering-v3.40.0";
       flake = false;
     };
+    pstack-plugin = {
+      url = "github:michael-denyer/pstack-claude/v0.9.176";
+      flake = false;
+    };
     korean-skills = {
       url = "github:DaleSeo/korean-skills/v1.0.0";
       flake = false;

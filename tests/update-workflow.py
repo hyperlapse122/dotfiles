@@ -108,7 +108,9 @@ if args[:2] == ['flake', 'update']:
         sys.exit(1)
     sys.exit(0)
 if args[:2] == ['run', '.#agent-plugin-release']:
-    print('compound-engineering-v2.67.0')
+    # Each plugin resolves to the tag the fixture already pins.
+    print({'EveryInc/compound-engineering-plugin': 'compound-engineering-v2.67.0',
+           'michael-denyer/pstack-claude': 'v0.9.176'}[args[args.index('--source') + 1]])
     sys.exit(0)
 if args[:2] == ['run', '.#opencode-go-models-watch']:
     event('catalog-fetch')
@@ -202,7 +204,7 @@ class Fixture:
         self.call('-C', str(self.repo), 'checkout', '-qb', 'main')
         files = {
             'tracked.txt': 'base dependency\n',
-            'flake.nix': '{\n  inputs.compound-engineering-plugin.url = "github:EveryInc/compound-engineering-plugin/compound-engineering-v2.67.0";\n}\n',
+            'flake.nix': '{\n  inputs.compound-engineering-plugin.url = "github:EveryInc/compound-engineering-plugin/compound-engineering-v2.67.0";\n  inputs.pstack-plugin.url = "github:michael-denyer/pstack-claude/v0.9.176";\n}\n',
             'home/h82/agents/opencode-go-catalog.json': '{"data":[{"id":"old"}]}\n',
             'scripts/ci-update-publish': publisher,
             'scripts/ci-update-verify': verifier,

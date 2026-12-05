@@ -4,7 +4,7 @@
     import ./tests/agent-plugins.nix { inherit pkgs self; }
 
   Asserts that the Nix-owned agent plugin layer reaches user `h82` on every
-  host this flake declares, and that its pin still names the revision this
+  host this flake declares, and that each plugin's pin still names the revision this
   repository expects.
 
   The configuration list comes from `tests/lib/configurations.nix` rather than
@@ -66,20 +66,41 @@ let
     (import ../packages/agent-tools.nix { inherit pkgs; }).agentPluginSync
   }/bin/agent-plugin-sync";
 
-  pluginName = "compound-engineering";
   pins = import ../home/h82/agents/agent-plugin-pins.nix;
-  pin = pins.${pluginName} or { };
-  tagPrefix = pin.tagPrefix or "";
-  segment = lib.removePrefix tagPrefix (pin.tag or "");
-
   lock = builtins.fromJSON (builtins.readFile ../flake.lock);
-  lockNode = lock.nodes.compound-engineering-plugin or { };
-  lockedRev = lockNode.locked.rev or "";
-  originalRef = lockNode.original.ref or "";
-  lockSegment = lib.removePrefix tagPrefix originalRef;
   agentsToml = builtins.readFile ../agents.toml;
 
-  pinnedSource = toString (self.inputs.compound-engineering-plugin or "");
+  # Every plugin the agent-plugins module syncs, with the flake input that
+  # holds its tree, in the module's membership order.
+  plugins = map facts [
+    {
+      name = "compound-engineering";
+      input = "compound-engineering-plugin";
+    }
+    {
+      name = "pstack";
+      input = "pstack-plugin";
+    }
+  ];
+
+  facts =
+    plugin:
+    let
+      pin = pins.${plugin.name} or { };
+      tagPrefix = pin.tagPrefix or "";
+      lockNode = lock.nodes.${plugin.input} or { };
+      originalRef = lockNode.original.ref or "";
+    in
+    plugin
+    // {
+      inherit pin originalRef;
+      plugin = pin.plugin or "";
+      marketplace = pin.marketplace or "";
+      segment = lib.removePrefix tagPrefix (pin.tag or "");
+      lockedRev = lockNode.locked.rev or "";
+      lockSegment = lib.removePrefix tagPrefix originalRef;
+      pinnedSource = toString (self.inputs.${plugin.input} or "");
+    };
 
   configurations = import ./lib/configurations.nix { inherit pkgs self; };
 
@@ -102,18 +123,18 @@ let
       # Each row keeps its links in its own base, because a sync prunes every
       # other version in its base and would otherwise delete the other row's
       # rollback target.
-      harnessChecks = [
+      harnessChecks = plugin: [
         {
           name = "claude";
           pname = "claude-code";
           expectedCli = claudeCli;
-          base = "${baseRoot}/${pluginName}";
+          base = "${baseRoot}/${plugin.name}";
         }
         {
           name = "omp";
           pname = "omp";
           expectedCli = packagePath "omp" "omp";
-          base = "${baseRoot}/${pluginName}-omp";
+          base = "${baseRoot}/${plugin.name}-omp";
         }
       ];
 
@@ -127,13 +148,16 @@ let
       # defaults to the attribute name, so this compares resolved targets.
       homeDir = userConfig.home.homeDirectory or "";
       destination =
-        if homeDir == "" || segment == "" then
+        plugin:
+        if homeDir == "" || plugin.segment == "" then
           ""
         else
-          "${homeDir}/.local/share/agent-plugins/${pluginName}/${segment}";
-      destinationTargeted = lib.any (file: destination != "" && (file.target or "") == destination) (
-        lib.attrValues (userConfig.home.file or { })
-      );
+          "${homeDir}/.local/share/agent-plugins/${plugin.name}/${plugin.segment}";
+      targeted =
+        plugin:
+        lib.any (file: destination plugin != "" && (file.target or "") == destination plugin) (
+          lib.attrValues (userConfig.home.file or { })
+        );
 
       activationAbsent = lib.optionalString (activation == null) ''
         echo 'missing home.activation.agentPlugins on ${hostName}' >&2
@@ -170,66 +194,71 @@ let
           failed=1
         fi
 
-        ${lib.concatMapStrings (harness: ''
-          block=$(blockForHarness ${esc script} ${esc pluginName} ${esc harness.name})
-          if [ -z "$block" ]; then
-            echo "the agentPlugins activation script never syncs ${pluginName} for ${harness.name} on ${hostName}" >&2
+        ${lib.concatMapStrings (plugin: ''
+          ${lib.concatMapStrings (harness: ''
+            block=$(blockForHarness ${esc script} ${esc plugin.plugin} ${esc harness.name})
+            if [ -z "$block" ]; then
+              echo "the agentPlugins activation script never syncs ${plugin.name} for ${harness.name} on ${hostName}" >&2
+              failed=1
+            fi
+
+            # Read the flags the helper is actually invoked with, not merely
+            # whether the script mentions a path somewhere: a script naming the
+            # right source in a comment and handing the helper a different one
+            # would pass.
+            sourceArg=$(argValue "$block" source)
+            if [ "$sourceArg" != ${esc plugin.pinnedSource} ]; then
+              echo "the ${plugin.name} ${harness.name} helper must be handed the pinned plugin source on ${hostName}, got: '$sourceArg'" >&2
+              failed=1
+            fi
+
+            segmentArg=$(argValue "$block" segment)
+            if [ "$segmentArg" != ${esc plugin.lockSegment} ]; then
+              echo "the ${plugin.name} ${harness.name} helper must be handed the locked tag's version segment on ${hostName}, got: '$segmentArg'" >&2
+              failed=1
+            fi
+
+            baseArg=$(argValue "$block" base)
+            if [ "$baseArg" != ${esc harness.base} ]; then
+              echo "the ${plugin.name} ${harness.name} helper must keep its links in ${harness.base} on ${hostName}, got: '$baseArg'" >&2
+              failed=1
+            fi
+
+            cliArg=$(argValue "$block" cli)
+            if [ -z ${esc harness.expectedCli} ]; then
+              echo 'missing ${harness.pname} in user packages on ${hostName}' >&2
+              failed=1
+            elif [ "$cliArg" != ${esc harness.expectedCli} ]; then
+              echo "the ${harness.name} CLI's store path must match the ${harness.pname} package in home.packages on ${hostName}, got: '$cliArg'" >&2
+              failed=1
+            fi
+          '') (harnessChecks plugin)}
+
+          # Read from the rendered flags rather than the expected values above,
+          # so a row that drifts onto Claude's base fails here as well.
+          claudeBase=$(argValue "$(blockForHarness ${esc script} ${esc plugin.plugin} claude)" base)
+          ompBase=$(argValue "$(blockForHarness ${esc script} ${esc plugin.plugin} omp)" base)
+          if [ -z "$ompBase" ] || [ "$ompBase" = "$claudeBase" ]; then
+            echo "the ${plugin.name} omp helper must keep its links in a base of its own on ${hostName}, got: '$ompBase'" >&2
             failed=1
           fi
 
-          # Read the flags the helper is actually invoked with, not merely
-          # whether the script mentions a path somewhere: a script naming the
-          # right source in a comment and handing the helper a different one
-          # would pass.
-          sourceArg=$(argValue "$block" source)
-          if [ "$sourceArg" != ${esc pinnedSource} ]; then
-            echo "the ${harness.name} helper must be handed the pinned plugin source on ${hostName}, got: '$sourceArg'" >&2
+          # The activation unit carries no session variables, so Claude Code's
+          # declared environment tier has to be exported around its CLI.
+          if ! grep -qF 'DISABLE_AUTOUPDATER=' <<< "$(blockForHarness ${esc script} ${esc plugin.plugin} claude)"; then
+            echo 'the Claude ${plugin.name} sync must export the declared DISABLE_AUTOUPDATER on ${hostName}' >&2
             failed=1
           fi
-
-          segmentArg=$(argValue "$block" segment)
-          if [ "$segmentArg" != ${esc lockSegment} ]; then
-            echo "the ${harness.name} helper must be handed the locked tag's version segment on ${hostName}, got: '$segmentArg'" >&2
-            failed=1
-          fi
-
-          baseArg=$(argValue "$block" base)
-          if [ "$baseArg" != ${esc harness.base} ]; then
-            echo "the ${harness.name} helper must keep its links in ${harness.base} on ${hostName}, got: '$baseArg'" >&2
-            failed=1
-          fi
-
-          cliArg=$(argValue "$block" cli)
-          if [ -z ${esc harness.expectedCli} ]; then
-            echo 'missing ${harness.pname} in user packages on ${hostName}' >&2
-            failed=1
-          elif [ "$cliArg" != ${esc harness.expectedCli} ]; then
-            echo "the ${harness.name} CLI's store path must match the ${harness.pname} package in home.packages on ${hostName}, got: '$cliArg'" >&2
-            failed=1
-          fi
-        '') harnessChecks}
-
-        # Read from the rendered flags rather than the expected values above,
-        # so a row that drifts onto Claude's base fails here as well.
-        claudeBase=$(argValue "$(blockForHarness ${esc script} ${esc pluginName} claude)" base)
-        ompBase=$(argValue "$(blockForHarness ${esc script} ${esc pluginName} omp)" base)
-        if [ -z "$ompBase" ] || [ "$ompBase" = "$claudeBase" ]; then
-          echo "the omp helper must keep its links in a base of its own on ${hostName}, got: '$ompBase'" >&2
-          failed=1
-        fi
-
-        # The activation unit carries no session variables, so Claude Code's
-        # declared environment tier has to be exported around its CLI.
-        if ! grep -qF 'DISABLE_AUTOUPDATER=' <<< "$(blockForHarness ${esc script} ${esc pluginName} claude)"; then
-          echo 'the Claude plugin sync must export the declared DISABLE_AUTOUPDATER on ${hostName}' >&2
-          failed=1
-        fi
+        '') plugins}
       '';
 
-      symlinkPresent = lib.optionalString destinationTargeted ''
-        echo 'Home Manager must not link ${destination} on ${hostName}; the activation entry owns it' >&2
-        failed=1
-      '';
+      symlinkPresent = lib.concatMapStrings (
+        plugin:
+        lib.optionalString (targeted plugin) ''
+          echo 'Home Manager must not link ${destination plugin} on ${hostName}; the activation entry owns it' >&2
+          failed=1
+        ''
+      ) plugins;
     in
     ''
       ${activationAbsent}${activationPresent}${symlinkPresent}
@@ -237,15 +266,17 @@ let
         mode = "plugins";
         inherit script;
         home = homeDir;
-        contract = map (harness: {
-          harness = harness.name;
-          cli = harness.expectedCli;
-          source = pinnedSource;
-          inherit (harness) base;
-          segment = lockSegment;
-          plugin = pluginName;
-          marketplace = "compound-engineering-plugin";
-        }) harnessChecks;
+        contract = lib.concatMap (
+          plugin:
+          map (harness: {
+            harness = harness.name;
+            cli = harness.expectedCli;
+            source = plugin.pinnedSource;
+            inherit (harness) base;
+            segment = plugin.lockSegment;
+            inherit (plugin) plugin marketplace;
+          }) (harnessChecks plugin)
+        ) plugins;
       }}
     '';
   userEntries = if entries == null then configurations.userEntries else entries;
@@ -282,48 +313,50 @@ pkgs.runCommand "agent-plugins-tests"
       blocksFor "$1" "$2" | grep -E -- "--harness[[:space:]]+'?$3'?([[:space:]]|$)" | sed -n '1p' || true
     }
 
-    if [ -z ${esc lockedRev} ]; then
-      echo 'flake.lock records no revision for the compound-engineering-plugin input' >&2
-      failed=1
-    fi
+    ${lib.concatMapStrings (plugin: ''
+      if [ -z ${esc plugin.lockedRev} ]; then
+        echo 'flake.lock records no revision for the ${plugin.input} input' >&2
+        failed=1
+      fi
 
-    if [ -z ${esc originalRef} ]; then
-      echo 'flake.lock records no tag for the compound-engineering-plugin input; the pin must name a release tag, not a branch' >&2
-      failed=1
-    fi
+      if [ -z ${esc plugin.originalRef} ]; then
+        echo 'flake.lock records no tag for the ${plugin.input} input; the pin must name a release tag, not a branch' >&2
+        failed=1
+      fi
 
+      # The lock is written by Nix; the expected revision is written by hand.
+      expectedRev=${esc (plugin.pin.expectedRev or "")}
+      if [ "$expectedRev" != ${esc plugin.lockedRev} ]; then
+        echo "the pinned ${plugin.name} revision drifted: pin expects '$expectedRev', flake.lock resolved '${plugin.lockedRev}'" >&2
+        failed=1
+      fi
 
-    # The lock is written by Nix; the expected revision is written by hand.
-    expectedRev=${esc (pin.expectedRev or "")}
-    if [ "$expectedRev" != ${esc lockedRev} ]; then
-      echo "the pinned plugin revision drifted: pin expects '$expectedRev', flake.lock resolved '${lockedRev}'" >&2
-      failed=1
-    fi
+      # The segment must come from the tag the lock records, not from the
+      # pin's own tag, or the comparison reads one source twice.
+      if [ ${esc plugin.segment} != ${esc plugin.lockSegment} ]; then
+        echo "the ${plugin.name} version segment '${plugin.segment}' does not match the locked tag's '${plugin.lockSegment}'" >&2
+        failed=1
+      fi
 
-    # The segment must come from the tag the lock records, not from the
-    # pin's own tag, or the comparison reads one source twice.
-    if [ ${esc segment} != ${esc lockSegment} ]; then
-      echo "the materialized version segment '${segment}' does not match the locked tag's '${lockSegment}'" >&2
-      failed=1
-    fi
-    # This work installs the plugin for the user; the project-scope dotagents
-    # declaration is a separate layer and stays exactly as it was.
+      # Each harness's manifest check against the pinned tree itself. --dry-run
+      # stops after the refusals and runs no agent command.
+      for harness in claude omp; do
+        if ! ${syncTool} --dry-run --harness "$harness" --cli /nonexistent \
+          --source ${esc plugin.pinnedSource} --base "$TMPDIR/dry-run-${plugin.name}-$harness" \
+          --segment ${esc plugin.lockSegment} --plugin ${esc plugin.plugin} \
+          --marketplace ${esc plugin.marketplace} > /dev/null; then
+          echo "the $harness manifest check refuses the pinned ${plugin.name} source" >&2
+          failed=1
+        fi
+      done
+    '') plugins}
+
+    # This work installs Compound Engineering for the user; the project-scope
+    # dotagents declaration is a separate layer and stays exactly as it was.
     if ! grep -qF 'EveryInc/compound-engineering-plugin' <<< ${esc agentsToml}; then
       echo 'agents.toml no longer declares the plugin for the project scope' >&2
       failed=1
     fi
-
-    # Each harness's manifest check against the pinned tree itself. --dry-run
-    # stops after the refusals and runs no agent command.
-    for harness in claude omp; do
-      if ! ${syncTool} --dry-run --harness "$harness" --cli /nonexistent \
-        --source ${esc pinnedSource} --base "$TMPDIR/dry-run-$harness" \
-        --segment ${esc lockSegment} --plugin ${esc pluginName} \
-        --marketplace compound-engineering-plugin > /dev/null; then
-        echo "the $harness manifest check refuses the pinned plugin source" >&2
-        failed=1
-      fi
-    done
 
     ${lib.concatMapStringsSep "\n" assertEntry userEntries}
 

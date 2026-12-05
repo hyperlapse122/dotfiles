@@ -4,13 +4,13 @@
 
 MODE is `plugin` or `auth`. SCRIPT is the activation block, HOME the home
 directory it was rendered for, OPENCODE and AUTH_SYNC the store paths it names,
-and EXPECTED a JSON file of the argument list the block must pass to the tool
-it runs. The block runs in a scratch HOME with both store paths replaced by a
+and EXPECTED a JSON file of the argument lists the block must pass to the
+tool it runs, one per call, in order. The block runs in a scratch HOME with both store paths replaced by a
 stub that records its argument list, so the check sees what is executed, not
 what the script text happens to contain.
 
-The plugin block must warn and continue when its install fails: a network
-failure must not abort every later activation step. The auth block must fail
+The plugin block must warn and continue when an install fails, and still try
+the next plugin: a network failure must not abort every later activation step. The auth block must fail
 when its tool fails, so a missing key is never hidden. Both do nothing on a
 dry run.
 """
@@ -60,10 +60,11 @@ with tempfile.TemporaryDirectory() as directory:
         return result, calls
 
     tool = 'opencode' if mode == 'plugin' else 'opencode-auth-sync'
-    want = [a.replace(original_home, str(home)).replace(opencode, str(stubs['opencode'])) for a in expected]
+    want = [[a.replace(original_home, str(home)).replace(opencode, str(stubs['opencode'])) for a in call]
+            for call in expected]
     result, calls = run()
     assert result.returncode == 0, result.stderr
-    assert calls == [{'tool': tool, 'args': want}], calls
+    assert calls == [{'tool': tool, 'args': args} for args in want], calls
 
     result, calls = run(DRY_RUN='1')
     assert result.returncode == 0 and not calls, 'a dry run executed the tool'
@@ -72,6 +73,7 @@ with tempfile.TemporaryDirectory() as directory:
     assert calls, 'the failing run never reached the tool'
     if mode == 'plugin':
         assert result.returncode == 0, 'a failed plugin install aborted activation'
+        assert len(calls) == len(want), 'a failed plugin install skipped the next plugin'
         assert 'opencodePlugin' in result.stderr, 'a failed plugin install was silent'
     else:
         assert result.returncode != 0, 'a failed credential sync was swallowed'

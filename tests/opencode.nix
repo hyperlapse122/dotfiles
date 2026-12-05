@@ -16,15 +16,15 @@
   - Applied in a scratch HOME over a seed that holds the owner's unpinned
     Compound Engineering plugin entry, another plugin, a user key, and a user
     model, the merge sets `update` to `disable` and `shell` to Nix Bash, leaves one pinned Compound
-    Engineering entry beside the other plugin, writes every model of the Go
+    Engineering entry and one pinned pstack entry beside the other plugin, writes every model of the Go
     snapshot, declares no Synthetic or Anthropic model and creates no
     Anthropic path, and keeps the user's key and models. Running the activation
     in the scratch HOME also proves the merger is aimed at that file and that a
     merger refusal fails the activation. The expected Go rows are computed here
     from the raw snapshot, not from the module.
   - `opencodePlugin` runs after the settings. Executed against a recording
-    stub, it passes exactly `plugin add <pinned spec>`, does nothing on a dry
-    run, and warns without failing when the install fails.
+    stub, it passes exactly `plugin add <pinned spec>` for each plugin, does
+    nothing on a dry run, and warns without failing when an install fails.
   - `opencodeAuth` exists on production outputs and not on bootstrap ones and
     runs after the settings (and after secret publication on macOS). Executed
     against a recording stub, it passes the managed binary and the published
@@ -56,7 +56,8 @@ let
 
   agents = ../home/h82/agents;
   goRows = (builtins.fromJSON (builtins.readFile (agents + "/opencode-go-catalog.json"))).data;
-  pin = (import (agents + "/agent-plugin-pins.nix")).compound-engineering;
+  pins = import (agents + "/agent-plugin-pins.nix");
+  pin = pins.compound-engineering;
 
   expectedGo = builtins.listToAttrs (
     map (row: {
@@ -96,6 +97,8 @@ let
 
   repository = "compound-engineering@git+https://github.com/${pin.upstream}";
   pinnedSpec = "${repository}.git#${pin.expectedRev}";
+  pstackRepository = "pstack@git+https://github.com/${pins.pstack.upstream}";
+  pstackSpec = "${pstackRepository}.git#${pins.pstack.expectedRev}";
 
   # The MCP servers, in OpenCode's own shape: a local server takes one command
   # array, a remote one a URL. fff and decide run by their store paths so a
@@ -128,6 +131,11 @@ let
         path = [ "plugins" ];
         prefix = repository;
         value = pinnedSpec;
+      }
+      {
+        path = [ "plugins" ];
+        prefix = pstackRepository;
+        value = pstackSpec;
       }
     ];
     ownEntries = [
@@ -216,6 +224,7 @@ let
     plugins = [
       "other-plugin@npm:other-plugin"
       pinnedSpec
+      pstackSpec
     ];
     providers = {
       synthetic.models = {
@@ -313,7 +322,18 @@ let
           echo 'opencodePlugin must run after opencodeSettings on ${hostName}' >&2
           failed=1
         fi
-        ${runBlock "plugin" plugin home [ "plugin" "add" pinnedSpec ] hostName}
+        ${runBlock "plugin" plugin home [
+          [
+            "plugin"
+            "add"
+            pinnedSpec
+          ]
+          [
+            "plugin"
+            "add"
+            pstackSpec
+          ]
+        ] hostName}
       ''}
 
       ${lib.optionalString (authExpected && auth == null) ''
@@ -326,14 +346,16 @@ let
       ''}
       ${lib.optionalString (authExpected && auth != null) ''
         ${runBlock "auth" auth home [
-          "--opencode"
-          "${opencode}/bin/opencode"
-          "--credential"
-          "synthetic=${keyDirectory}/synthetic_api_key"
-          "--credential"
-          "opencode-go=${keyDirectory}/opencode_go_api_key"
-          "--credential"
-          "anthropic=${keyDirectory}/anthropic_api_key"
+          [
+            "--opencode"
+            "${opencode}/bin/opencode"
+            "--credential"
+            "synthetic=${keyDirectory}/synthetic_api_key"
+            "--credential"
+            "opencode-go=${keyDirectory}/opencode_go_api_key"
+            "--credential"
+            "anthropic=${keyDirectory}/anthropic_api_key"
+          ]
         ] hostName}
         if [ ${esc (lib.boolToString (lib.elem "nixConfigSecretsPublish" (afterOf auth)))} != true ]; then
           echo 'opencodeAuth must run after nixConfigSecretsPublish on ${hostName}' >&2

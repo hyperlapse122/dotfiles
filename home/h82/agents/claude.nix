@@ -80,6 +80,17 @@ let
         path = toString inputs.compound-engineering-plugin;
       };
     }
+    {
+      path = [
+        "extraKnownMarketplaces"
+        "pstack-claude"
+      ];
+      entries.autoUpdate = false;
+      entries.source = {
+        source = "directory";
+        path = toString inputs.pstack-plugin;
+      };
+    }
   ];
 
   settingsPaths = [
@@ -87,6 +98,13 @@ let
       path = [
         "enabledPlugins"
         "compound-engineering@compound-engineering-plugin"
+      ];
+      value = true;
+    }
+    {
+      path = [
+        "enabledPlugins"
+        "pstack@pstack-claude"
       ];
       value = true;
     }

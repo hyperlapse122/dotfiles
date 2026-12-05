@@ -19,4 +19,14 @@
     plugin = "compound-engineering";
     marketplace = "compound-engineering-plugin";
   };
+
+  pstack = {
+    upstream = "michael-denyer/pstack-claude";
+    # Upstream tags only its releases, as v<version>.
+    tagPrefix = "v";
+    tag = "v0.9.176";
+    expectedRev = "73c70134789c5a8825e85b7f7ac27728ab8d13a7";
+    plugin = "pstack";
+    marketplace = "pstack-claude";
+  };
 }

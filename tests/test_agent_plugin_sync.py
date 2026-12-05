@@ -294,6 +294,39 @@ class SyncTestCase(FakeCliCase):
         self.assertIn('plugin.json', result.stderr)
         self.assertEqual(self.read_state()['calls'], [])
 
+    def move_plugin(self, relative):
+        """Move the plugin into a folder of the tree and point the catalog at it."""
+        catalog = self.source / '.claude-plugin' / 'marketplace.json'
+        manifest = json.loads(catalog.read_text())
+        manifest['plugins'][0]['source'] = relative
+        catalog.write_text(json.dumps(manifest))
+        folder = (self.source / relative / '.claude-plugin')
+        folder.mkdir(parents=True, exist_ok=True)
+        (self.source / '.claude-plugin' / 'plugin.json').rename(folder / 'plugin.json')
+
+    def test_plugin_manifest_is_read_from_the_catalog_source(self):
+        self.move_plugin('./plugins/compound-engineering')
+        result = self.run_sync()
+        self.assertEqual(result.returncode, 0, result.stderr)
+
+    def test_missing_plugin_manifest_under_the_catalog_source_is_named(self):
+        self.move_plugin('./plugins/compound-engineering')
+        (self.source / 'plugins/compound-engineering/.claude-plugin/plugin.json').unlink()
+        result = self.run_sync()
+        self.assertEqual(result.returncode, 1)
+        self.assertIn('plugins/compound-engineering/.claude-plugin/plugin.json', result.stderr)
+        self.assertEqual(self.read_state()['calls'], [])
+
+    def test_catalog_source_outside_the_tree_is_refused(self):
+        catalog = self.source / '.claude-plugin' / 'marketplace.json'
+        manifest = json.loads(catalog.read_text())
+        manifest['plugins'][0]['source'] = '../elsewhere'
+        catalog.write_text(json.dumps(manifest))
+        result = self.run_sync()
+        self.assertEqual(result.returncode, 1)
+        self.assertIn('outside the pinned tree', result.stderr)
+        self.assertEqual(self.read_state()['calls'], [])
+
     def test_missing_marketplace_manifest_is_named(self):
         (self.source / '.claude-plugin' / 'marketplace.json').unlink()
         result = self.run_sync()
@@ -491,8 +524,16 @@ def row(plugin_id, where):
     return next((p for p in data['plugins']
                  if p['id'] == plugin_id and p['scope'] == where), None)
 
+def catalog_file(root):
+    # omp reads its own catalog, else the Claude Code one.
+    for folder in ('.omp-plugin', '.claude-plugin'):
+        path = os.path.join(root, folder, 'marketplace.json')
+        if os.path.isfile(path):
+            return path
+    return os.path.join(root, '.omp-plugin', 'marketplace.json')
+
 def version_from(root, plugin):
-    with open(os.path.join(root, '.omp-plugin', 'marketplace.json')) as handle:
+    with open(catalog_file(root)) as handle:
         catalog = json.load(handle)
     for entry in catalog.get('plugins', []):
         if entry.get('name') == plugin and entry.get('version'):
@@ -527,7 +568,7 @@ if words[:3] == ['plugin', 'marketplace', 'list']:
 
 if words[:3] == ['plugin', 'marketplace', 'add']:
     path = os.path.abspath(words[3])
-    with open(os.path.join(path, '.omp-plugin', 'marketplace.json')) as handle:
+    with open(catalog_file(path)) as handle:
         name = json.load(handle)['name']
     if market(name) is not None:
         fail('Failed to add marketplace: Error: Marketplace "{}" already exists'.format(name))
@@ -754,6 +795,35 @@ class OmpSyncTestCase(OmpCase):
         result = self.run_sync()
         self.assertEqual(result.returncode, 1)
         self.assertIn('.omp-plugin/marketplace.json', result.stderr)
+        self.assertEqual(self.read_state()['calls'], [])
+
+    def test_falls_back_to_the_claude_marketplace_manifest(self):
+        omp_catalog = self.source / '.omp-plugin' / 'marketplace.json'
+        claude_catalog = self.source / '.claude-plugin' / 'marketplace.json'
+        catalog = json.loads(omp_catalog.read_text())
+        catalog['plugins'][0]['version'] = '3.29.0'
+        claude_catalog.write_text(json.dumps(catalog))
+        omp_catalog.unlink()
+        result = self.run_sync()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(self.ce_row()['version'], '3.29.0')
+
+        # A second run reads the same catalog's version, so it changes nothing.
+        state = self.read_state()
+        self.reset_state(state['markets'], state['plugins'])
+        result = self.run_sync()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(self.mutations(), [])
+
+    def test_claude_manifest_commands_are_refused_for_omp(self):
+        omp_catalog = self.source / '.omp-plugin' / 'marketplace.json'
+        catalog = json.loads(omp_catalog.read_text())
+        catalog['plugins'][0]['command'] = 'echo hi'
+        (self.source / '.claude-plugin' / 'marketplace.json').write_text(json.dumps(catalog))
+        omp_catalog.unlink()
+        result = self.run_sync()
+        self.assertEqual(result.returncode, 1)
+        self.assertIn('--accept-command', result.stderr)
         self.assertEqual(self.read_state()['calls'], [])
 
     def test_dry_run_prints_the_plan_and_runs_nothing(self):

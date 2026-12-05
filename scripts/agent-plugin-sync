@@ -62,18 +62,47 @@ def require(argv, dry_run, what):
     return output
 
 
-def read_manifests(source, harness):
+def marketplace_path(source, harness):
+    """The catalog the agent reads: the first of its manifest paths the tree ships.
+
+    A tree with none of them yields the first, so the refusal names the
+    agent's own manifest.
+    """
+    candidates = [source / relative for relative in harness.marketplace_manifests]
+    return next((path for path in candidates if path.is_file()), candidates[0])
+
+
+def plugin_root(source, catalog, plugin):
+    """The plugin's own folder: its catalog entry's relative source, else the tree root.
+
+    A source that leaves the pinned tree is refused, since the agent would
+    then install from outside the pin.
+    """
+    entries = (catalog.get('plugins') if isinstance(catalog, dict) else None) or []
+    for entry in entries:
+        if isinstance(entry, dict) and entry.get('name') == plugin and isinstance(entry.get('source'), str):
+            root = (source / entry['source']).resolve()
+            if root != source.resolve() and source.resolve() not in root.parents:
+                raise Failure('the catalog entry for {} names a source outside the pinned tree: {}'
+                              .format(plugin, entry['source']))
+            return root
+    return source
+
+
+def read_manifests(source, harness, plugin):
     """Return the marketplace manifest, refusing a tree this wiring cannot drive."""
-    marketplace = source / harness.marketplace_manifest
-    plugin = source / harness.plugin_manifest
-    for path in (marketplace, plugin):
-        if not path.is_file():
-            raise Failure('pinned source is missing {}'.format(path))
+    marketplace = marketplace_path(source, harness)
+    if not marketplace.is_file():
+        raise Failure('pinned source is missing {}'.format(marketplace))
 
     try:
         manifest = json.loads(marketplace.read_text())
     except ValueError as exc:
         raise Failure('{} is not valid JSON: {}'.format(marketplace, exc))
+
+    plugin_manifest = plugin_root(source, manifest, plugin) / harness.plugin_manifest
+    if not plugin_manifest.is_file():
+        raise Failure('pinned source is missing {}'.format(plugin_manifest))
 
     # A marketplace-declared command would make `install` want --accept-command,
     # i.e. run upstream-authored shell during activation. This wiring never
@@ -171,7 +200,7 @@ class Harness:
 
 
 class Claude(Harness):
-    marketplace_manifest = '.claude-plugin/marketplace.json'
+    marketplace_manifests = ('.claude-plugin/marketplace.json',)
     plugin_manifest = '.claude-plugin/plugin.json'
 
     @staticmethod
@@ -233,10 +262,12 @@ class Omp(Harness):
     - `install` refuses an id already installed at that scope, and `upgrade`
       always reinstalls, from the tree the registered link resolves to.
     - Install version resolution tries the catalog entry's version, then
-      .claude-plugin/plugin.json; the pinned tree ships no .omp-plugin/plugin.json.
+      .claude-plugin/plugin.json; the pinned trees ship no .omp-plugin/plugin.json.
+    - Both `marketplace add` and install read .omp-plugin/marketplace.json, and
+      .claude-plugin/marketplace.json when the tree ships no omp catalog.
     """
 
-    marketplace_manifest = '.omp-plugin/marketplace.json'
+    marketplace_manifests = ('.omp-plugin/marketplace.json', '.claude-plugin/marketplace.json')
     plugin_manifest = '.claude-plugin/plugin.json'
 
     def __init__(self, cli):
@@ -333,13 +364,14 @@ class Omp(Harness):
 def declared_version(source, plugin, harness):
     """The version omp installs from this tree: the catalog entry's, else plugin.json's."""
     try:
-        catalog = json.loads((source / harness.marketplace_manifest).read_text())
+        catalog = json.loads(marketplace_path(source, harness).read_text())
         for entry in catalog.get('plugins') or []:
             if isinstance(entry, dict) and entry.get('name') == plugin and entry.get('version'):
                 return str(entry['version'])
-        manifest = json.loads((source / harness.plugin_manifest).read_text())
+        root = plugin_root(source, catalog, plugin)
+        manifest = json.loads((root / harness.plugin_manifest).read_text())
         return str(manifest.get('version') or '')
-    except (OSError, ValueError, AttributeError):
+    except (OSError, ValueError, AttributeError, Failure):
         # read_manifests names the missing or broken file before anything runs.
         return ''
 
@@ -467,7 +499,7 @@ def marketplace_sync(args, harness):
     previous = None
     plugin_id = '{}@{}'.format(args.plugin, args.marketplace)
     try:
-        read_manifests(args.source, harness)
+        read_manifests(args.source, harness, args.plugin)
         destination = link_version(args.base, args.segment, args.source, args.dry_run)
 
         # Leave a registration that already points here alone. Re-registering it

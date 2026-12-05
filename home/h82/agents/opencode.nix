@@ -43,24 +43,38 @@ let
   decide = import ./decide-server.nix { inherit config pkgs; };
   deft = import ./deft-server.nix;
 
-  # The release the Compound Engineering flake input is pinned to, in the
-  # name@spec form OpenCode already accepts, so the entry an earlier unpinned
-  # install left in the file is replaced rather than joined by a second one.
-  pin = import ./agent-plugin-pins.nix;
-  pluginRepository = "compound-engineering@git+https://github.com/${pin.compound-engineering.upstream}";
-  pluginSpec = "${pluginRepository}.git#${pin.compound-engineering.expectedRev}";
+  # The release each plugin's flake input is pinned to, in the name@spec form
+  # OpenCode already accepts, so the entry an earlier unpinned install left in
+  # the file is replaced rather than joined by a second one. pstack's package
+  # root exports its OpenCode 2 server plugin.
+  pins = import ./agent-plugin-pins.nix;
+  plugins =
+    map
+      (
+        name:
+        let
+          pin = pins.${name};
+          repository = "${name}@git+https://github.com/${pin.upstream}";
+        in
+        {
+          inherit repository;
+          spec = "${repository}.git#${pin.expectedRev}";
+        }
+      )
+      [
+        "compound-engineering"
+        "pstack"
+      ];
 
   declared = pkgs.writeText "opencode-declared-settings.json" (
     builtins.toJSON {
       set.update = "disable";
       set.shell = "${pkgs.bash}/bin/bash";
-      prefixEntries = [
-        {
-          path = [ "plugins" ];
-          prefix = pluginRepository;
-          value = pluginSpec;
-        }
-      ];
+      prefixEntries = map (plugin: {
+        path = [ "plugins" ];
+        prefix = plugin.repository;
+        value = plugin.spec;
+      }) plugins;
       ownEntries = [
         # OpenCode's own catalog lists the Synthetic and Anthropic models. The
         # empty sets remove the rows earlier generations declared, including
@@ -135,15 +149,17 @@ in
     fi
   '';
 
-  # Installs the pinned plugin into OpenCode's cache now, instead of leaving
-  # the first session to fetch it in the background. It fetches from GitHub,
-  # so a failure warns and the switch goes on; OpenCode installs the plugin
-  # itself on first use.
+  # Installs the pinned plugins into OpenCode's cache now, instead of leaving
+  # the first session to fetch them in the background. Each fetches from
+  # GitHub, so a failure warns and the switch goes on; OpenCode installs the
+  # plugin itself on first use.
   home.activation.opencodePlugin = lib.hm.dag.entryAfter [ "opencodeSettings" ] ''
     if [[ ! -v DRY_RUN ]]; then
-      if ! ${opencode}/bin/opencode plugin add ${lib.escapeShellArg pluginSpec}; then
-        echo 'opencodePlugin: could not pre-install the pinned plugin; OpenCode installs it on first use.' >&2
+    ${lib.concatMapStrings (plugin: ''
+      if ! ${opencode}/bin/opencode plugin add ${lib.escapeShellArg plugin.spec}; then
+        echo 'opencodePlugin: could not pre-install ${plugin.repository}; OpenCode installs it on first use.' >&2
       fi
+    '') plugins}
     fi
   '';
 
