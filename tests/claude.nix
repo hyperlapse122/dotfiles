@@ -107,6 +107,17 @@ let
         path = toString self.inputs.compound-engineering-plugin;
       };
     }
+    {
+      path = [
+        "extraKnownMarketplaces"
+        "pstack-claude"
+      ];
+      entries.autoUpdate = false;
+      entries.source = {
+        source = "directory";
+        path = toString self.inputs.pstack-plugin;
+      };
+    }
   ];
 
   settingsPaths = [
@@ -114,6 +125,13 @@ let
       path = [
         "enabledPlugins"
         "compound-engineering@compound-engineering-plugin"
+      ];
+      value = true;
+    }
+    {
+      path = [
+        "enabledPlugins"
+        "pstack@pstack-claude"
       ];
       value = true;
     }
@@ -427,9 +445,17 @@ let
                   };
                   autoUpdate = false;
                 };
+                extraKnownMarketplaces.pstack-claude = {
+                  source = {
+                    source = "directory";
+                    path = toString self.inputs.pstack-plugin;
+                  };
+                  autoUpdate = false;
+                };
                 enabledPlugins = {
                   custom = false;
                   "compound-engineering@compound-engineering-plugin" = true;
+                  "pstack@pstack-claude" = true;
                   "cc-plugin-you-should-know@builtin" = true;
                 };
                 worktree = {

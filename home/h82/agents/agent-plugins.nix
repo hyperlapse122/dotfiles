@@ -19,6 +19,9 @@ let
     compound-engineering = pins.compound-engineering // {
       src = inputs.compound-engineering-plugin;
     };
+    pstack = pins.pstack // {
+      src = inputs.pstack-plugin;
+    };
   };
 
   # Harness membership is declared separately from the source, so adding a
@@ -37,6 +40,15 @@ let
       name = "compound-engineering";
       harness = "omp";
       base = "compound-engineering-omp";
+    }
+    {
+      name = "pstack";
+      harness = "claude";
+    }
+    {
+      name = "pstack";
+      harness = "omp";
+      base = "pstack-omp";
     }
   ];
 
