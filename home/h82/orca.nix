@@ -25,10 +25,27 @@ let
     }
   );
   helper = import ../../packages/orca-agent-skills-helper.nix { inherit pkgs orca declared; };
+
+  inherit (pkgs.stdenv.hostPlatform) isDarwin;
+
+  # Orca counts its CLI as installed only when the first `orca` on PATH is a
+  # symlink whose own target is the running app's launcher. The profile's
+  # `orca` points into the store, which Orca reads as a conflicting command and
+  # answers with its CLI setup prompt, so on macOS the profile carries only the
+  # app and the link below goes straight to the copy copyApps makes.
+  appsDirectory = config.targets.darwin.copyApps.directory or "Applications/Home Manager Apps";
+  orcaApp = pkgs.stdenvNoCC.mkDerivation {
+    inherit (orca) pname version meta;
+    dontUnpack = true;
+    installPhase = ''
+      mkdir -p $out/Applications
+      ln -s ${orca}/Applications/Orca.app $out/Applications/Orca.app
+    '';
+  };
 in
 {
   home.packages = [
-    orca
+    (if isDarwin then orcaApp else orca)
     helper
   ];
 
@@ -38,11 +55,19 @@ in
   # failed apply warns instead of stopping the rebuild. The helper itself
   # exits non-zero, and running `orca-agent-skills` with Orca open applies the
   # same values by hand.
-  home.activation.orcaAgentSkills = lib.hm.dag.entryAfter [ "installPackages" ] ''
-    if [[ -v DRY_RUN ]]; then
-      echo "orca-agent-skills: would apply the agent launch variables to Orca"
-    elif ! ${helper}/bin/orca-agent-skills; then
-      echo "orca-agent-skills: Orca did not take the agent launch variables; run orca-agent-skills with Orca open" >&2
-    fi
-  '';
+  home.activation = {
+    orcaAgentSkills = lib.hm.dag.entryAfter [ "installPackages" ] ''
+      if [[ -v DRY_RUN ]]; then
+        echo "orca-agent-skills: would apply the agent launch variables to Orca"
+      elif ! ${helper}/bin/orca-agent-skills; then
+        echo "orca-agent-skills: Orca did not take the agent launch variables; run orca-agent-skills with Orca open" >&2
+      fi
+    '';
+  }
+  // lib.optionalAttrs isDarwin {
+    orcaCli = lib.hm.dag.entryAfter [ "copyApps" ] ''
+      run mkdir -p "$HOME/.local/bin"
+      run ln -sfn "$HOME/${appsDirectory}/Orca.app/Contents/Resources/bin/orca" "$HOME/.local/bin/orca"
+    '';
+  };
 }
