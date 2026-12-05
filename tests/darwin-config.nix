@@ -63,7 +63,6 @@ let
   namesOf = packages: lib.unique (map (p: p.pname or (lib.getName p)) packages);
 
   androidPin = import ./lib/android-pin.nix { inherit lib; };
-  expectedPeers = import ./lib/cross-model-peers.nix { inherit lib; };
 
   hosts = import ../lib/hosts.nix { inherit lib; } ./fixtures/hosts;
   kindOf = fixture: (import (./fixtures/hosts + "/${fixture}/host.nix")).kind or null;
@@ -191,32 +190,6 @@ let
       agents = user.launchd.agents;
       chromeAgent = agents.google-chrome-default or { };
       agentConfig = name: agents.${name}.config or { };
-      peers = expectedPeers user.home.packages;
-      peerAgent = agents.cross-model-peers or { };
-      peerArgs = map plain (peerAgent.config.ProgramArguments or [ ]);
-      # Each setenv line as its words, split on single spaces, so a list
-      # joined with ", " gains a word and fails the length test.
-      peerSetenvs = map (lib.splitString " ") (
-        lib.filter (line: line != "") (
-          map lib.trim (lib.splitString "\n" (if lib.length peerArgs == 3 then lib.elemAt peerArgs 2 else ""))
-        )
-      );
-      peerSetenvValue =
-        name:
-        let
-          matches = lib.filter (
-            words:
-            lib.length words == 4
-            &&
-              lib.take 3 words == [
-                "/bin/launchctl"
-                "setenv"
-                name
-              ]
-          ) peerSetenvs;
-        in
-        if lib.length matches == 1 then lib.last (lib.head matches) else null;
-      peerSet = value: if value == null then null else sort (lib.splitString "," value);
       nixApps = lib.attrNames (lib.filterAttrs (_: app: app ? nix) mapping.apps);
       missingNixApps = lib.filter (name: !lib.elem name pnames) nixApps;
       credentialHelper = lib.findFirst (
@@ -516,31 +489,6 @@ let
         && !(sessionVariables ? REGISTRY_AUTH_FILE)
         && !(activation ? containersAuth)
       ) "${entry.name}: Podman automation reached Darwin")
-      (check (
-        peers != [ ]
-      ) "${entry.name}: no installed package calls for a CE peer, so the peer check would cover none")
-      (check
-        (
-          (peerAgent.enable or false)
-          && (peerAgent.config.RunAtLoad or null) == true
-          &&
-            lib.take 2 peerArgs == [
-              "/bin/sh"
-              "-c"
-            ]
-          && lib.length peerSetenvs == 2
-          && peerSet (peerSetenvValue "CROSS_MODEL_PEERS") == peers
-          && peerSetenvValue "CROSS_MODEL_MAX_PEERS" == "2"
-        )
-        "${entry.name}: a login agent must set CROSS_MODEL_PEERS to ${lib.concatStringsSep "," peers} and CROSS_MODEL_MAX_PEERS to 2 for GUI apps"
-      )
-      (check
-        (
-          peerSet (sessionVariables.CROSS_MODEL_PEERS or null) == peers
-          && (sessionVariables.CROSS_MODEL_MAX_PEERS or null) == "2"
-        )
-        "${entry.name}: the session must set CROSS_MODEL_PEERS to ${lib.concatStringsSep "," peers} and CROSS_MODEL_MAX_PEERS to 2"
-      )
       (check (
         !lib.elem "docker-podman-compat" pnames && lib.elem "kubectl" pnames && lib.elem "minikube" pnames
       ) "${entry.name}: keep Kubernetes clients without Docker compatibility")

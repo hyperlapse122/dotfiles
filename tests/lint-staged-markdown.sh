@@ -188,7 +188,7 @@ git -C "$repo4" add secrets/bad.md
 (cd "$repo4" && bash "$script") || fail "secrets/bad.md outside globs failed"
 pass "staged secrets/bad.md exits 0 (outside config globs)"
 
-# Scenario: Staged root README.md with error and .compound-engineering/artifacts/plans/bad.md with error each exit non-zero
+# Scenario: Staged root README.md with error exits non-zero
 repo5="$TEST_TMPDIR/repo5"
 make_test_repo "$repo5"
 printf "%s" "$bad_md_content" > "$repo5/README.md"
@@ -197,16 +197,7 @@ status=0
 out=$( (cd "$repo5" && bash "$script") 2>&1 ) || status=$?
 [[ $status -ne 0 ]] || fail "root README.md with error exited 0"
 [[ $out == *"README.md"* && $out == *"MD032"* ]] || fail "root README.md error output incorrect"
-
-mkdir -p "$repo5/.compound-engineering/artifacts/plans"
-git -C "$repo5" rm -q -f README.md
-printf "%s" "$bad_md_content" > "$repo5/.compound-engineering/artifacts/plans/bad.md"
-git -C "$repo5" add .compound-engineering/artifacts/plans/bad.md
-status=0
-out=$( (cd "$repo5" && bash "$script") 2>&1 ) || status=$?
-[[ $status -ne 0 ]] || fail "artifacts plan bad.md exited 0"
-[[ $out == *".compound-engineering/artifacts/plans/bad.md"* && $out == *"MD032"* ]] || fail "artifacts plan bad.md error output incorrect"
-pass "staged root README.md and .compound-engineering/artifacts/plans/*.md each exit non-zero on error"
+pass "staged root README.md exits non-zero on error"
 
 # Scenario: The index holds a bad docs/x.md and the working tree a fixed copy: exits non-zero
 repo6="$TEST_TMPDIR/repo6"

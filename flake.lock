@@ -99,23 +99,6 @@
         "type": "github"
       }
     },
-    "compound-engineering-plugin": {
-      "flake": false,
-      "locked": {
-        "lastModified": 1796079495,
-        "narHash": "sha256-WGtb8omOjehosH6Dfi4ZDa1qiIkpcLnmTti17KaBQ+k=",
-        "owner": "EveryInc",
-        "repo": "compound-engineering-plugin",
-        "rev": "fee989473c030702c76a8e3e9df69f06cf49fb85",
-        "type": "github"
-      },
-      "original": {
-        "owner": "EveryInc",
-        "ref": "compound-engineering-v3.40.0",
-        "repo": "compound-engineering-plugin",
-        "type": "github"
-      }
-    },
     "context7": {
       "flake": false,
       "locked": {
@@ -574,7 +557,6 @@
       "inputs": {
         "anthropic-skills": "anthropic-skills",
         "caldo-skills": "caldo-skills",
-        "compound-engineering-plugin": "compound-engineering-plugin",
         "context7": "context7",
         "disko": "disko",
         "expo-skills": "expo-skills",

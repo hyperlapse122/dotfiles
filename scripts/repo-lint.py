@@ -67,7 +67,7 @@ def scan(root):
                 if BARE_BANG.match(line):
                     errors.append(f"{rel}:{number}: bare-bang: `! cmd` never fails under set -e; use if ... then exit 1")
         # Skills under home/ get their reference files at build time.
-        if rel.endswith(".md") and top not in {"home", ".compound-engineering"}:
+        if rel.endswith(".md") and top != "home":
             errors.extend(markdown_links(rel, path))
     errors.extend(host_closure_checks(root))
     return errors

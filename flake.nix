@@ -44,10 +44,6 @@
     # name. A tag is mutable and a relock re-resolves the ref, so the tag alone
     # is not a pin -- the agent-plugins check compares this input's locked
     # revision against that recorded value and fails when upstream moves it.
-    compound-engineering-plugin = {
-      url = "github:EveryInc/compound-engineering-plugin/compound-engineering-v3.40.0";
-      flake = false;
-    };
     pstack-plugin = {
       url = "github:michael-denyer/pstack-claude/v0.9.176";
       flake = false;

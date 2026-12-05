@@ -16,9 +16,6 @@ let
   pins = import ./agent-plugin-pins.nix;
 
   sources = {
-    compound-engineering = pins.compound-engineering // {
-      src = inputs.compound-engineering-plugin;
-    };
     pstack = pins.pstack // {
       src = inputs.pstack-plugin;
     };
@@ -32,15 +29,6 @@ let
   # one would prune each other's rollback target on a version bump; evaluation
   # stops on that. Every row after the first for a source names its own base.
   membership = [
-    {
-      name = "compound-engineering";
-      harness = "claude";
-    }
-    {
-      name = "compound-engineering";
-      harness = "omp";
-      base = "compound-engineering-omp";
-    }
     {
       name = "pstack";
       harness = "claude";
@@ -123,7 +111,21 @@ let
   # its hooks keep firing, on every machine that ran an earlier generation.
   # Move it here instead, and delete the entry once every host has rebuilt
   # past it, keeping the `base` its membership row named, if any.
-  retired = [ ];
+  retired = [
+    {
+      name = "compound-engineering";
+      harness = "claude";
+      plugin = "compound-engineering";
+      marketplace = "compound-engineering-plugin";
+    }
+    {
+      name = "compound-engineering";
+      harness = "omp";
+      base = "compound-engineering-omp";
+      plugin = "compound-engineering";
+      marketplace = "compound-engineering-plugin";
+    }
+  ];
 
   retireInvocation =
     row:

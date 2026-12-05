@@ -14,9 +14,10 @@
   - `opencodeSettings` runs after installPackages, and no Home Manager file
     targets ~/.config/opencode/opencode.json, which OpenCode rewrites.
   - Applied in a scratch HOME over a seed that holds the owner's unpinned
-    Compound Engineering plugin entry, another plugin, a user key, and a user
-    model, the merge sets `update` to `disable` and `shell` to Nix Bash, leaves one pinned Compound
-    Engineering entry and one pinned pstack entry beside the other plugin, writes every model of the Go
+    retired Compound Engineering plugin entry, another plugin, a user key, and a
+    user model, the merge sets `update` to `disable` and `shell` to Nix Bash,
+    drops the Compound Engineering entry, leaves one pinned pstack entry beside
+    the other plugin, writes every model of the Go
     snapshot, declares no Synthetic or Anthropic model and creates no
     Anthropic path, and keeps the user's key and models. Running the activation
     in the scratch HOME also proves the merger is aimed at that file and that a
@@ -57,7 +58,6 @@ let
   agents = ../home/h82/agents;
   goRows = (builtins.fromJSON (builtins.readFile (agents + "/opencode-go-catalog.json"))).data;
   pins = import (agents + "/agent-plugin-pins.nix");
-  pin = pins.compound-engineering;
 
   expectedGo = builtins.listToAttrs (
     map (row: {
@@ -95,8 +95,7 @@ let
     fi
   '';
 
-  repository = "compound-engineering@git+https://github.com/${pin.upstream}";
-  pinnedSpec = "${repository}.git#${pin.expectedRev}";
+  retiredPrefix = "compound-engineering@";
   pstackRepository = "pstack@git+https://github.com/${pins.pstack.upstream}";
   pstackSpec = "${pstackRepository}.git#${pins.pstack.expectedRev}";
 
@@ -129,13 +128,13 @@ let
     prefixEntries = [
       {
         path = [ "plugins" ];
-        prefix = repository;
-        value = pinnedSpec;
+        prefix = pstackRepository;
+        value = pstackSpec;
       }
       {
         path = [ "plugins" ];
-        prefix = pstackRepository;
-        value = pstackSpec;
+        prefix = retiredPrefix;
+        value = null;
       }
     ];
     ownEntries = [
@@ -192,7 +191,7 @@ let
     shell = "/bin/zsh";
     userKey = "keep me";
     plugins = [
-      "${repository}.git"
+      "${retiredPrefix}git+https://github.com/EveryInc/compound-engineering-plugin.git"
       "other-plugin@npm:other-plugin"
     ];
     providers = {
@@ -223,7 +222,6 @@ let
     userKey = "keep me";
     plugins = [
       "other-plugin@npm:other-plugin"
-      pinnedSpec
       pstackSpec
     ];
     providers = {
@@ -323,11 +321,6 @@ let
           failed=1
         fi
         ${runBlock "plugin" plugin home [
-          [
-            "plugin"
-            "add"
-            pinnedSpec
-          ]
           [
             "plugin"
             "add"

@@ -29,16 +29,12 @@ run() {
 }
 
 run 'all paths under docs/' true 'docs/install.md' 'docs/recovery.md'
-run 'all paths under .compound-engineering/artifacts/' true \
-  '.compound-engineering/artifacts/plans/foo-plan.md' \
-  '.compound-engineering/artifacts/solutions/best-practices/bar.md'
 run 'root *.md mixed with a docs/ path' true 'AGENTS.md' 'docs/install.md'
 run 'one non-doc path among otherwise-doc paths' false 'docs/install.md' 'flake.nix'
 run 'a nested README.md is not root-level' false 'secrets/README.md'
 run 'a docs-prefixed but different directory' false 'docs2/foo.md'
 run 'a single root *.md file alone' true 'README.md'
 run 'a path under neither declared root' false 'scripts/ci-docs-only-paths'
-run 'a non-artifacts path directly under .compound-engineering/' false '.compound-engineering/config.yaml'
 
 got=$(printf '' | bash "$script")
 [[ $got == false ]] || fail "empty input: expected 'false', got '$got'"

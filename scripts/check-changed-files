@@ -18,7 +18,7 @@ while IFS= read -r -d '' path; do
     *.md)
       if [[ $AGENT_CHECK_MODE == staged ]]; then
         lint_all_markdown=true
-      elif [[ $path != */* || $path == docs/* || $path == .compound-engineering/artifacts/* ]]; then
+      elif [[ $path != */* || $path == docs/* ]]; then
         markdown_files+=(":$path")
       fi
       ;;

@@ -1,8 +1,7 @@
 {
-  // Rule configuration for docs/, root *.md files, and
-  // .compound-engineering/artifacts/. MD013 (line length), MD033 (inline
-  // HTML), and MD041 (first-line heading) are disabled: existing docs use
-  // long unwrapped lines and inline HTML, and CLAUDE.md is a heading-less
+  // Rule configuration for docs/ and root *.md files. MD013 (line length),
+  // MD033 (inline HTML), and MD041 (first-line heading) are disabled: existing
+  // docs use long unwrapped lines and inline HTML, and CLAUDE.md is a heading-less
   // @AGENTS.md import -- enabling them would fail on existing, intentional
   // content (see the ci-docs-skip-markdown-lint plan, KTD6).
   "config": {
@@ -15,7 +14,6 @@
   },
   "globs": [
     "docs/**/*.md",
-    "*.md",
-    ".compound-engineering/artifacts/**/*.md"
+    "*.md"
   ]
 }

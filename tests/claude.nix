@@ -95,18 +95,18 @@ let
 
   retiredKeys = [ "advisorModel" ];
 
-  marketplaceEntries = [
+  retiredPaths = [
     {
-      path = [
-        "extraKnownMarketplaces"
-        "compound-engineering-plugin"
-      ];
-      entries.autoUpdate = false;
-      entries.source = {
-        source = "directory";
-        path = toString self.inputs.compound-engineering-plugin;
-      };
+      path = [ "enabledPlugins" ];
+      key = "compound-engineering@compound-engineering-plugin";
     }
+    {
+      path = [ "extraKnownMarketplaces" ];
+      key = "compound-engineering-plugin";
+    }
+  ];
+
+  marketplaceEntries = [
     {
       path = [
         "extraKnownMarketplaces"
@@ -121,13 +121,6 @@ let
   ];
 
   settingsPaths = [
-    {
-      path = [
-        "enabledPlugins"
-        "compound-engineering@compound-engineering-plugin"
-      ];
-      value = true;
-    }
     {
       path = [
         "enabledPlugins"
@@ -223,6 +216,7 @@ let
         set = settingsTier;
         remove = retiredKeys;
         setPaths = settingsPaths;
+        removePaths = retiredPaths;
         ownEntries = marketplaceEntries;
       };
       expected = pkgs.writeText "claude-expected-settings.json" (builtins.toJSON declared);
@@ -394,7 +388,10 @@ let
                 autoCompactWindow = "retired";
                 effortLevel = "retired";
                 model = "divergent";
-                enabledPlugins.custom = false;
+                enabledPlugins = {
+                  custom = false;
+                  "compound-engineering@compound-engineering-plugin" = true;
+                };
                 worktree.custom = "keep";
                 modelSettings = {
                   claude-opus-5-5.effortLevel = "medium";
@@ -437,14 +434,6 @@ let
                   source = "directory";
                   path = "/keep";
                 };
-                extraKnownMarketplaces.compound-engineering-plugin = {
-                  ownerExtra = "keep";
-                  source = {
-                    source = "directory";
-                    path = toString self.inputs.compound-engineering-plugin;
-                  };
-                  autoUpdate = false;
-                };
                 extraKnownMarketplaces.pstack-claude = {
                   source = {
                     source = "directory";
@@ -454,7 +443,6 @@ let
                 };
                 enabledPlugins = {
                   custom = false;
-                  "compound-engineering@compound-engineering-plugin" = true;
                   "pstack@pstack-claude" = true;
                   "cc-plugin-you-should-know@builtin" = true;
                 };

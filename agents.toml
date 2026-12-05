@@ -7,8 +7,3 @@ allow_all = true
 [[skills]]
 name = "dotagents"
 source = "getsentry/dotagents"
-
-[[plugins]]
-name = "compound-engineering"
-source = "EveryInc/compound-engineering-plugin"
-path = "."

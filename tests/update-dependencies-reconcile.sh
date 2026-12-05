@@ -54,7 +54,6 @@ setup_clone() {
   cp "$gitignore" "$clone/.gitignore"
   cat >"$clone/flake.nix" <<'EOF'
 {
-  inputs.compound-engineering-plugin.url = "github:EveryInc/compound-engineering-plugin/compound-engineering-v2.67.0";
   inputs.pstack-plugin.url = "github:michael-denyer/pstack-claude/v0.9.176";
   inputs.omp.url = "github:can1357/oh-my-pi/v19.1.1";
 }
@@ -62,11 +61,6 @@ EOF
   cat >"$clone/flake.lock" <<'EOF'
 {
   "nodes": {
-    "compound-engineering-plugin": {
-      "locked": {
-        "rev": "1111111111111111111111111111111111111111"
-      }
-    },
     "pstack-plugin": {
       "locked": {
         "rev": "5555555555555555555555555555555555555555"
@@ -83,10 +77,6 @@ EOF
   mkdir -p "$clone/home/h82/agents" "$clone/packages/acpx" "$clone/packages/zsh-completions"
   cat >"$clone/home/h82/agents/agent-plugin-pins.nix" <<'EOF'
 {
-  compound-engineering = {
-    tag = "compound-engineering-v2.67.0";
-    expectedRev = "1111111111111111111111111111111111111111";
-  };
   pstack = {
     tag = "v0.9.176";
     expectedRev = "5555555555555555555555555555555555555555";
@@ -132,14 +122,6 @@ printf '%s\n' "\$*" >>"$scratch/$name-nix.log"
 case "\$*" in
   "flake update")
     exit 0
-    ;;
-  "run .#agent-plugin-release -- --source EveryInc/compound-engineering-plugin --tag-prefix compound-engineering-")
-    printf '%s\n' "\${RESOLVED_TAG:-compound-engineering-v2.68.0}"
-    ;;
-  "flake lock --update-input compound-engineering-plugin")
-    jq --arg rev "\${LOCKED_REV:-2222222222222222222222222222222222222222}" \
-      '.nodes["compound-engineering-plugin"].locked.rev = \$rev' flake.lock >flake.lock.tmp
-    mv flake.lock.tmp flake.lock
     ;;
   "run .#agent-plugin-release -- --source michael-denyer/pstack-claude --tag-prefix v")
     printf '%s\n' "\${PSTACK_TAG:-v0.9.177}"
@@ -257,18 +239,16 @@ grep -qx 'changed=true' "$scratch/update-all-output" ||
 if grep -q '^::warning' "$scratch/update-all-step.log"; then
   fail "succeeding update step emitted a warning: $(cat "$scratch/update-all-step.log")"
 fi
-grep -q 'compound-engineering-plugin/compound-engineering-v2.68.0' "$clone/flake.nix" ||
-  fail "update step did not update compound-engineering tag in flake.nix"
-grep -q 'tag = "compound-engineering-v2.68.0";' "$clone/home/h82/agents/agent-plugin-pins.nix" ||
+grep -q 'tag = "v0.9.177";' "$clone/home/h82/agents/agent-plugin-pins.nix" ||
   fail "update step did not update tag in home/h82/agents/agent-plugin-pins.nix"
-grep -q 'expectedRev = "2222222222222222222222222222222222222222";' "$clone/home/h82/agents/agent-plugin-pins.nix" ||
+grep -q 'expectedRev = "6666666666666666666666666666666666666666";' "$clone/home/h82/agents/agent-plugin-pins.nix" ||
   fail "update step did not update expectedRev in home/h82/agents/agent-plugin-pins.nix"
 grep -q 'pstack-claude/v0.9.177' "$clone/flake.nix" ||
   fail "update step did not update the pstack tag in flake.nix"
-# Each plugin's tag and revision land in its own block of the pin file.
+# The plugin's tag and revision land in its own block of the pin file.
 pin_pairs=$(sed -n 's/^  \([a-z-]*\) = {$/\1/p; s/.*\(tag\|expectedRev\) = "\(.*\)";/\2/p' \
   "$clone/home/h82/agents/agent-plugin-pins.nix" | paste -sd ' ')
-[[ $pin_pairs == "compound-engineering compound-engineering-v2.68.0 2222222222222222222222222222222222222222 pstack v0.9.177 6666666666666666666666666666666666666666" ]] ||
+[[ $pin_pairs == "pstack v0.9.177 6666666666666666666666666666666666666666" ]] ||
   fail "update step crossed plugin pins: $pin_pairs"
 grep -q '"2.1.0"' "$clone/packages/claude-code-manifest.json" ||
   fail "update step did not update packages/claude-code-manifest.json"
@@ -373,11 +353,11 @@ grep -q '"2.3.2"' "$clone/packages/opencode-release.json" ||
   fail "a failing Claude Code release stopped the OpenCode update"
 pass 'a failing Claude Code release warns, restores the manifest, and lets later updates continue'
 
-read -r status _ <<<"$(run_update_step update-bad-rev "LOCKED_REV=null")"
-((status != 0)) || fail "update step accepted a non-hex locked revision for compound-engineering-plugin"
+read -r status _ <<<"$(run_update_step update-bad-rev "PSTACK_LOCKED_REV=null")"
+((status != 0)) || fail "update step accepted a non-hex locked revision for pstack-plugin"
 grep -q 'flake.lock recorded no usable revision' "$scratch/update-bad-rev-step.log" ||
   fail "update step did not report unusable flake.lock revision: $(cat "$scratch/update-bad-rev-step.log")"
-pass 'the update step rejects an unusable locked revision for compound-engineering-plugin'
+pass 'the update step rejects an unusable locked revision for pstack-plugin'
 
 read -r status clone <<<"$(run_update_step prezto-failure FAIL_PREZTO=1)"
 ((status != 0)) || fail 'a failed Prezto refresh did not stop the update step'
@@ -402,10 +382,10 @@ printf '{"version": "2.3.2", "platforms": {}}\n' >"$clone/packages/opencode-rele
 printf '{"version": "1.4.285", "platforms": {}}\n' >"$clone/packages/orca-release.json"
 printf '{"version": "2.1.0"}\n' >"$clone/packages/claude-code-manifest.json"
 printf '{"lockfileVersion": 3, "name": "acpx", "new": true}\n' >"$clone/packages/acpx/package-lock.json"
-sed -i 's/compound-engineering-v2.67.0/compound-engineering-v2.68.0/' \
-  "$clone/flake.nix" "$clone/home/h82/agents/agent-plugin-pins.nix"
-sed -i 's/1111111111111111111111111111111111111111/2222222222222222222222222222222222222222/' \
-  "$clone/flake.lock" "$clone/home/h82/agents/agent-plugin-pins.nix"
+sed -i 's#pstack-claude/v0.9.176#pstack-claude/v0.9.177#' "$clone/flake.nix"
+sed -i 's/"v0.9.176"/"v0.9.177"/; s/5555555555555555555555555555555555555555/6666666666666666666666666666666666666666/' \
+  "$clone/home/h82/agents/agent-plugin-pins.nix"
+sed -i 's/5555555555555555555555555555555555555555/6666666666666666666666666666666666666666/' "$clone/flake.lock"
 (cd "$clone" && bash -e -c "$push_script") >"$scratch/pin-bumps-step.log" 2>&1 ||
   fail "the push step failed on the per-pin updates: $(tail -n 5 "$scratch/pin-bumps-step.log")"
 commits=$("$git_bin" -C "$clone" log --reverse --format='%H %s' "$base_sha..HEAD")
@@ -418,26 +398,15 @@ for expected in \
   'chore(packages): bump acpx to 0.21.0|packages/acpx-release.json packages/acpx/package-lock.json' \
   'chore(packages): bump opencode to 2.3.2|packages/opencode-release.json' \
   'chore(packages): bump orca to 1.4.285|packages/orca-release.json' \
-  'chore(agents): bump compound-engineering to compound-engineering-v2.68.0|flake.lock flake.nix home/h82/agents/agent-plugin-pins.nix'; do
+  'chore(agents): bump pstack to v0.9.177|flake.lock flake.nix home/h82/agents/agent-plugin-pins.nix'; do
   subject=${expected%%|*} want=${expected#*|}
   sha=$(awk -v s="$subject" '{ sha = $1; sub(/^[^ ]+ /, "") } $0 == s { print sha }' <<<"$commits")
   [[ -n $sha ]] || fail "no commit '$subject' among: $commits"
   files=$("$git_bin" -C "$clone" show --format= --name-only "$sha" | sort | paste -sd ' ')
   [[ $files == "$want" ]] || fail "'$subject' carries $files, want $want"
 done
-pass 'the Prezto, claude-code, opencode, orca, ollama, acpx, and compound-engineering changes each land as their own commit with only their files'
+pass 'the Prezto, claude-code, opencode, orca, ollama, acpx, and pstack changes each land as their own commit with only their files'
 
-read -r origin clone <<<"$(setup_clone plugin-bumps)"
-base_sha=$("$git_bin" -C "$clone" rev-parse HEAD)
-sed -i 's/compound-engineering-v2.67.0/compound-engineering-v2.68.0/; s#pstack-claude/v0.9.176#pstack-claude/v0.9.177#' "$clone/flake.nix"
-sed -i 's/compound-engineering-v2.67.0/compound-engineering-v2.68.0/; s/"v0.9.176"/"v0.9.177"/' \
-  "$clone/home/h82/agents/agent-plugin-pins.nix"
-(cd "$clone" && bash -e -c "$push_script") >"$scratch/plugin-bumps-step.log" 2>&1 ||
-  fail "the push step failed on two plugin bumps: $(tail -n 5 "$scratch/plugin-bumps-step.log")"
-subject=$("$git_bin" -C "$clone" log --format=%s "$base_sha..HEAD")
-[[ $subject == 'chore(agents): bump compound-engineering to compound-engineering-v2.68.0, pstack to v0.9.177' ]] ||
-  fail "two plugin bumps committed as: $subject"
-pass 'plugin bumps that land together name every bumped plugin in one commit'
 read -r origin clone <<<"$(setup_clone omp-bump)"
 base_sha=$("$git_bin" -C "$clone" rev-parse HEAD)
 printf '{"version": "19.2.0", "rev": "4444444444444444444444444444444444444444", "platforms": {}}\n' >"$clone/packages/omp-release.json"
