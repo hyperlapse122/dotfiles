@@ -1028,6 +1028,7 @@ let
         "/System/Applications/Messages.app"
         "/Applications/KakaoTalk.app"
         "/Applications/Telegram Desktop.app"
+        "/Applications/Discord.app"
         "/System/Applications/FaceTime.app"
         "/System/Applications/Phone.app"
         "/System/Applications/Photos.app"
@@ -1037,6 +1038,7 @@ let
       ++ hostApps
       ++ [ "/Applications/Ghostty.app" ]
       ++ [
+        "${home}/Applications/Home Manager Apps/Orca.app"
         "/Applications/Claude.app"
       ];
       appsOf =
