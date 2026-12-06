@@ -12,8 +12,11 @@
     leaves an existing bundle byte-identical;
   - a decrypted private key, two certificates, or a non-CA certificate fails
     validation and writes nothing;
-  - with the right identity, the bundle is the given base followed by the CA,
-    both files are 0644 in a 0755 directory, and no run prints the CA body;
+  - with the right identity, the bundle is the base's plain CERTIFICATE
+    blocks followed by the CA, without the base's OpenSSL TRUSTED
+    CERTIFICATE blocks that macOS LibreSSL rejects; a base with no plain
+    certificate fails; both files are 0644 in a 0755 directory, and no run
+    prints the CA body;
   - nix-daemon is restarted only when the bundle changed and the daemon is
     loaded;
   - `trust` adds nothing when the admin trust settings make the CA an SSL
@@ -62,7 +65,17 @@ pkgs.runCommand "tls-inspection-ca-tests"
     owner=$(id -un)
     install -D -m 600 ${secrets}/key.txt key/key.txt
     install -D -m 600 ${secrets}/other-key.txt other/key.txt
-    printf 'BASE ROOTS\n' >base.crt
+    # root NAME writes a self-signed certificate to NAME.pem.
+    root() {
+      openssl req -x509 -newkey ec -pkeyopt ec_paramgen_curve:P-256 -nodes -keyout /dev/null \
+        -subj "/CN=$1" -days 1 -out "$1.pem" 2>/dev/null
+    }
+    for name in a b c d; do root $name; done
+    # The nixpkgs layout: a comment, a plain root, the same root with OpenSSL
+    # trust rules, and a root that has trust rules only.
+    openssl x509 -in a.pem -addtrust serverAuth -trustout -out a-trusted.pem
+    openssl x509 -in b.pem -addtrust emailProtection -trustout -out b-trusted.pem
+    { echo '# roots'; cat a.pem a-trusted.pem b-trusted.pem; } >base.crt
     body=$(sed -n 2p ${secrets}/tls-inspection-ca.pem)
 
     run_bundle() {
@@ -75,8 +88,8 @@ pkgs.runCommand "tls-inspection-ca-tests"
     touch state/daemon-loaded
     run_bundle ${secrets}/tls-inspection-ca.yaml key/key.txt base.crt >out.log 2>err.log ||
       fail "bundle failed with the right identity: $(cat err.log)"
-    cat base.crt ${secrets}/tls-inspection-ca.pem >expected.crt
-    cmp -s expected.crt out/ca-certificates.crt || fail 'the bundle is not the base followed by the CA'
+    cat a.pem ${secrets}/tls-inspection-ca.pem >expected.crt
+    cmp -s expected.crt out/ca-certificates.crt || fail 'the bundle is not the base plain roots followed by the CA'
     cmp -s ${secrets}/tls-inspection-ca.pem out/tls-inspection-ca.pem || fail 'the CA file is not the decrypted CA'
     [ "$(stat -c %a out)" = 755 ] || fail 'the bundle directory is not 0755'
     [ "$(stat -c %a out/ca-certificates.crt)" = 644 ] || fail 'the bundle is not 0644'
@@ -84,19 +97,19 @@ pkgs.runCommand "tls-inspection-ca-tests"
     if grep -qF "$body" out.log err.log; then fail 'bundle printed the CA'; fi
     grep -qx 'launchctl kickstart -k system/org.nixos.nix-daemon' calls.log ||
       fail 'a new bundle did not restart the loaded daemon'
-    pass 'bundle writes the base followed by the CA, privately readable by all, and restarts the daemon'
+    pass 'bundle writes the base plain roots followed by the CA, privately readable by all, and restarts the daemon'
 
     # --- unchanged inputs, then a new base ------------------------------------
     : >calls.log
     run_bundle ${secrets}/tls-inspection-ca.yaml key/key.txt base.crt 2>err.log || fail "second bundle failed: $(cat err.log)"
     if grep -q kickstart calls.log; then fail 'an unchanged bundle restarted the daemon'; fi
-    printf 'NEW BASE ROOTS' >new-base.crt
+    cat a.pem c.pem >new-base.crt
     run_bundle ${secrets}/tls-inspection-ca.yaml key/key.txt new-base.crt 2>err.log || fail "new-base bundle failed: $(cat err.log)"
-    { printf 'NEW BASE ROOTS\n'; cat ${secrets}/tls-inspection-ca.pem; } >expected.crt
+    cat a.pem c.pem ${secrets}/tls-inspection-ca.pem >expected.crt
     cmp -s expected.crt out/ca-certificates.crt || fail 'the bundle does not start with the given base'
     [ "$(grep -c kickstart calls.log)" = 1 ] || fail 'a changed bundle did not restart the daemon once'
     : >calls.log; rm -f state/daemon-loaded
-    printf 'THIRD BASE\n' >third-base.crt
+    cp d.pem third-base.crt
     run_bundle ${secrets}/tls-inspection-ca.yaml key/key.txt third-base.crt 2>err.log || fail "third bundle failed: $(cat err.log)"
     if grep -q kickstart calls.log; then fail 'bundle restarted a daemon that is not loaded'; fi
     pass 'bundle restarts nix-daemon only when the bundle changed and the daemon is loaded'
@@ -123,6 +136,12 @@ pkgs.runCommand "tls-inspection-ca-tests"
     expect_failure ${secrets}/tls-inspection-ca-key.yaml key/key.txt 'a private key' 'not exactly one certificate'
     expect_failure ${secrets}/tls-inspection-ca-two.yaml key/key.txt 'two certificates' 'not exactly one certificate'
     expect_failure ${secrets}/tls-inspection-ca-leaf.yaml key/key.txt 'a leaf certificate' 'not a CA'
+    cp b-trusted.pem trusted-only.crt
+    if run_bundle ${secrets}/tls-inspection-ca.yaml key/key.txt trusted-only.crt >out.log 2>err.log; then
+      fail 'bundle succeeded with a base of no plain certificate'
+    fi
+    grep -q 'no CERTIFICATE blocks' err.log || fail "a base of no plain certificate is not explained: $(cat err.log)"
+    cmp -s previous.crt out/ca-certificates.crt || fail 'a base of no plain certificate changed the bundle'
     pass 'every bundle failure names its cause and leaves the previous files'
 
     # --- trust -----------------------------------------------------------------
