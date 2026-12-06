@@ -511,8 +511,16 @@ let
           -e "s|^\( *--out-dir \).*\( \\\\\)$|\1$TMPDIR/castep/out\2|" <<<"$castep")
         if [ -z "$cafile" ] || [ -z "$cabase" ] || ! PATH=$TMPDIR/castep/bin:$PATH bash -euo pipefail -c "$castep" 2>"$TMPDIR/castep/err"; then
           bad "the materialized CA bundle step fails: $(cat "$TMPDIR/castep/err" 2>/dev/null)"
-        elif ! cat "$cabase" "$(dirname "$cafile")/tls-inspection-ca.pem" | cmp -s - "$TMPDIR/castep/out/ca-certificates.crt"; then
-          bad "the materialized CA bundle step does not write this generation's roots followed by the CA"
+        else
+          # macOS LibreSSL rejects a bundle holding a root twice, once as an
+          # OpenSSL TRUSTED CERTIFICATE.
+          cabundle=$TMPDIR/castep/out/ca-certificates.crt
+          capem=$(dirname "$cafile")/tls-inspection-ca.pem
+          if grep -q 'BEGIN TRUSTED CERTIFICATE' "$cabundle" ||
+            [ "$(grep -c '^-----BEGIN CERTIFICATE-----$' "$cabundle")" != "$(( $(grep -c '^-----BEGIN CERTIFICATE-----$' "$cabase") + 1 ))" ] ||
+            [ "$(tail -c "$(wc -c <"$capem")" "$cabundle")" != "$(cat "$capem")" ]; then
+            bad "the materialized CA bundle step does not write this generation's plain roots followed by the CA"
+          fi
         fi
       else
         [ "$daemonca" = /etc/ssl/certs/ca-certificates.crt ] || bad "bootstrap nix-daemon reads $daemonca, not the default bundle"

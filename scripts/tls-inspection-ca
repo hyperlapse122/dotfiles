@@ -5,11 +5,12 @@
 #   tls-inspection-ca bundle   in preActivation, before /etc and launchd
 #                              change: decrypt the CA with the host identity,
 #                              check that it is one CA certificate, and write
-#                              it and a bundle of the base roots followed by
-#                              it into DIR. Any failure exits non-zero and
-#                              leaves the previous files in place. When the
-#                              bundle changed, nix-daemon is restarted so it
-#                              reads the new roots.
+#                              it and a bundle of the base's plain
+#                              CERTIFICATE blocks followed by it into DIR.
+#                              Any failure exits non-zero and leaves the
+#                              previous files in place. When the bundle
+#                              changed, nix-daemon is restarted so it reads
+#                              the new roots.
 #   tls-inspection-ca trust    in postActivation: when the admin trust
 #                              settings do not make the CA an SSL root, add
 #                              that trust, which shows the macOS
@@ -84,7 +85,13 @@ write_bundle() {
     die "the decrypted certificate in $certificate_file does not parse"
   [[ $constraints == *CA:TRUE* ]] || die "the decrypted certificate in $certificate_file is not a CA"
 
-  { cat -- "$base"; [[ -z $(tail -c 1 -- "$base") ]] || echo; cat -- "$work/ca.pem"; } >"$work/bundle.crt"
+  # The nixpkgs base repeats every TLS root as an OpenSSL TRUSTED CERTIFICATE,
+  # which LibreSSL (/usr/bin/curl) rejects as a duplicate, and the roots only
+  # in that form carry no TLS trust; keep the plain certificates.
+  sed -n '/^-----BEGIN CERTIFICATE-----\r\?$/,/^-----END CERTIFICATE-----\r\?$/p' -- "$base" >"$work/bundle.crt"
+  [[ -s $work/bundle.crt ]] || die "no CERTIFICATE blocks in the base CA bundle $base"
+  [[ -z $(tail -c 1 -- "$work/bundle.crt") ]] || echo >>"$work/bundle.crt"
+  cat -- "$work/ca.pem" >>"$work/bundle.crt"
 
   local pem=$out_dir/tls-inspection-ca.pem bundle=$out_dir/ca-certificates.crt changed=1
   refuse_symlink "$out_dir" "$pem" "$bundle" "$pem.new" "$bundle.new"

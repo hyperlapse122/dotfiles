@@ -103,9 +103,10 @@ pkgs.runCommand "tls-inspection-ca-tests"
     : >calls.log
     run_bundle ${secrets}/tls-inspection-ca.yaml key/key.txt base.crt 2>err.log || fail "second bundle failed: $(cat err.log)"
     if grep -q kickstart calls.log; then fail 'an unchanged bundle restarted the daemon'; fi
-    cat a.pem c.pem >new-base.crt
+    # A hand-added root with CRLF line endings and no final newline.
+    { cat a.pem; sed 's/$/\r/' c.pem | head -c -1; } >new-base.crt
     run_bundle ${secrets}/tls-inspection-ca.yaml key/key.txt new-base.crt 2>err.log || fail "new-base bundle failed: $(cat err.log)"
-    cat a.pem c.pem ${secrets}/tls-inspection-ca.pem >expected.crt
+    { cat new-base.crt; echo; cat ${secrets}/tls-inspection-ca.pem; } >expected.crt
     cmp -s expected.crt out/ca-certificates.crt || fail 'the bundle does not start with the given base'
     [ "$(grep -c kickstart calls.log)" = 1 ] || fail 'a changed bundle did not restart the daemon once'
     : >calls.log; rm -f state/daemon-loaded
