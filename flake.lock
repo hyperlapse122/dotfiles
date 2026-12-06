@@ -20,11 +20,11 @@
     "brew-src": {
       "flake": false,
       "locked": {
-        "lastModified": 1796474083,
-        "narHash": "sha256-LYeordnZBUc+wyCCCPiWvoUWWmzMNo3OyamU146tmd4=",
+        "lastModified": 1796501219,
+        "narHash": "sha256-pjc4rt1s1PGN+nRox1rl4sAjXTB72QCKkzdv/wIQuGA=",
         "owner": "Homebrew",
         "repo": "brew",
-        "rev": "ce7857ea9e66fdcf442a036410fa3e8375b3b3b2",
+        "rev": "0c50fcfea3ea604f606fb93c13dc0ce18c3fa284",
         "type": "github"
       },
       "original": {
@@ -405,11 +405,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1796352728,
-        "narHash": "sha256-WCJhx2FSyKfD6WUafVV0uQdMSzxHh6deihCY1P5zvRg=",
+        "lastModified": 1796523853,
+        "narHash": "sha256-us7bWsz1Qd5gEaOZJKHCq27pdTbzyeg4hspXWum5Jhs=",
         "owner": "nix-darwin",
         "repo": "nix-darwin",
-        "rev": "577bc862f3874459327c8b4cdf40c276c7e3f496",
+        "rev": "63721512e2c96f940a270931d83ed79cc5e57497",
         "type": "github"
       },
       "original": {
@@ -482,16 +482,16 @@
         "rust-overlay": "rust-overlay_2"
       },
       "locked": {
-        "lastModified": 1796409728,
-        "narHash": "sha256-RqE3qXaLBichPp1yF2Rdm7oO3CjMbHjS7W1250R9MFE=",
+        "lastModified": 1796500781,
+        "narHash": "sha256-ppoqYFmRvfs/tDnvWppDP685u+3X0VAnQfJLPPyOYEs=",
         "owner": "can1357",
         "repo": "oh-my-pi",
-        "rev": "a9fcb2a51bc7fc9f35796d872ade47c9298e114e",
+        "rev": "0c829830874b67f7e2a7759126e42890ca4d44c3",
         "type": "github"
       },
       "original": {
         "owner": "can1357",
-        "ref": "v19.4.4",
+        "ref": "v19.4.5",
         "repo": "oh-my-pi",
         "type": "github"
       }
@@ -539,16 +539,16 @@
     "pstack-plugin": {
       "flake": false,
       "locked": {
-        "lastModified": 1796381840,
-        "narHash": "sha256-Wre6inlaKGzn5fOSDz6Mq6OlajdigW1yg5LBBa64aFM=",
+        "lastModified": 1796483784,
+        "narHash": "sha256-gf8XQu8K1HUCtYCvdnPU+sSUxfSuaKMDZxrXULAzcQA=",
         "owner": "michael-denyer",
         "repo": "pstack-claude",
-        "rev": "73c70134789c5a8825e85b7f7ac27728ab8d13a7",
+        "rev": "12c312016126ccb7243fb2e8103580ffbb1e0dde",
         "type": "github"
       },
       "original": {
         "owner": "michael-denyer",
-        "ref": "v0.9.176",
+        "ref": "v0.9.177",
         "repo": "pstack-claude",
         "type": "github"
       }
