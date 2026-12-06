@@ -781,6 +781,7 @@ _omp() {
 		'--no-extensions[Disable extension discovery (explicit -e paths still work)]' \
 		'--no-skills[Disable skills discovery and loading]' \
 		'--skills[Comma-separated glob patterns to filter skills (e.g., git-*,docker)]:file:_files' \
+		'*--skill[Load a skill file or directory outside discovery (repeatable; loads under --no-skills)]:file:_files' \
 		'--only-mcp[Comma-separated MCP server names; load only these, skipping every other discovered server]:file:_files' \
 		'--no-rules[Disable rules discovery and loading]' \
 		'--no-context-files[Disable context files (AGENTS.md, CLAUDE.md, ...)]' \

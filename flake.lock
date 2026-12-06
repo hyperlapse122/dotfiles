@@ -20,11 +20,11 @@
     "brew-src": {
       "flake": false,
       "locked": {
-        "lastModified": 1796530251,
-        "narHash": "sha256-ilaOyZ+Gff0DwptbNSF4pefzb0fN2RuLxViVAmPsmkM=",
+        "lastModified": 1796585123,
+        "narHash": "sha256-vvRAd8a2B3ilEWRLUu7xMj1W45VvU7jHFs7rGkIcaR4=",
         "owner": "Homebrew",
         "repo": "brew",
-        "rev": "ba41f89489b77fc35a39b28ed19ff2fe80231673",
+        "rev": "56d6afe70432f9186f1416f84b5c899d4af1c655",
         "type": "github"
       },
       "original": {
@@ -482,16 +482,16 @@
         "rust-overlay": "rust-overlay_2"
       },
       "locked": {
-        "lastModified": 1796500781,
-        "narHash": "sha256-ppoqYFmRvfs/tDnvWppDP685u+3X0VAnQfJLPPyOYEs=",
+        "lastModified": 1796587045,
+        "narHash": "sha256-PzTpldxurfEwG8c3QO5l7+tXpkjDBNxF+sRwvPny6eE=",
         "owner": "can1357",
         "repo": "oh-my-pi",
-        "rev": "0c829830874b67f7e2a7759126e42890ca4d44c3",
+        "rev": "b9b6b55799bc495990d761c4c5f9cd8043e12f9d",
         "type": "github"
       },
       "original": {
         "owner": "can1357",
-        "ref": "v19.4.5",
+        "ref": "v19.4.7",
         "repo": "oh-my-pi",
         "type": "github"
       }
