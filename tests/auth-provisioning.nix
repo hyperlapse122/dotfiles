@@ -16,7 +16,7 @@ let
         # publish-cli-auth rejects if it ever starts reading them while
         # publishing gh and glab credentials.
         printf 'github_token: FAKE_github\ngitlab_token: FAKE_gitlab\njpi_token: FAKE_jpi\n' > git.yaml
-        printf 'tokscale_token: FAKE tokscale\nexa_api_key: FAKE exa\ncontext7_api_key: FAKE context7\nopenrouter_api_key: FAKE openrouter\nopencode_go_api_key: FAKE opencode go\n' > services.yaml
+        printf 'tokscale_token: FAKE tokscale\nexa_api_key: FAKE exa\ncontext7_api_key: FAKE context7\nsynthetic_api_key: FAKE synthetic\nopenrouter_api_key: FAKE openrouter\nopencode_go_api_key: FAKE opencode go\n' > services.yaml
         sops --encrypt --age "$recipient" --input-type yaml --output-type yaml git.yaml > $out/git-hosting.yaml
         sops --encrypt --age "$recipient" --input-type yaml --output-type yaml services.yaml > $out/provider-services.yaml
         sed 's/^opencode_go_api_key:.*/opencode_go_api_key: FAKE rotated opencode go/' services.yaml > rotated.yaml
@@ -75,6 +75,7 @@ pkgs.testers.nixosTest {
       enableTokscaleToken = true;
       enableExaApiKey = true;
       enableContext7ApiKey = true;
+      enableSyntheticApiKey = true;
       enableOpenRouterApiKey = true;
       enableOpencodeGoApiKey = true;
     };
@@ -135,6 +136,9 @@ pkgs.testers.nixosTest {
         context7 = "/run/secrets/cli-auth/context7_api_key"
         machine.succeed("runuser -u alice -- cat " + context7 + " | grep -qx 'FAKE context7'")
         machine.succeed("test $(stat -L -c '%a:%U' " + context7 + ") = 400:alice")
+        synthetic = "/run/secrets/cli-auth/synthetic_api_key"
+        machine.succeed("runuser -u alice -- cat " + synthetic + " | grep -qx 'FAKE synthetic'")
+        machine.succeed("test $(stat -L -c '%a:%U' " + synthetic + ") = 400:alice")
         openrouter = "/run/secrets/cli-auth/openrouter_api_key"
         machine.succeed("runuser -u alice -- cat " + openrouter + " | grep -qx 'FAKE openrouter'")
         machine.succeed("test $(stat -L -c '%a:%U' " + openrouter + ") = 400:alice")
@@ -174,6 +178,7 @@ pkgs.testers.nixosTest {
     assert "FAKE tokscale" not in journal_output
     assert "FAKE pi" not in journal_output
     assert "FAKE exa" not in journal_output
+    assert "FAKE synthetic" not in journal_output
     assert "FAKE openrouter" not in journal_output
     assert "FAKE opencode go" not in journal_output
     def assert_opencode_go_key(expected):

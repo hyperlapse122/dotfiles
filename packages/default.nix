@@ -36,5 +36,6 @@ in
   acpx = import ./acpx.nix { inherit pkgs; };
   tanstack-intent = import ./tanstack-intent.nix { inherit pkgs; };
   opencode-go-models-watch = agentTools.opencodeGoModelsWatch;
+  synthetic-models-watch = agentTools.syntheticModelsWatch;
   android-sdk-release = agentTools.androidSdkRelease;
 }

@@ -116,6 +116,11 @@ if args[:2] == ['run', '.#opencode-go-models-watch']:
     if c.get('catalog_change', True):
         pathlib.Path(args[args.index('--snapshot') + 1]).write_text('{"data":[{"id":"new"}]}\n')
     sys.exit(1 if c.get('catalog_fetch_fail') else 0)
+if args[:2] == ['run', '.#synthetic-models-watch']:
+    event('synthetic-fetch')
+    if c.get('synthetic_change'):
+        pathlib.Path(args[args.index('--snapshot') + 1]).write_text('{"data":[{"id":"new"}]}\n')
+    sys.exit(1 if c.get('synthetic_fetch_fail') else 0)
 if args and args[0] == 'run': sys.exit(0)
 if args[:2] == ['eval', '--json']:
     group = args[2].removeprefix('.#')
@@ -127,7 +132,7 @@ if args[:2] == ['eval', '--json']:
 if args and args[0] in ('fmt', 'flake', 'build'):
     scope = 'catalogs' if pathlib.Path.cwd().name == 'catalogs' else 'dependencies'
     if scope == 'catalogs':
-        assert {a for a in args if a.startswith('.#')} == {'.#checks.x86_64-linux.opencode-go-models-watch', '.#checks.x86_64-linux.opencode'}, 'catalog verification targets changed'
+        assert {a for a in args if a.startswith('.#')} == {'.#checks.x86_64-linux.opencode-go-models-watch', '.#checks.x86_64-linux.opencode', '.#checks.x86_64-linux.synthetic-models-watch', '.#checks.x86_64-linux.pi'}, 'catalog verification targets changed'
     if scope == 'catalogs' or args[0] == 'fmt': count(scope + '-round')
     round = int((root / (scope + '-round')).read_text())
     event('verify', scope=scope, command=args[0], args=args, round=round, sha=git('rev-parse', 'HEAD'))
@@ -205,6 +210,7 @@ class Fixture:
             'tracked.txt': 'base dependency\n',
             'flake.nix': '{\n  inputs.pstack-plugin.url = "github:michael-denyer/pstack-claude/v0.9.176";\n}\n',
             'home/h82/agents/opencode-go-catalog.json': '{"data":[{"id":"old"}]}\n',
+            'home/h82/agents/synthetic-catalog.json': '{"data":[{"id":"old"}]}\n',
             'scripts/ci-update-publish': publisher,
             'scripts/ci-update-verify': verifier,
         }
@@ -406,6 +412,19 @@ def behavioral_tests(workflow, publisher, verifier):
         require(f.events_of('catalog-fetch') and f.events_of('verify'), 'snapshot change was not verified')
         verify_before_push(f)
     exercise(workflow, publisher, verifier, 'a catalog snapshot change alone publishes after verification', catalog_published, part='catalogs', deps_change=False)
+    def synthetic_published(f):
+        require(f.ok, 'a successful Synthetic catalog refresh failed the workflow')
+        require('new' in f.remote('home/h82/agents/synthetic-catalog.json'), 'Synthetic snapshot was not published')
+        log = f.call('--git-dir', str(f.origin), 'log', '--format=%s', f'{f.base}..main').splitlines()
+        require(log == ['chore(agents): refresh the synthetic catalog snapshot'], 'the Synthetic snapshot needs its own commit: ' + repr(log))
+        require(f.events_of('synthetic-fetch') and f.events_of('verify'), 'Synthetic snapshot change was not verified')
+        verify_before_push(f)
+    exercise(workflow, publisher, verifier, 'a Synthetic snapshot change alone publishes after verification', synthetic_published, part='catalogs', deps_change=False, catalog_change=False, synthetic_change=True)
+    def synthetic_failure(f):
+        require(not f.ok, 'Synthetic catalog failure was hidden')
+        require('old' in f.remote('home/h82/agents/synthetic-catalog.json'), 'failed Synthetic catalog leaked')
+        require('new' in f.remote('home/h82/agents/opencode-go-catalog.json'), 'Synthetic failure blocked the OpenCode Go snapshot')
+    exercise(workflow, publisher, verifier, 'Synthetic fetch failure does not block the OpenCode Go snapshot', synthetic_failure, part='catalogs', deps_change=False, synthetic_change=True, synthetic_fetch_fail=True)
     def dependency_failure(f):
         require(not f.ok, 'dependency failure was hidden')
         require(f.steps['publish_dependencies']['outputs'].get('failure_stage') == 'verification', 'unchanged-main failure lost its verification stage')

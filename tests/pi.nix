@@ -22,6 +22,16 @@
     command, the whole value, and no key is in the document. Each script reads
     the host's published key file, prints `Bearer <key>` or a bare `Bearer`
     when the key is missing or empty, and prints nothing to standard error.
+  - `home.activation.piModels` merges the Synthetic provider into
+    ~/.pi/agent/models.json with a ledger and keeps a provider added by hand.
+    Its models are the rows of home/h82/agents/synthetic-catalog.json except
+    the syn:* and infinite:* aliases, rendered here independently of pi.nix.
+    A synthetic entry an earlier switch wrote is replaced whole, so a model
+    gone from the snapshot leaves the file.
+  - `home.activation.piAuth` replaces ~/.pi/agent/auth.json whole with one
+    read-only `synthetic` entry whose `!command` prints the host's published
+    synthetic_api_key, and does nothing on a dry run
+    (tests/pi-auth-activation.py runs the block).
 */
 {
   pkgs,
@@ -35,6 +45,62 @@ let
   mcp = import ./lib/mcp-servers.nix { inherit pkgs lib; };
   esc = value: lib.escapeShellArg (toString value);
   mcpFile = ".pi/agent/mcp.json";
+  modelsFile = ".pi/agent/models.json";
+  authFile = ".pi/agent/auth.json";
+
+  # pi lists every snapshot row except the syn:* and infinite:* aliases,
+  # offering each advertised effort under the pi level of the same name.
+  catalogRows =
+    (builtins.fromJSON (builtins.readFile ../home/h82/agents/synthetic-catalog.json)).data;
+  listedRows = lib.filter (
+    row: builtins.substring 0 4 row.id != "syn:" && builtins.substring 0 9 row.id != "infinite:"
+  ) catalogRows;
+  synthetic = {
+    name = "Synthetic";
+    baseUrl = "https://api.synthetic.new/openai/v1";
+    api = "openai-completions";
+    models = map (
+      row:
+      let
+        offered = lib.filter (level: level != "none") (row.efforts or [ ]);
+      in
+      {
+        inherit (row)
+          id
+          name
+          input
+          cost
+          ;
+        contextWindow = row.contextLength;
+        maxTokens = row.maxOutput;
+        reasoning = offered != [ ];
+      }
+      // lib.optionalAttrs (offered != [ ]) {
+        thinkingLevelMap = {
+          minimal = null;
+          low = if lib.elem "low" offered then "low" else null;
+          medium = if lib.elem "medium" offered then "medium" else null;
+          high = if lib.elem "high" offered then "high" else null;
+          xhigh = if lib.elem "xhigh" offered then "xhigh" else null;
+          max = if lib.elem "max" offered then "max" else null;
+        };
+      }
+    ) listedRows;
+  };
+  # A provider added by hand beside the declared one, and a synthetic entry
+  # an earlier switch wrote: a model since gone from the snapshot and an edit
+  # by hand must both leave, because the merge replaces the whole provider.
+  modelsSeed = {
+    providers.ollama = {
+      baseUrl = "http://localhost:11434/v1";
+      api = "openai-completions";
+      models = [ { id = "local"; } ];
+    };
+    providers.synthetic = synthetic // {
+      models = synthetic.models ++ [ { id = "hf:retired/Model"; } ];
+      authHeader = true;
+    };
+  };
 
   servers = known: {
     fff = {
@@ -91,9 +157,15 @@ let
       runsAfterPackages = lib.elem "installPackages" (
         if activation == null then [ ] else (activation.after or [ ])
       );
-      targeted = lib.any (file: (file.target or "") == mcpFile) (
-        lib.attrValues (userConfig.home.file or { })
-      );
+      targets = map (file: file.target or "") (lib.attrValues (userConfig.home.file or { }));
+      targeted = lib.elem mcpFile targets;
+      home = userConfig.home.homeDirectory or "";
+      models = userConfig.home.activation.piModels or null;
+      auth = userConfig.home.activation.piAuth or null;
+      after = activation: lib.elem "installPackages" (activation.after or [ ]);
+      keyFile = "${
+        if userConfig.my.kind == "nixos" then "/run/secrets/cli-auth" else userConfig.my.secrets.stateDir
+      }/synthetic_api_key";
     in
     ''
       ${mcp.helperChecks entry}
@@ -139,19 +211,88 @@ let
         echo 'Home Manager must not target ~/${mcpFile} on ${hostName}; pi rewrites it' >&2
         failed=1
       fi
+      ${
+        if models == null || !(after models) then
+          ''
+            echo 'home.activation.piModels must exist and run after installPackages on ${hostName}' >&2
+            failed=1
+          ''
+        else
+          ''
+            if ! grep -qF -- '--ledger' <<<${esc models.data}; then
+              echo 'the piModels activation script must pass an ownership ledger on ${hostName}' >&2
+              failed=1
+            fi
+            ${executeActivation {
+              script = models.data;
+              inherit home;
+              contract = {
+                file = modelsFile;
+                declared.ownEntries = [
+                  {
+                    path = [ "providers" ];
+                    entries = { inherit synthetic; };
+                  }
+                ];
+                seed = modelsSeed;
+                expected.providers = modelsSeed.providers // {
+                  inherit synthetic;
+                };
+              };
+            }}
+          ''
+      }
+      ${
+        if auth == null || !(after auth) then
+          ''
+            echo 'home.activation.piAuth must exist and run after installPackages on ${hostName}' >&2
+            failed=1
+          ''
+        else
+          ''
+            if ! python3 ${./pi-auth-activation.py} ${
+              lib.escapeShellArgs [
+                (toString (pkgs.writeText "pi-auth-block.sh" auth.data))
+                home
+                keyFile
+                "${pkgs.bash}/bin/bash"
+              ]
+            }; then
+              echo 'the piAuth activation did not replace auth.json as expected on ${hostName}' >&2
+              failed=1
+            fi
+          ''
+      }
+      if [ ${
+        esc (lib.boolToString (lib.elem authFile targets || lib.elem modelsFile targets))
+      } != false ]; then
+        echo 'Home Manager must not target ~/${authFile} or ~/${modelsFile} on ${hostName}; pi locks and writes them' >&2
+        failed=1
+      fi
     '';
 
   userEntries = if entries == null then configurations.userEntries else entries;
 in
-pkgs.runCommand "pi-tests" { nativeBuildInputs = [ pkgs.diffutils ]; } ''
-  ${lib.optionalString (entries == null) configurations.guard}
-  failed=0
+pkgs.runCommand "pi-tests"
+  {
+    nativeBuildInputs = [
+      pkgs.diffutils
+      pkgs.python3
+    ];
+  }
+  ''
+      ${lib.optionalString (entries == null) configurations.guard}
+      failed=0
 
-  ${lib.concatMapStringsSep "\n" assertUser userEntries}
+      ${lib.optionalString (listedRows == [ ] || lib.length listedRows == lib.length catalogRows) ''
+        echo 'the Synthetic snapshot must list models besides the aliases, and some aliases' >&2
+        failed=1
+      ''}
+    ${lib.concatMapStringsSep "\n" assertUser userEntries}
 
-  if [ "$failed" != "0" ]; then
-    exit 1
-  fi
+      if [ "$failed" != "0" ]; then
+        exit 1
+      fi
 
-  touch $out
-''
+      touch $out
+  ''

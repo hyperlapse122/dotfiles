@@ -131,6 +131,10 @@ let
   # list.
   opencodeGoModelsWatch = catalogHelper "opencode-go-models-watch" ../scripts/opencode-go-models-watch;
 
+  # Rewrites the committed Synthetic catalog snapshot from Synthetic's public
+  # model list.
+  syntheticModelsWatch = catalogHelper "synthetic-models-watch" ../scripts/synthetic-models-watch;
+
   # Pins the Android SDK packages from Google's repository XML. It is Ruby
   # because it vendors nixpkgs' androidenv update.rb, which parses with
   # nokogiri.
@@ -155,6 +159,7 @@ in
     opencodeServingModel
     npmRelease
     opencodeGoModelsWatch
+    syntheticModelsWatch
     androidSdkRelease
     ;
 }

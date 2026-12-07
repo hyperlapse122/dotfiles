@@ -1,4 +1,4 @@
-name: Update dependencies and the model catalog
+name: Update dependencies and the model catalogs
 "on":
   schedule:
     - cron: 7,37 * * * *
@@ -87,13 +87,35 @@ jobs:
         continue-on-error: true
         working-directory: ${{ runner.temp }}/updates/catalogs
         timeout-minutes: 10
+      - name: Refresh the Synthetic catalog snapshot
+        shell: bash
+        run: |
+          set -euo pipefail
+          snapshot=home/h82/agents/synthetic-catalog.json
+          if ! nix run .#synthetic-models-watch -- --snapshot "$snapshot"; then
+            git restore -- "$snapshot"
+            echo '::warning::Synthetic catalog refresh failed; keeping the committed snapshot.'
+            exit 1
+          fi
+          if [ -n "$(git status --porcelain -- "$snapshot")" ]; then
+            git add -- "$snapshot"
+            git commit -m 'chore(agents): refresh the synthetic catalog snapshot' -- "$snapshot"
+            echo 'changed=true' >> "$GITHUB_OUTPUT"
+          else
+            echo 'changed=false' >> "$GITHUB_OUTPUT"
+          fi
+        id: synthetic_catalog
+        if: "!cancelled() && steps.prepare_catalogs.outcome == 'success'"
+        continue-on-error: true
+        working-directory: ${{ runner.temp }}/updates/catalogs
+        timeout-minutes: 10
       - name: Publish verified catalogs
         shell: bash
         run: |
           set -euo pipefail
           bash "$GITHUB_WORKSPACE/scripts/ci-update-publish" catalogs "$RUNNER_TEMP/updates/catalogs-logs"
         id: publish_catalogs
-        if: "!cancelled() && steps.go_catalog.outputs.changed == 'true'"
+        if: "!cancelled() && (steps.go_catalog.outputs.changed == 'true' || steps.synthetic_catalog.outputs.changed == 'true')"
         continue-on-error: true
         working-directory: ${{ runner.temp }}/updates/catalogs
         timeout-minutes: 40
@@ -402,10 +424,12 @@ jobs:
           set -euo pipefail
           {
             echo '## Maintenance results'
-            printf 'OpenCode Go catalog refresh: %s; changed: %s; publication: %s\n' "$GO_CATALOG" "$GO_CATALOG_CHANGED" "$CATALOG_PUSH"
+            printf 'OpenCode Go catalog refresh: %s; changed: %s\n' "$GO_CATALOG" "$GO_CATALOG_CHANGED"
+            printf 'Synthetic catalog refresh: %s; changed: %s\n' "$SYNTHETIC_CATALOG" "$SYNTHETIC_CATALOG_CHANGED"
+            printf 'Catalog publication: %s\n' "$CATALOG_PUSH"
             printf 'Dependencies: %s; changed: %s; publication: %s; reconciliation: %s\n' "$DEPENDENCIES" "$DEPENDENCIES_CHANGED" "$DEPENDENCIES_PUSH" "$RECONCILE"
           } >> "$GITHUB_STEP_SUMMARY"
-          for outcome in "$PREPARE_CATALOGS" "$PREPARE_DEPENDENCIES" "$GO_CATALOG" "$CATALOG_PUSH" "$DEPENDENCIES" "$COMMIT" "$DEPENDENCIES_PUSH" "$RECONCILE" "$CLEANUP"; do
+          for outcome in "$PREPARE_CATALOGS" "$PREPARE_DEPENDENCIES" "$GO_CATALOG" "$SYNTHETIC_CATALOG" "$CATALOG_PUSH" "$DEPENDENCIES" "$COMMIT" "$DEPENDENCIES_PUSH" "$RECONCILE" "$CLEANUP"; do
             if [ "$outcome" = failure ] || [ "$outcome" = cancelled ]; then
               exit 1
             fi
@@ -416,6 +440,8 @@ jobs:
           PREPARE_DEPENDENCIES: ${{ steps.prepare_dependencies.outcome }}
           GO_CATALOG: ${{ steps.go_catalog.outcome }}
           GO_CATALOG_CHANGED: ${{ steps.go_catalog.outputs.changed }}
+          SYNTHETIC_CATALOG: ${{ steps.synthetic_catalog.outcome }}
+          SYNTHETIC_CATALOG_CHANGED: ${{ steps.synthetic_catalog.outputs.changed }}
           CATALOG_PUSH: ${{ steps.publish_catalogs.outcome }}
           DEPENDENCIES: ${{ steps.update.outcome }}
           DEPENDENCIES_CHANGED: ${{ steps.update.outputs.changed }}

@@ -25,6 +25,12 @@ let
       option = "my.cliAuth.enableContext7ApiKey";
     }
     {
+      label = "Synthetic";
+      match = "synthetic";
+      file = "synthetic_api_key";
+      option = "my.cliAuth.enableSyntheticApiKey";
+    }
+    {
       label = "OpenRouter";
       match = "openrouter";
       file = "openrouter_api_key";
