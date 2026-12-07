@@ -336,32 +336,6 @@
       }
     },
     {
-      "id": "hy3",
-      "name": "Hy3",
-      "limit": {
-        "context": 256000,
-        "output": 128000
-      },
-      "effort": [
-        "none",
-        "low",
-        "high"
-      ],
-      "cost": {
-        "text": {
-          "input": {
-            "price": 0.14,
-            "cache": {
-              "read": 0.035
-            }
-          },
-          "output": {
-            "price": 0.58
-          }
-        }
-      }
-    },
-    {
       "id": "hy4",
       "name": "Hy4",
       "limit": {
