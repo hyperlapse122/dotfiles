@@ -91,6 +91,11 @@ let
       embeddingApiUrl = "http://127.0.0.1:11434/v1";
       embeddingQueryPrefix = "Instruct: Given a question, retrieve stored memories that answer it\nQuery: ";
     };
+    disabledProviders = [
+      "anthropic"
+      "opencode-go"
+      "openai"
+    ];
     defaultThinkingLevel = "auto";
     composer.shape = "band";
     composer.tokenRate = true;
@@ -133,8 +138,6 @@ let
   providerKeyFiles = {
     synthetic = "synthetic_api_key";
     openrouter = "openrouter_api_key";
-    anthropic = "anthropic_api_key";
-    opencode-go = "opencode_go_api_key";
     exa = "exa_api_key";
   };
 

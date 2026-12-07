@@ -64,6 +64,21 @@ let
     builtins.toJSON {
       set.update = "disable";
       set.shell = "${pkgs.bash}/bin/bash";
+      # OpenCode Go is the only provider. The last matching rule wins, so the
+      # allow after the catch-all deny keeps Go and hides every other provider,
+      # including those whose credentials earlier generations imported.
+      own.policies = [
+        {
+          action = "provider.use";
+          resource = "*";
+          effect = "deny";
+        }
+        {
+          action = "provider.use";
+          resource = "opencode-go";
+          effect = "allow";
+        }
+      ];
       prefixEntries =
         map (plugin: {
           path = [ "plugins" ];
@@ -80,10 +95,9 @@ let
           }
         ];
       ownEntries = [
-        # OpenCode's own catalog lists the Synthetic and Anthropic models. The
-        # empty sets remove the rows earlier generations declared, including
-        # the disabled rows that hid catalog models; delete them once every
-        # host has applied them.
+        # The empty sets remove the Synthetic and Anthropic rows earlier
+        # generations declared, including the disabled rows that hid catalog
+        # models; delete them once every host has applied them.
         {
           path = [
             "providers"
@@ -171,9 +185,7 @@ in
     lib.hm.dag.entryAfter [ "nixConfigSecretsPublish" ] ''
       if [[ ! -v DRY_RUN ]]; then
         ${authSync} --opencode ${opencode}/bin/opencode \
-          --credential synthetic=${lib.escapeShellArg "${keyDirectory}/synthetic_api_key"} \
-          --credential opencode-go=${lib.escapeShellArg "${keyDirectory}/opencode_go_api_key"} \
-          --credential anthropic=${lib.escapeShellArg "${keyDirectory}/anthropic_api_key"}
+          --credential opencode-go=${lib.escapeShellArg "${keyDirectory}/opencode_go_api_key"}
       fi
     ''
   );

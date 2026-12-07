@@ -131,13 +131,13 @@ pkgs.runCommand "host-secrets-tests"
       for file in .config/gh/hosts.yml .config/glab-cli/config.yml .ssh/id_ed25519_nix_config; do
         [ "$(stat -c %a "$HOME/$file")" = 600 ] || fail "$round: $file is not 0600"
       done
-      for token in github_token gitlab_token jpi_token tokscale_token synthetic_api_key exa_api_key openrouter_api_key opencode_go_api_key anthropic_api_key; do
+      for token in github_token gitlab_token jpi_token tokscale_token synthetic_api_key exa_api_key openrouter_api_key opencode_go_api_key; do
         [ "$(stat -c %a "$HOME/.local/state/cli-auth/$token")" = 400 ] || fail "$round: $token is not 0400"
       done
       [ ! -e "$HOME/.local/state/cli-auth/docker_token" ] || fail "$round: Docker token was published on Darwin"
       [ "$(stat -c %a "$HOME/.local/state/cli-auth")" = 700 ] || fail "$round: the token directory is not 0700"
-      grep -qx 'FAKE-CANARY anthropic' "$HOME/.local/state/cli-auth/anthropic_api_key" ||
-        fail "$round: anthropic did not receive its API key"
+      grep -qx 'FAKE-CANARY opencode go' "$HOME/.local/state/cli-auth/opencode_go_api_key" ||
+        fail "$round: OpenCode Go did not receive its API key"
       grep -q FAKE-CANARY-github "$HOME/.config/gh/hosts.yml" || fail "$round: gh did not receive the token"
       [ "$(ssh-keygen -y -f "$HOME/.ssh/id_ed25519_nix_config" | cut -d' ' -f1,2)" = "$(cut -d' ' -f1,2 ${secrets}/ssh.pub)" ] ||
         fail "$round: the published SSH key is not the host key"
@@ -149,10 +149,14 @@ pkgs.runCommand "host-secrets-tests"
     fresh_home retired
     install_key ${secrets}/key.txt
     mkdir -p "$HOME/.local/state/cli-auth"
-    printf 'FAKE-CANARY retired\n' >"$HOME/.local/state/cli-auth/opencode_api_key"
+    for token in opencode_api_key anthropic_api_key; do
+      printf 'FAKE-CANARY retired\n' >"$HOME/.local/state/cli-auth/$token"
+    done
     hs stage 2>err || fail "retired: stage failed: $(cat err)"
     hs publish 2>err || fail "retired: publish failed: $(cat err)"
-    [ ! -e "$HOME/.local/state/cli-auth/opencode_api_key" ] || fail 'publish left the retired opencode_api_key behind'
+    for token in opencode_api_key anthropic_api_key; do
+      [ ! -e "$HOME/.local/state/cli-auth/$token" ] || fail "publish left the retired $token behind"
+    done
     [ -f "$HOME/.local/state/cli-auth/synthetic_api_key" ] || fail 'publish did not publish synthetic_api_key'
     pass 'publish deletes a retired token and publishes its replacement'
 
