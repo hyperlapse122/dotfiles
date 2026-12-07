@@ -1,0 +1,137 @@
+#!/usr/bin/env python3
+"""Resolve the newest release of one crates.io crate and pin it with its lock file.
+
+For a binary crate whose published .crate ships its Cargo.lock, such as
+firecrawl-local. Reads the registry's crate record for the newest stable
+version and its sha256 checksum, downloads the .crate and checks it against
+that checksum, and takes the Cargo.lock out of it. Then it writes the lock
+file and the pin file packages/<name>.nix consumes: version and hash.
+buildRustPackage reads the lock file through cargoLock.lockFile, so the pin
+needs no vendor hash, and the build fails if the lock no longer matches the
+one in the source.
+
+Refuses a yanked version, a version that is not plain dotted numbers, a
+checksum that is not one sha256 digest, a .crate that does not match its
+checksum, a .crate without Cargo.lock, and a lock file with a package from
+anywhere but crates.io, which cargoLock would need an output hash for.
+Leaves both files alone when the resolved version is not strictly newer than
+the one already pinned, so a downgrade never reaches them.
+"""
+
+import argparse
+import hashlib
+import io
+import json
+import re
+import subprocess
+import sys
+import tarfile
+
+from release_pin import Failure, hex_to_sri, pinned_version, version_tuple
+
+DEFAULT_REGISTRY_URL = "https://crates.io"
+DEFAULT_DOWNLOAD_URL = "https://static.crates.io"
+# crates.io refuses requests without a User-Agent that names the client.
+USER_AGENT = "dotfiles-crate-release"
+CRATES_IO_SOURCE = "registry+https://github.com/rust-lang/crates.io-index"
+
+NAME_PATTERN = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_-]*$")
+VERSION_PATTERN = re.compile(r"^\d+(?:\.\d+)*$")
+SHA256_HEX_PATTERN = re.compile(r"^[0-9a-f]{64}$")
+SOURCE_PATTERN = re.compile(r'^source = "([^"]*)"$', re.MULTILINE)
+
+
+def fetch(url):
+    proc = subprocess.run(
+        ["curl", "-sfL", "--max-time", "120", "-A", USER_AGENT, url],
+        stdin=subprocess.DEVNULL,
+        capture_output=True,
+    )
+    if proc.returncode != 0:
+        raise Failure(f"fetching {url} failed with status {proc.returncode}")
+    return proc.stdout
+
+
+def resolve(record, name):
+    """Return the newest stable version and its sha256 hex from a crate record."""
+    version = (record.get("crate") or {}).get("max_stable_version")
+    if not isinstance(version, str) or not VERSION_PATTERN.match(version):
+        raise Failure(f"newest stable version is not a plain version string: {version!r}")
+    entries = [v for v in record.get("versions") or [] if v.get("num") == version]
+    if len(entries) != 1:
+        raise Failure(f"the record lists {len(entries)} entries for {name} {version}, expected one")
+    entry = entries[0]
+    if entry.get("yanked"):
+        raise Failure(f"{name} {version} is yanked")
+    checksum = entry.get("checksum")
+    if not isinstance(checksum, str) or not SHA256_HEX_PATTERN.match(checksum):
+        raise Failure(f"invalid sha256 checksum for {name} {version}: {checksum!r}")
+    return version, checksum
+
+
+def cargo_lock(crate, name, version):
+    """Return the Cargo.lock inside a .crate archive, checked for foreign sources."""
+    member = f"{name}-{version}/Cargo.lock"
+    with tarfile.open(fileobj=io.BytesIO(crate), mode="r:gz") as archive:
+        try:
+            lock = archive.extractfile(member)
+        except KeyError:
+            lock = None
+        if lock is None:
+            raise Failure(f"{name} {version} ships no {member}")
+        text = lock.read().decode("utf-8")
+    foreign = sorted({s for s in SOURCE_PATTERN.findall(text) if s != CRATES_IO_SOURCE})
+    if foreign:
+        raise Failure(f"{member} names packages outside crates.io: {foreign}")
+    return text
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--crate", required=True, help="crate name on crates.io")
+    parser.add_argument("--output", required=True, help="pin file to write")
+    parser.add_argument("--lock", required=True, help="Cargo.lock file to write")
+    parser.add_argument("--registry-url", default=DEFAULT_REGISTRY_URL)
+    parser.add_argument("--download-url", default=DEFAULT_DOWNLOAD_URL)
+    args = parser.parse_args(argv)
+
+    try:
+        name = args.crate
+        if not NAME_PATTERN.match(name):
+            raise Failure(f"not a crate name: {name!r}")
+        try:
+            record = json.loads(fetch(f"{args.registry_url}/api/v1/crates/{name}"))
+        except json.JSONDecodeError as exc:
+            raise Failure(f"the crate record is not JSON: {exc}") from None
+        version, checksum = resolve(record, name)
+
+        current = pinned_version(args.output)
+        if current is not None:
+            try:
+                newer = version_tuple(version) > version_tuple(current)
+            except ValueError:
+                newer = True
+            if not newer:
+                print(f"{args.output} is already up to date at version {current} (resolved {version} is not newer)")
+                return 0
+
+        crate = fetch(f"{args.download_url}/crates/{name}/{name}-{version}.crate")
+        actual = hashlib.sha256(crate).hexdigest()
+        if actual != checksum:
+            raise Failure(f"{name}-{version}.crate has sha256 {actual}, the registry lists {checksum}")
+        lock = cargo_lock(crate, name, version)
+
+        with open(args.lock, "w", encoding="utf-8") as f:
+            f.write(lock)
+        with open(args.output, "w", encoding="utf-8") as f:
+            json.dump({"version": version, "hash": hex_to_sri(checksum)}, f, indent=2)
+            f.write("\n")
+        print(f"updated {args.output} and {args.lock} to version {version}")
+        return 0
+    except (Failure, OSError, tarfile.TarError) as exc:
+        print(f"crate-release: {exc}", file=sys.stderr)
+        return 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -13,7 +13,8 @@
     Manager file targets ~/.pi/agent/mcp.json.
   - Executed in a scratch HOME over a seed that holds a server added by hand
     and a stale edit of a declared server, the merge writes the same five
-    servers as Claude Code and OpenCode (fff, decide, deft, exa, context7),
+    servers as Claude Code and OpenCode (fff, decide, firecrawl, deft, exa,
+    context7),
     restores the edited one, and keeps the hand-added server and the
     top-level keys. The merger runs with an ownership ledger, and a merger
     refusal fails the activation. The expected entries come from this file,
@@ -126,6 +127,12 @@ let
     decide = {
       type = "stdio";
       command = known.decide;
+    };
+    firecrawl = {
+      type = "stdio";
+      command = known.firecrawl;
+      args = [ "mcp" ];
+      env.FIRECRAWL_CLOUD = "off";
     };
     deft = {
       type = "http";

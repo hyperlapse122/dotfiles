@@ -33,6 +33,7 @@ in
   opencode = import ./opencode.nix { inherit pkgs; };
   orca-release = agentTools.orcaRelease;
   npm-release = agentTools.npmRelease;
+  crate-release = agentTools.crateRelease;
   acpx = import ./acpx.nix { inherit pkgs; };
   tanstack-intent = import ./tanstack-intent.nix { inherit pkgs; };
   opencode-go-models-watch = agentTools.opencodeGoModelsWatch;

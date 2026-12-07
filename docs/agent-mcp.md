@@ -1,11 +1,12 @@
 # Agent MCP servers
 
-Claude Code, OpenCode, and pi declare the same five MCP servers at user scope. Each server has one definition in `home/h82/agents/`, and each harness module renders it into the entry shape its own file expects.
+Claude Code, OpenCode, and pi declare the same six MCP servers at user scope. Each server has one definition in `home/h82/agents/`, and each harness module renders it into the entry shape its own file expects.
 
 | Server | Definition | What it is |
 | --- | --- | --- |
 | `fff` | `fff-server.nix` | Fast file search, started from its Nix store path. |
 | `decide` | `decide-server.nix` | The private decision service of [decide](decide.md), started from its Nix store path. It needs the decision service of the user on that host and fails at call time without it. |
+| `firecrawl` | `firecrawl-server.nix` | Firecrawl Local's scraper, started as `firecrawl-local mcp` from its Nix store path. See [Firecrawl Local](#firecrawl-local). |
 | `deft` | `deft-server.nix` | `https://usedeft.dev/mcp`, a third-party, read-only search over design skills. It needs no account or API key and does not install anything. |
 | `exa` | `exa-server.nix` | `https://mcp.exa.ai/mcp`, Exa's remote web search and page fetch. It sends `exa_api_key` as a Bearer token, and answers without one. |
 | `context7` | `context7-server.nix` | `https://mcp.context7.com/mcp`, Context7's remote library documentation lookup. It sends `context7_api_key` as a Bearer token, and answers without one. |
@@ -18,7 +19,7 @@ Claude Code, OpenCode, and pi declare the same five MCP servers at user scope. E
 | OpenCode | `~/.config/opencode/opencode.json` | `mcp.servers` | `opencode.nix` |
 | pi | `~/.pi/agent/mcp.json` | `mcpServers` | `pi.nix` (`piMcp` activation) |
 
-Each file is owned by its harness, which rewrites it, so a switch merges instead of replacing it. Pi rewrites `mcp.json` whenever you change a server's exposure or enabled state from `/mcp`. The merge assigns only the five servers named above. A server you add by hand stays, a declared server you edit is restored to its declared entry at the next switch, and a server dropped from the repository leaves at the next switch. The merger records what it wrote in an ownership ledger beside each file; pi's is `~/.pi/agent/mcp-ownership.json`.
+Each file is owned by its harness, which rewrites it, so a switch merges instead of replacing it. Pi rewrites `mcp.json` whenever you change a server's exposure or enabled state from `/mcp`. The merge assigns only the six servers named above. A server you add by hand stays, a declared server you edit is restored to its declared entry at the next switch, and a server dropped from the repository leaves at the next switch. The merger records what it wrote in an ownership ledger beside each file; pi's is `~/.pi/agent/mcp-ownership.json`.
 
 The shapes differ. Claude Code and pi use `type = "stdio"` with `command` and `args`, or `type = "http"` with `url`. OpenCode uses `type = "local"` with one `command` array, or `type = "remote"` with `url`; `deft`, `exa`, and `context7` also set `oauth = false` because each takes no login.
 
@@ -36,15 +37,27 @@ The scripts print nothing to standard error. The key files are the published cre
 
 Both services work without a key, so a missing or empty key file is not a failure in any harness. A request without a usable credential uses the anonymous limits. A bare `Bearer` counts as anonymous, as no header does. Exa lists `web_search_exa` and `web_fetch_exa` anonymously and more tools with a key. An invalid key is not anonymous: Exa answers `401 Invalid API key` and Context7 answers `Invalid API key` to the tool call, and `pi mcp list` and `claude mcp list` still show the server as connected, because the key is checked at call time.
 
+## Firecrawl Local
+
+`packages/firecrawl-local.nix` builds the `firecrawl-local` crate from its crates.io release with the nixpkgs Rust toolchain, and the agents module puts it on `PATH`. The CLI scrapes, crawls, and maps on this machine: `firecrawl-local scrape https://example.com --markdown`, and `firecrawl-local serve` for the HTTP API on `127.0.0.1:3002`.
+
+`firecrawl-local mcp` starts the local API on a loopback port the system picks and runs the `firecrawl-mcp` server against it over standard input and output. Upstream starts that server with `npx -y firecrawl-mcp`, which downloads the newest release at each start and needs `npx` on `PATH`. The package patches that call to run `packages/firecrawl-mcp.nix`, a release pinned by `scripts/npm-release` in `packages/firecrawl-mcp-release.json`, so the server starts offline and with no `PATH`.
+
+Every harness starts the server with `FIRECRAWL_CLOUD=off`, so no MCP call leaves this machine for Firecrawl Cloud. Scrape, crawl, and map work. Search, the Alexandria tools, and the other cloud tools are still listed and fail when called, and a scrape the local engine cannot finish is not retried in the cloud. The CLI keeps the upstream default, `auto`, unless you set the variable.
+
+The engine renders JavaScript pages with the Google Chrome this user runs, named in `home/h82/dev/chrome-executable.nix`, which Flutter reads too. On macOS that is the Homebrew cask at `/Applications/Google Chrome.app`. On NixOS it is the `google-chrome` package that `home.packages` installs. A wrapper sets `FIRECRAWL_CHROME_PATH` to it as a default, so a value you set yourself wins, and a Chrome update rebuilds only the wrapper.
+
+The update workflow refreshes both pins. `scripts/crate-release` resolves the newest stable `firecrawl-local` on crates.io, checks the `.crate` against the registry's sha256, and writes `packages/firecrawl-local-release.json` with the `Cargo.lock` the crate ships in `packages/firecrawl-local/Cargo.lock`. The build reads that lock file, so the pin carries no vendor hash.
+
 ## Checking that a session lists the tools
 
 A written file does not prove a session sees the servers. Run these after you apply the change on a host, and record the result for each harness. Agents do not run the switch.
 
-**Claude Code.** Start a fresh session and run `/mcp`. It lists `fff`, `decide`, `deft`, `exa`, and `context7` as connected. `claude mcp list` reports the same health from the shell.
+**Claude Code.** Start a fresh session and run `/mcp`. It lists `fff`, `decide`, `firecrawl`, `deft`, `exa`, and `context7` as connected. `claude mcp list` reports the same health from the shell.
 
-**OpenCode.** Run `opencode debug config`. Its output must hold the five servers under `mcp.servers`. OpenCode 2.4.3 drops a configuration file that fails its schema as a whole and without a message, so an empty `mcp` section there means the file was rejected. It prints `Authorization` of `exa` and `context7` as `***`. A missing key file does not reject the file. Then start a fresh session and ask the agent which `fff`, `decide`, `deft`, `exa`, and `context7` tools it has. In a scratch home whose `debug config` showed the declared servers, `opencode mcp list` printed `No MCP servers configured`, so do not treat that command as the check.
+**OpenCode.** Run `opencode debug config`. Its output must hold the six servers under `mcp.servers`. OpenCode 2.4.3 drops a configuration file that fails its schema as a whole and without a message, so an empty `mcp` section there means the file was rejected. It prints `Authorization` of `exa` and `context7` as `***`. A missing key file does not reject the file. Then start a fresh session and ask the agent which `fff`, `decide`, `firecrawl`, `deft`, `exa`, and `context7` tools it has. In a scratch home whose `debug config` showed the declared servers, `opencode mcp list` printed `No MCP servers configured`, so do not treat that command as the check.
 
-**pi.** Run `pi mcp list`. It connects to every enabled server and prints each one's state and tools, and exits with status 1 when an entry is invalid or an enabled server is not connected. All five must show as connected with their tools. Pi's default exposure for a server is `codemode`, so its tools reach the model through scripts and `/mcp` rather than as declared tools. Then start a fresh session and run `/mcp`. A failed server shows its error there; a header script that fails appears as `Failed to resolve MCP server … header "Authorization" from shell command`.
+**pi.** Run `pi mcp list`. It connects to every enabled server and prints each one's state and tools, and exits with status 1 when an entry is invalid or an enabled server is not connected. All six must show as connected with their tools. Pi's default exposure for a server is `codemode`, so its tools reach the model through scripts and `/mcp` rather than as declared tools. Then start a fresh session and run `/mcp`. A failed server shows its error there; a header script that fails appears as `Failed to resolve MCP server … header "Authorization" from shell command`.
 
 When a harness does not list a server's tools, record which harness and server, and do not treat the change as done for that harness.
 

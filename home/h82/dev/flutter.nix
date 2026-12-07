@@ -10,11 +10,7 @@ let
     inherit pkgs;
     androidSdk = import ../../../packages/android-sdk.nix { inherit pkgs; };
     javaHome = config.programs.java.package.home;
-    chromeExecutable =
-      if isDarwin then
-        "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
-      else
-        lib.getExe pkgs.google-chrome;
+    chromeExecutable = import ./chrome-executable.nix { inherit config pkgs; };
   };
 in
 {

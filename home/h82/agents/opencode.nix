@@ -44,6 +44,7 @@ let
   deft = import ./deft-server.nix;
   exa = import ./exa-server.nix { inherit config; };
   context7 = import ./context7-server.nix { inherit config; };
+  firecrawl = import ./firecrawl-server.nix { inherit config pkgs; };
 
   # The pstack plugin reads this sheet for the session-hook setting, and the
   # instructions array below loads its role lines into every session. OpenCode
@@ -160,6 +161,11 @@ let
             decide = {
               type = "local";
               command = [ decide.command ];
+            };
+            firecrawl = {
+              type = "local";
+              command = [ firecrawl.command ] ++ firecrawl.args;
+              environment = firecrawl.env;
             };
             deft = {
               type = "remote";

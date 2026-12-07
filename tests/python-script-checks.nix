@@ -68,6 +68,10 @@ in
     pythonScriptCheck "opencode-serving-model" ../scripts/opencode-serving-model
       ./test_opencode_serving_model.py;
   npm-release = releaseScriptCheck "npm-release" ../scripts/npm-release ./test_npm_release.py;
+  crate-release = pythonScriptCheckWith {
+    modules = [ ../scripts/release_pin.py ];
+    nativeBuildInputs = [ pkgs.curl ];
+  } "crate-release" ../scripts/crate-release ./test_crate_release.py;
   opencode-go-models-watch = pythonScriptCheckWith {
     modules = [ ../scripts/catalog_snapshot.py ];
     setup = ''

@@ -68,7 +68,7 @@ EOF
   }
 }
 EOF
-  mkdir -p "$clone/home/h82/agents" "$clone/packages/acpx"
+  mkdir -p "$clone/home/h82/agents" "$clone/packages/acpx" "$clone/packages/firecrawl-mcp" "$clone/packages/firecrawl-local"
   cat >"$clone/home/h82/agents/agent-plugin-pins.nix" <<'EOF'
 {
   pstack = {
@@ -88,6 +88,10 @@ EOF
   printf '{"version": "1.4.284", "platforms": {}}\n' >"$clone/packages/orca-release.json"
   printf '{"version": "0.20.0"}\n' >"$clone/packages/acpx-release.json"
   printf '{"lockfileVersion": 3, "name": "acpx"}\n' >"$clone/packages/acpx/package-lock.json"
+  printf '{"version": "3.0.0"}\n' >"$clone/packages/firecrawl-mcp-release.json"
+  printf '{"lockfileVersion": 3, "name": "firecrawl-mcp"}\n' >"$clone/packages/firecrawl-mcp/package-lock.json"
+  printf '{"version": "0.1.0"}\n' >"$clone/packages/firecrawl-local-release.json"
+  printf 'version = 4\n' >"$clone/packages/firecrawl-local/Cargo.lock"
   printf 'base\n' >"$clone/tracked.txt"
   "$git_bin" -C "$clone" add -A
   "$git_bin" -C "$clone" commit -qm init
@@ -185,6 +189,27 @@ case "\$*" in
     printf '{"version": "9.9.9"}\n' >packages/acpx-release.json
     printf '{"lockfileVersion": 3, "name": "acpx", "new": true}\n' >packages/acpx/package-lock.json
     ;;
+  "run .#npm-release -- --package firecrawl-mcp --output packages/firecrawl-mcp-release.json --lock packages/firecrawl-mcp/package-lock.json")
+    echo "firecrawl-mcp" >>"$clone/npm-calls.log"
+    if [[ " \${FAIL_SOFT:-} " == *" firecrawl-mcp "* ]]; then
+      printf '{"version": "partial' >packages/firecrawl-mcp-release.json
+      printf 'partial' >packages/firecrawl-mcp/package-lock.json
+      echo "npm-release: npm could not write a lock file" >&2
+      exit 1
+    fi
+    printf '{"version": "3.1.0"}\n' >packages/firecrawl-mcp-release.json
+    printf '{"lockfileVersion": 3, "name": "firecrawl-mcp", "new": true}\n' >packages/firecrawl-mcp/package-lock.json
+    ;;
+  "run .#crate-release -- --crate firecrawl-local --output packages/firecrawl-local-release.json --lock packages/firecrawl-local/Cargo.lock")
+    if [[ " \${FAIL_SOFT:-} " == *" firecrawl-local "* ]]; then
+      printf '{"version": "partial' >packages/firecrawl-local-release.json
+      printf 'partial' >packages/firecrawl-local/Cargo.lock
+      echo "crate-release: firecrawl-local 0.2.0 ships no Cargo.lock" >&2
+      exit 1
+    fi
+    printf '{"version": "0.2.0"}\n' >packages/firecrawl-local-release.json
+    printf 'version = 4\n# new\n' >packages/firecrawl-local/Cargo.lock
+    ;;
   *)
     echo "unexpected nix invocation: \$*" >&2
     exit 99
@@ -232,14 +257,21 @@ grep -q '"2.3.2"' "$clone/packages/opencode-release.json" ||
 grep -q '"9.9.9"' "$clone/packages/acpx-release.json" &&
   grep -q '"new": true' "$clone/packages/acpx/package-lock.json" ||
   fail "update step did not update acpx pin and lock file"
-[[ $(paste -sd ' ' "$clone/npm-calls.log") == "acpx" ]] ||
-  fail "npm-release did not run exactly once for acpx"
+[[ $(paste -sd ' ' "$clone/npm-calls.log") == "acpx firecrawl-mcp" ]] ||
+  fail "npm-release did not run exactly once each for acpx and firecrawl-mcp"
+[[ $(jq -r .version "$clone/packages/firecrawl-mcp-release.json") == 3.1.0 ]] &&
+  grep -q '"new": true' "$clone/packages/firecrawl-mcp/package-lock.json" ||
+  fail "update step did not update the firecrawl-mcp pin and lock file"
+[[ $(jq -r .version "$clone/packages/firecrawl-local-release.json") == 0.2.0 ]] &&
+  grep -q '# new' "$clone/packages/firecrawl-local/Cargo.lock" ||
+  fail "update step did not update the firecrawl-local pin and Cargo.lock"
 [[ $(wc -l <"$clone/overlay-calls.log") == 2 ]] || fail 'missing imported pin updater'
 pass 'the update step runs flake update, each agent plugin pin/lock update, and all release updaters'
 
-read -r status clone <<<"$(run_update_step update-soft-fail "FAIL_SOFT=opencode orca acpx ollama")"
+read -r status clone <<<"$(run_update_step update-soft-fail "FAIL_SOFT=opencode orca acpx ollama firecrawl-mcp firecrawl-local")"
 ((status == 0)) || fail "soft-failing updaters aborted the update step: $(cat "$scratch/update-soft-fail-step.log")"
-for title in "OpenCode update skipped" "Orca update skipped" "acpx update skipped" "Ollama update skipped"; do
+for title in "OpenCode update skipped" "Orca update skipped" "acpx update skipped" "Ollama update skipped" \
+  "firecrawl-mcp update skipped" "firecrawl-local update skipped"; do
   grep -q "^::warning title=$title::" "$scratch/update-soft-fail-step.log" ||
     fail "missing warning for '$title': $(cat "$scratch/update-soft-fail-step.log")"
 done
@@ -248,9 +280,13 @@ done
   packages/orca-release.json \
   packages/ollama-release.json \
   packages/acpx-release.json \
-  packages/acpx/package-lock.json) ]] ||
+  packages/acpx/package-lock.json \
+  packages/firecrawl-mcp-release.json \
+  packages/firecrawl-mcp/package-lock.json \
+  packages/firecrawl-local-release.json \
+  packages/firecrawl-local/Cargo.lock) ]] ||
   fail "soft-failing updaters left partial changes in their pin or lock files"
-pass 'soft-failing updaters (opencode, orca, acpx, ollama) warn, restore their files, and let the step continue'
+pass 'soft-failing updaters (opencode, orca, acpx, ollama, firecrawl-mcp, firecrawl-local) warn, restore their files, and let the step continue'
 
 read -r status clone <<<"$(run_update_step update-claude-code-failure "FAIL_SOFT=claude-code")"
 ((status == 0)) || fail "a failing Claude Code release aborted the update step"
@@ -291,6 +327,10 @@ printf '{"version": "2.3.2", "platforms": {}}\n' >"$clone/packages/opencode-rele
 printf '{"version": "1.4.285", "platforms": {}}\n' >"$clone/packages/orca-release.json"
 printf '{"version": "2.1.0"}\n' >"$clone/packages/claude-code-manifest.json"
 printf '{"lockfileVersion": 3, "name": "acpx", "new": true}\n' >"$clone/packages/acpx/package-lock.json"
+printf '{"version": "3.1.0"}\n' >"$clone/packages/firecrawl-mcp-release.json"
+printf '{"lockfileVersion": 3, "name": "firecrawl-mcp", "new": true}\n' >"$clone/packages/firecrawl-mcp/package-lock.json"
+printf '{"version": "0.2.0"}\n' >"$clone/packages/firecrawl-local-release.json"
+printf 'version = 4\n# new\n' >"$clone/packages/firecrawl-local/Cargo.lock"
 sed -i 's#pstack-claude/v0.9.176#pstack-claude/v0.9.177#' "$clone/flake.nix"
 sed -i 's/"v0.9.176"/"v0.9.177"/; s/5555555555555555555555555555555555555555/6666666666666666666666666666666666666666/' \
   "$clone/home/h82/agents/agent-plugin-pins.nix"
@@ -298,13 +338,15 @@ sed -i 's/5555555555555555555555555555555555555555/66666666666666666666666666666
 (cd "$clone" && bash -e -c "$push_script") >"$scratch/pin-bumps-step.log" 2>&1 ||
   fail "the push step failed on the per-pin updates: $(tail -n 5 "$scratch/pin-bumps-step.log")"
 commits=$("$git_bin" -C "$clone" log --reverse --format='%H %s' "$base_sha..HEAD")
-[[ $(wc -l <<<"$commits") == 8 ]] || fail "expected 8 per-pin commits, found: $commits"
+[[ $(wc -l <<<"$commits") == 10 ]] || fail "expected 10 per-pin commits, found: $commits"
 for expected in \
   'chore(packages): bump ant to 2.0.0|packages/ant-release.json' \
   'chore(packages): refresh ollama-release|packages/ollama-release.json' \
   'chore(packages): refresh prezto to 222222222222|packages/prezto-pin.json' \
   'chore(packages): bump claude-code to 2.1.0|packages/claude-code-manifest.json' \
   'chore(packages): bump acpx to 0.21.0|packages/acpx-release.json packages/acpx/package-lock.json' \
+  'chore(packages): bump firecrawl-mcp to 3.1.0|packages/firecrawl-mcp-release.json packages/firecrawl-mcp/package-lock.json' \
+  'chore(packages): bump firecrawl-local to 0.2.0|packages/firecrawl-local-release.json packages/firecrawl-local/Cargo.lock' \
   'chore(packages): bump opencode to 2.3.2|packages/opencode-release.json' \
   'chore(packages): bump orca to 1.4.285|packages/orca-release.json' \
   'chore(agents): bump pstack to v0.9.177|flake.lock flake.nix home/h82/agents/agent-plugin-pins.nix'; do
@@ -314,6 +356,6 @@ for expected in \
   files=$("$git_bin" -C "$clone" show --format= --name-only "$sha" | sort | paste -sd ' ')
   [[ $files == "$want" ]] || fail "'$subject' carries $files, want $want"
 done
-pass 'the Prezto, claude-code, opencode, orca, ollama, acpx, and pstack changes each land as their own commit with only their files'
+pass 'the Prezto, claude-code, opencode, orca, ollama, acpx, firecrawl-mcp, firecrawl-local, and pstack changes each land as their own commit with only their files'
 
 python3 "$runner" "$workflow" "$publisher" "$verifier"
