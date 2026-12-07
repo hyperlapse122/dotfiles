@@ -32,7 +32,6 @@ let
 
   roots = [
     ".claude/skills"
-    ".omp/agent/skills"
     ".config/opencode/skills"
   ];
 

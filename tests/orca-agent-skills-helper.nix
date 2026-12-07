@@ -24,7 +24,6 @@ let
     builtins.toJSON {
       claude.CLAUDE_CODE_PLUGIN_DIRS = "/stable";
       claude-agent-teams.CLAUDE_CODE_PLUGIN_DIRS = "/stable";
-      omp.PI_CONFIG_FILES = "/stable/omp.yml";
     }
   );
 in
@@ -45,7 +44,6 @@ pkgs.runCommand "orca-agent-skills-helper-tests" { nativeBuildInputs = [ pkgs.no
     const want = [
       ["claude", "CLAUDE_CODE_PLUGIN_DIRS", "/stable"],
       ["claude-agent-teams", "CLAUDE_CODE_PLUGIN_DIRS", "/stable"],
-      ["omp", "PI_CONFIG_FILES", "/stable/omp.yml"],
     ].map(([agent, name, value]) => ["settings.mutateAgentLaunch", JSON.stringify({ type: "environment-set", agent, name, value })]).sort();
     if (JSON.stringify(sent) !== JSON.stringify(want)) { console.error(JSON.stringify(sent)); process.exit(1); }
     if (JSON.stringify(lines[0].constructed) !== "[null,null]") { console.error(JSON.stringify(lines[0])); process.exit(1); }

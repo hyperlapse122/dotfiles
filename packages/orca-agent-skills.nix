@@ -1,13 +1,9 @@
-# `skillsDir` is the stable path the tree is linked at, so the omp overlay
-# keeps the same text when the pin moves.
-#
 # Each SKILL.md comes from Orca's repository at the pinned release tag, fetched
 # with the digest scripts/orca-release read from the tag's bundled skill
 # manifest. The build compares those digests with the manifest the installed
 # app ships, so the tree always matches the skills that app installs.
 {
   pkgs,
-  skillsDir,
   orca ? import ./orca.nix { inherit pkgs; },
 }:
 let
@@ -64,5 +60,4 @@ pkgs.runCommand "orca-agent-skills-${orca.version}"
     cp -r --no-preserve=mode ${resources}/skills/agent-browser $out/skills/agent-browser
     mkdir -p $out/.claude-plugin
     printf '%s\n' ${lib.escapeShellArg plugin} > $out/.claude-plugin/plugin.json
-    printf 'skills:\n  customDirectories:\n    - %s\n' ${lib.escapeShellArg "${skillsDir}/skills"} > $out/omp.yml
   ''

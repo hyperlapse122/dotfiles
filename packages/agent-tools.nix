@@ -103,14 +103,9 @@ let
   # Seeds OpenCode's credential store from the published API key files.
   opencodeAuthSync = pythonHelper "opencode-auth-sync" ../scripts/opencode-auth-sync;
 
-  # Seeds omp's credential store from the published API key files.
-  ompAuthSync = pythonHelper "omp-auth-sync" ../scripts/omp-auth-sync;
-
   # Names the provider and model that served an OpenCode session, from
   # OpenCode's own session record, for cross-model evidence.
   opencodeServingModel = pythonHelper "opencode-serving-model" ../scripts/opencode-serving-model;
-
-  ompRelease = releaseHelper "omp-release" ../scripts/omp-release;
 
   # Resolves the latest release of an npm package that ships no lock file,
   # such as acpx, and regenerates its lock file and npmDepsHash.
@@ -157,9 +152,7 @@ in
     opencodeRelease
     orcaRelease
     opencodeAuthSync
-    ompAuthSync
     opencodeServingModel
-    ompRelease
     npmRelease
     opencodeGoModelsWatch
     androidSdkRelease

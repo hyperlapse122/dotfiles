@@ -33,25 +33,15 @@ let
       name = "pstack";
       harness = "claude";
     }
-    {
-      name = "pstack";
-      harness = "omp";
-      base = "pstack-omp";
-    }
   ];
 
   # The CLI each harness is driven through, and the environment it runs with.
   # Activation carries neither home.packages on PATH nor
   # home.sessionVariables, so Claude Code's declared tier is exported around it.
-  # omp needs none.
   harnesses = {
     claude = {
       cli = "${claudeCode}/bin/claude";
       env = claudeEnv;
-    };
-    omp = {
-      cli = "${config.programs.omp.package}/bin/omp";
-      env = "";
     };
   };
   knownHarnesses = lib.attrNames harnesses;
@@ -115,13 +105,6 @@ let
     {
       name = "compound-engineering";
       harness = "claude";
-      plugin = "compound-engineering";
-      marketplace = "compound-engineering-plugin";
-    }
-    {
-      name = "compound-engineering";
-      harness = "omp";
-      base = "compound-engineering-omp";
       plugin = "compound-engineering";
       marketplace = "compound-engineering-plugin";
     }

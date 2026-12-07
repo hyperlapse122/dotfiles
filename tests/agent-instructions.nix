@@ -28,7 +28,6 @@ let
   deliveryPaths = [
     ".claude/CLAUDE.md"
     ".config/opencode/AGENTS.md"
-    ".omp/agent/AGENTS.md"
   ];
   retiredPaths = [
     ".local/share/nix-config/claude-code-agents.json"

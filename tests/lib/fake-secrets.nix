@@ -12,9 +12,9 @@
   - recipient.txt: the public recipient of key.txt.
   - git-hosting.yaml and provider-services.yaml: grouped credentials, also
     available together in legacy tokens.yaml for the migration check. The
-    Tokscale token and Synthetic API key carry a space and the canary
-    FAKE-CANARY, so a publisher that starts reading either fails, and any
-    log that prints a token is caught.
+    provider-service tokens carry a space and the canary FAKE-CANARY, so a
+    publisher that starts reading one fails, and any log that prints a token
+    is caught.
   - docker-registry.yaml: the optional Docker token, encrypted to key.txt.
   - ssh.yaml: `ssh_private_key`, a fresh ed25519 key; ssh.pub is its public
     half, for asserting what was published.
@@ -53,7 +53,7 @@ pkgs.runCommand "fake-non-nixos-secrets"
     printf '%s\n' "$recipient" > $out/recipient.txt
 
     printf 'github_token: FAKE-CANARY-github\ngitlab_token: FAKE-CANARY-gitlab\njpi_token: FAKE-CANARY-jpi\n' > git-hosting.yaml
-    printf 'tokscale_token: FAKE-CANARY tokscale\nsynthetic_api_key: FAKE-CANARY pi\nexa_api_key: FAKE-CANARY exa\nopenrouter_api_key: FAKE-CANARY openrouter\nopencode_go_api_key: FAKE-CANARY opencode go\n' > provider-services.yaml
+    printf 'tokscale_token: FAKE-CANARY tokscale\nopenrouter_api_key: FAKE-CANARY openrouter\nopencode_go_api_key: FAKE-CANARY opencode go\n' > provider-services.yaml
     printf 'docker_token: FAKE-CANARY-docker\n' > docker-registry.yaml
     cat git-hosting.yaml provider-services.yaml > tokens.yaml
     for name in git-hosting provider-services docker-registry tokens; do

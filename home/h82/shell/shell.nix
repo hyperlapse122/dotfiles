@@ -5,10 +5,7 @@
   ...
 }:
 let
-  completions = import ../../../packages/zsh-completions.nix {
-    inherit pkgs;
-    omp = config.programs.omp.package;
-  };
+  completions = import ../../../packages/zsh-completions.nix { inherit pkgs; };
   mise = config.programs.mise;
   # The condition under which the Home Manager module writes globalConfig to
   # mise/config.toml.

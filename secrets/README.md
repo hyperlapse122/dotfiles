@@ -66,8 +66,7 @@ file is a flat YAML map of strings.
 | `git-hosting.yaml` | `gitlab_token`, `jpi_token` | GitLab CLI and registry credential helper |
 | `docker-registry.yaml` | `docker_token` | Docker Hub registry helper, NixOS opt-in |
 | `provider-services.yaml` | `tokscale_token` | Tokscale wrapper |
-| `provider-services.yaml` | `synthetic_api_key`, `exa_api_key` | omp |
-| `provider-services.yaml` | `openrouter_api_key` | omp and decide |
+| `provider-services.yaml` | `openrouter_api_key` | decide |
 | `provider-services.yaml` | `opencode_go_api_key` | OpenCode |
 
 NixOS uses sops-nix to publish enabled fields to `/run/secrets/cli-auth/<field>`
@@ -79,15 +78,9 @@ after link generation. On NixOS, `my.cliAuth.enableDockerToken` enables
 publication from `secrets/docker-registry.yaml` to
 `/run/secrets/cli-auth/docker_token` once the ciphertext is provisioned.
 
-`opencode-auth-sync` and `omp-auth-sync` read the published provider keys. For registry pulls, `github_token` needs `read:packages` or
+`opencode-auth-sync` reads the published OpenCode Go key. For registry pulls, `github_token` needs `read:packages` or
 `write:packages`, and `gitlab_token` needs `read_registry` or `write_registry`.
 Public usernames live in [cli-accounts.nix](../modules/shared/cli-accounts.nix).
-
-`omp-auth-sync` replaces omp's stored key for each provider it imports and
-keeps OAuth logins, which omp tries first. A failed OAuth refresh therefore
-falls back to the managed API key. Turning a key option off or removing a
-field stops the import but leaves the last imported key in omp's credential
-store; remove it with `/logout` in omp.
 
 #### Rotate or add a CLI credential
 

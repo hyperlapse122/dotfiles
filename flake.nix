@@ -30,16 +30,7 @@
       url = "github:zhaofengli/nix-homebrew";
       inputs.brew-src.url = "github:Homebrew/brew/main";
     };
-    # Supplies the Home Manager module (home/h82/agents/omp.nix), which owns
-    # ~/.omp/agent/config.yml; the CLI itself is the release binary pinned in
-    # packages/omp-release.json. The URL names that release's tag, so a relock
-    # holds still until the update workflow moves the tag, and the omp check
-    # fails when the locked revision differs from the pinned one.
-    omp = {
-      url = "github:can1357/oh-my-pi/v19.4.8";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
-    # The pi coding agent. Pinned to a release tag the same way omp is; the
+    # The pi coding agent, pinned to a release tag. The
     # package comes from this input's packages output, and home/h82/agents/pi.nix
     # declares the pstack plugin for it.
     pi = {

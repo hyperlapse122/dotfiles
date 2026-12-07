@@ -1,6 +1,6 @@
 # Community skills
 
-Skills from outside this repository enter through one pinned registry, `home/h82/agents/community-skills.json`. A switch installs every entry as a standalone skill in `~/.claude/skills`, `~/.omp/agent/skills`, and `~/.config/opencode/skills`. Nothing from the Deft MCP server or any other source is installed on a host except through this file, and nothing refreshes an entry. The registry starts empty.
+Skills from outside this repository enter through one pinned registry, `home/h82/agents/community-skills.json`. A switch installs every entry as a standalone skill in `~/.claude/skills` and `~/.config/opencode/skills`. Nothing from the Deft MCP server or any other source is installed on a host except through this file, and nothing refreshes an entry. The registry starts empty.
 
 The registry sits beside the pin files of the shared skill collection and leaves them unchanged.
 

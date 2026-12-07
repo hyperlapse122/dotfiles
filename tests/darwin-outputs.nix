@@ -299,7 +299,6 @@ let
           lib.escapeShellArgs (
             map (root: "--root ${lib.escapeShellArg "${user.home.homeDirectory}/${root}"}") [
               ".claude/skills"
-              ".omp/agent/skills"
               ".config/opencode/skills"
             ]
           )
