@@ -14,6 +14,12 @@ let
   fff = import ./fff-server.nix { inherit pkgs; };
   decide = import ./decide-server.nix { inherit config pkgs; };
   deft = import ./deft-server.nix;
+
+  # The pstack plugin reads this sheet for the routing toggle, while the pstack
+  # skills read its role lines and pass them as per-call task models. omp never
+  # rewrites the sheet, so a store symlink is safe.
+  pstackModels = import ./omp/pstack-models.nix;
+  pstackSheet = pkgs.writeText "pstack-models.md" pstackModels.text;
   declaredMcp = pkgs.writeText "omp-declared-mcp.json" (
     builtins.toJSON {
       ownEntries = [
@@ -53,13 +59,19 @@ in
     # default builds omp from source.
     package = import ../../../packages/omp.nix { inherit pkgs; };
     settings = {
+      # The pstack role sheet in ./omp/pstack-models.nix overrides the model
+      # for each task call. These are the session defaults behind it.
+      # Artificial Analysis v5.0.2 puts DeepSeek max first on FrontierCode and
+      # Kimi max first on overall engineering, so DeepSeek carries the code and
+      # fast tiers while Kimi carries the planning and slow tiers. gpt-oss stays
+      # on the latency-bound tiny and widget roles.
       modelRoles = {
-        default = "synthetic/hf:deepseek-ai/DeepSeek-V4.1-Flash-1017:high";
-        smol = "synthetic/hf:openai/gpt-oss-120b:low";
+        default = "synthetic/hf:deepseek-ai/DeepSeek-V4.1-Flash-1017:max";
+        smol = "synthetic/hf:deepseek-ai/DeepSeek-V4.1-Flash-1017:high";
         slow = "synthetic/hf:moonshotai/Kimi-K3.1-Pro:max";
         vision = "synthetic/hf:thinkingmachines/Inkling-2-Mini:low";
-        plan = "synthetic/hf:deepseek-ai/DeepSeek-V4.1-Flash-1017:max";
-        commit = "synthetic/hf:openai/gpt-oss-120b:low";
+        plan = "synthetic/hf:moonshotai/Kimi-K3.1-Pro:max";
+        commit = "synthetic/hf:deepseek-ai/DeepSeek-V4.1-Flash-1017:high";
         tiny = "synthetic/hf:openai/gpt-oss-120b:low";
         memory = "synthetic/hf:thinkingmachines/Inkling-2-Mini:low";
         task = "synthetic/hf:deepseek-ai/DeepSeek-V4.1-Flash-1017:max";
@@ -70,7 +82,21 @@ in
         speech = "local/phonon-31m";
         dictation = "local/whisper-large-v3-turbo";
         judge = "ollama/clef-flash:latest,synthetic/hf:thinkingmachines/Inkling-2-Mini";
+        # Per-call grants for the pstack arena and interrogate panels. A
+        # per-call model must already be a value of a configured role, so these
+        # add the panel's GLM and Qwen seats without changing a built-in role.
+        pstack-panel-glm = "synthetic/hf:zai-org/GLM-5.3:max";
+        pstack-panel-qwen = "synthetic/hf:Qwen/Qwen3.8-27B:xhigh";
       };
+      # pstack selects a model per task call from its role sheet. The
+      # allow-list bounds those calls to the models that sheet names.
+      task.perCallModel = "on";
+      task.perCallModelAllow = [
+        "synthetic/hf:deepseek-ai/DeepSeek-V4.1-Flash-1017"
+        "synthetic/hf:moonshotai/Kimi-K3.1-Pro"
+        "synthetic/hf:zai-org/GLM-5.3"
+        "synthetic/hf:Qwen/Qwen3.8-27B"
+      ];
       retry.fallbackChains = {
         image = [ ];
         web = [ ];
@@ -131,6 +157,11 @@ in
       secrets.enabled = true;
     };
   };
+
+  # omp's pstack plugin reads this file for the routing toggle, while the
+  # pstack skills read its role lines and pass them as per-call task models.
+  # Home Manager owns it, so a later /setup-pstack cannot rewrite the choices.
+  home.file.${pstackModels.path}.source = pstackSheet;
 
   # omp rewrites mcp.json itself (`/mcp add`, `/mcp enable`, `/mcp disable`), and
   # the upstream module has no MCP option, so activation upserts only the
