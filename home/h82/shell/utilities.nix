@@ -14,6 +14,7 @@
       jq
       lsof
       moreutils
+      poppler-utils
       procps
       ripgrep
       shellcheck
