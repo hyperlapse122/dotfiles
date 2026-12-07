@@ -14,6 +14,12 @@
   - The ompConfig activation, executed in a scratch HOME, installs a
     ~/.omp/agent/config.yml byte-identical to the declared mapping below, which
     catches both drift toward omp's runtime writes and omissions.
+  - ~/.omp/pstack-models.md is one enabled Home Manager file rendered from
+    home/h82/agents/omp/pstack-models.nix. Its role lines name every role the
+    pstack skills read, only synthetic models with a reasoning level, and only
+    models task.perCallModelAllow admits. The session hook stays on and no
+    default effort line appears; a stale model fails here instead of at the
+    first arena or review spawn.
   - The ompMcp activation runs after installPackages. Executed in a scratch
     HOME over a seeded ~/.omp/agent/mcp.json, it writes fff and decide as stdio
     servers and deft as an HTTP server under mcpServers, keeps a server added
@@ -57,17 +63,32 @@ let
   pinnedRev = pin.rev or "";
   pinnedVersion = pin.version or "";
 
+  # Every model a pstack per-call task may name. The rendered sheet is checked
+  # against this list below, so a sheet edit that outruns the allow-list fails
+  # here instead of at the first arena or review spawn.
+  pstackAllow = [
+    "synthetic/hf:deepseek-ai/DeepSeek-V4.1-Flash-1017"
+    "synthetic/hf:moonshotai/Kimi-K3.1-Pro"
+    "synthetic/hf:zai-org/GLM-5.3"
+    "synthetic/hf:Qwen/Qwen3.8-27B"
+  ];
+  pstackAllowJson = pkgs.writeText "omp-pstack-allow.json" (builtins.toJSON pstackAllow);
+
+  agents = ../home/h82/agents;
+  pstackModels = import (agents + "/omp/pstack-models.nix");
+  pstackTarget = pstackModels.path;
+
   # The expected file runs the same generator over the same mapping, so the
   # comparison is byte-exact; any drift between omp.nix and this mapping
   # fails here rather than on a host.
   expectedYaml = (pkgs.formats.yaml { }).generate "expected-omp-config.yml" {
     modelRoles = {
-      default = "synthetic/hf:deepseek-ai/DeepSeek-V4.1-Flash-1017:high";
-      smol = "synthetic/hf:openai/gpt-oss-120b:low";
+      default = "synthetic/hf:deepseek-ai/DeepSeek-V4.1-Flash-1017:max";
+      smol = "synthetic/hf:deepseek-ai/DeepSeek-V4.1-Flash-1017:high";
       slow = "synthetic/hf:moonshotai/Kimi-K3.1-Pro:max";
       vision = "synthetic/hf:thinkingmachines/Inkling-2-Mini:low";
-      plan = "synthetic/hf:deepseek-ai/DeepSeek-V4.1-Flash-1017:max";
-      commit = "synthetic/hf:openai/gpt-oss-120b:low";
+      plan = "synthetic/hf:moonshotai/Kimi-K3.1-Pro:max";
+      commit = "synthetic/hf:deepseek-ai/DeepSeek-V4.1-Flash-1017:high";
       tiny = "synthetic/hf:openai/gpt-oss-120b:low";
       memory = "synthetic/hf:thinkingmachines/Inkling-2-Mini:low";
       task = "synthetic/hf:deepseek-ai/DeepSeek-V4.1-Flash-1017:max";
@@ -78,7 +99,11 @@ let
       speech = "local/phonon-31m";
       dictation = "local/whisper-large-v3-turbo";
       judge = "ollama/clef-flash:latest,synthetic/hf:thinkingmachines/Inkling-2-Mini";
+      pstack-panel-glm = "synthetic/hf:zai-org/GLM-5.3:max";
+      pstack-panel-qwen = "synthetic/hf:Qwen/Qwen3.8-27B:xhigh";
     };
+    task.perCallModel = "on";
+    task.perCallModelAllow = pstackAllow;
     retry.fallbackChains = {
       image = [ ];
       web = [ ];
@@ -140,6 +165,35 @@ let
     openrouter = "openrouter_api_key";
     exa = "exa_api_key";
   };
+
+  # The sheet is rendered from home/h82/agents/omp/pstack-models.nix, so the
+  # check runs the rendered file against the allow-list rather than restating
+  # the role lines. A stale model or a dropped hook fails the build.
+  assertPstackSheet =
+    entry: user:
+    let
+      hostName = entry.name;
+      file = (user.home.file or { }).${pstackTarget} or null;
+      source = if file == null then null else (file.source or null);
+    in
+    lib.optionalString (file == null) ''
+      echo ${esc "missing home.file for ~/${pstackTarget} on ${hostName}"} >&2
+      failed=1
+    ''
+    + lib.optionalString (file != null && !(file.enable or false)) ''
+      echo ${esc "home.file for ~/${pstackTarget} on ${hostName} is not enabled"} >&2
+      failed=1
+    ''
+    + lib.optionalString (file != null && source == null) ''
+      echo ${esc "home.file for ~/${pstackTarget} on ${hostName} has no source"} >&2
+      failed=1
+    ''
+    + lib.optionalString (source != null) ''
+      if ! python3 ${./omp-pstack-models.py} ${source} ${pstackAllowJson}; then
+        echo 'the pstack model sheet on ${hostName} does not match the per-call allow-list' >&2
+        failed=1
+      fi
+    '';
 
   assertAuth =
     entry: user:
@@ -317,6 +371,7 @@ let
         fi
       ''}
       ${assertMcp entry user}
+      ${assertPstackSheet entry user}
       ${assertAuth entry user}
     '';
 in
