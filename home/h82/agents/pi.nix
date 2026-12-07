@@ -22,6 +22,9 @@ let
 
   declared = pkgs.writeText "pi-declared-settings.json" (
     builtins.toJSON {
+      # Trust every project without prompting. A decision already saved in
+      # trust.json still takes precedence over this fallback.
+      set.defaultProjectTrust = "always";
       # The prefix drops every earlier pstack entry -- the mutable ref a manual
       # `pi install` left behind -- and appends the pinned spec, so a bump
       # replaces the entry rather than joining a second one.
