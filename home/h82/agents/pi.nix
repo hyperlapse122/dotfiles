@@ -26,11 +26,24 @@ let
   pstackPrefix = "git:github.com/${pstack.upstream}";
   pstackSpec = "${pstackPrefix}@${pstack.expectedRev}";
 
+  # Per-role pstack model choices, written into the sheet the extension reads.
+  # Pi never rewrites the sheet, so a store symlink is safe here unlike
+  # settings.json; piModels.path is the one home-directory path this module links.
+  pstackModels = import ./pi/pstack-models.nix;
+  pstackSheet = pkgs.writeText "pstack-models.md" pstackModels.text;
+
   declared = pkgs.writeText "pi-declared-settings.json" (
     builtins.toJSON {
       # Trust every project without prompting. A decision already saved in
       # trust.json still takes precedence over this fallback.
       set.defaultProjectTrust = "always";
+      # The root session runs the sonnet-tier model at the effort the sonnet
+      # roles run at, so the subagent dispatches and the session stay on one
+      # level. pi has no #variant on its default-model setting, so the effort
+      # belongs here, beside defaultModel.
+      set.defaultModel = "hf:deepseek-ai/DeepSeek-V4.1-Flash-1017";
+      set.defaultProvider = "synthetic";
+      set.defaultThinkingLevel = "high";
       # The prefix drops every earlier pstack entry -- the mutable ref a manual
       # `pi install` left behind -- and appends the pinned spec, so a bump
       # replaces the entry rather than joining a second one.
@@ -161,6 +174,10 @@ let
 in
 {
   home.packages = [ inputs.pi.packages.${pkgs.system}.pi ];
+
+  # The pstack sheet is read, never written, by the extension, so a store
+  # link is safe here unlike opencode.json's settings file.
+  home.file.${pstackModels.path}.source = pstackSheet;
 
   # Pi rewrites its own settings.json (`pi install`, saved preferences), so a
   # store link would block those writes; activation assigns the declared keys
