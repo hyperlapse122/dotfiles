@@ -84,7 +84,7 @@ class OpencodeGoWatchTestCase(unittest.TestCase):
         self.assertEqual(proc.returncode, 0, proc.stderr)
         return json.loads(self.snapshot.read_text())
 
-    def test_keeps_the_fields_the_render_reads_and_drops_the_rest(self):
+    def test_keeps_the_fields_the_render_and_sheet_check_read(self):
         data = self.snapshot_of(catalog(row("alpha")))["data"]
         self.assertEqual(
             data,
@@ -112,6 +112,21 @@ class OpencodeGoWatchTestCase(unittest.TestCase):
     def test_a_row_without_cost_keeps_none(self):
         data = self.snapshot_of(catalog(row("free", cost=False)))["data"]
         self.assertNotIn("cost", data[0])
+
+    def test_a_row_keeps_the_advertised_effort_levels(self):
+        entry = row("reasoner", capabilities={"reasoning": {"effort": ["low", "high", "max"]}})
+        data = self.snapshot_of(catalog(entry))["data"]
+        self.assertEqual(data[0]["effort"], ["low", "high", "max"])
+
+    def test_malformed_effort_levels_are_omitted_with_a_warning(self):
+        for levels in (["low", 1], "low", []):
+            with self.subTest(levels):
+                entry = row("reasoner", capabilities={"reasoning": {"effort": levels}})
+                proc = self.run_watch([json.dumps(catalog(entry))], ["--snapshot", str(self.snapshot)])
+                self.assertEqual(proc.returncode, 0, proc.stderr)
+                self.assertIn("malformed effort levels", proc.stderr)
+                self.assertNotIn("effort", json.loads(self.snapshot.read_text())["data"][0])
+                self.snapshot.unlink()
 
     def test_rows_are_sorted_by_id(self):
         data = self.snapshot_of(catalog(row("zeta"), row("alpha")))["data"]

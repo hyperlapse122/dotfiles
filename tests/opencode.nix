@@ -15,7 +15,8 @@
     targets ~/.config/opencode/opencode.json, which OpenCode rewrites.
   - Applied in a scratch HOME over a seed that holds the owner's unpinned
     retired Compound Engineering plugin entry, another plugin, a user key, and a
-    user model, the merge sets `update` to `disable` and `shell` to Nix Bash,
+    user model, the merge sets `update` to `disable`, `shell` to Nix Bash, and
+    the root model to `opencode-go/minimax-m4`,
     owns `policies` so OpenCode Go is the only usable provider,
     drops the Compound Engineering entry, leaves one pinned pstack entry beside
     the other plugin, writes every model of the Go
@@ -27,6 +28,11 @@
   - `opencodePlugin` runs after the settings. Executed against a recording
     stub, it passes exactly `plugin add <pinned spec>` for each plugin, does
     nothing on a dry run, and warns without failing when an install fails.
+  - The pstack model sheet is linked at ~/.config/opencode/pstack-models.md and
+    named by the instructions array. Its role lines name only chat models the
+    OpenCode Go snapshot still serves, carry only effort variants the snapshot
+    advertises, and leave the pstack session hook on. A user's other
+    instruction paths survive the merge.
   - `opencodeAuth` exists on production outputs and not on bootstrap ones and
     runs after the settings (and after secret publication on macOS). Executed
     against a recording stub, it passes the managed binary and the published
@@ -59,6 +65,8 @@ let
   agents = ../home/h82/agents;
   goRows = (builtins.fromJSON (builtins.readFile (agents + "/opencode-go-catalog.json"))).data;
   pins = import (agents + "/agent-plugin-pins.nix");
+  sheetTarget = (import (agents + "/opencode/pstack-models.nix")).path;
+  defaultModel = "opencode-go/minimax-m4";
 
   expectedGo = builtins.listToAttrs (
     map (row: {
@@ -137,15 +145,23 @@ let
     }
   ];
 
-  declared = decideCommand: {
+  sheetPath = home: "${home}/${sheetTarget}";
+
+  declared = home: decideCommand: {
     set.update = "disable";
     set.shell = "${pkgs.bash}/bin/bash";
+    set.model = defaultModel;
     own.policies = policies;
     prefixEntries = [
       {
         path = [ "plugins" ];
         prefix = pstackRepository;
         value = pstackSpec;
+      }
+      {
+        path = [ "instructions" ];
+        prefix = sheetPath home;
+        value = sheetPath home;
       }
       {
         path = [ "plugins" ];
@@ -202,10 +218,18 @@ let
     };
   };
 
-  seed = {
+  seed = home: {
     update = "notify";
     shell = "/bin/zsh";
+    # The session model the owner last picked, which the declaration resets.
+    model = "opencode-go/deepseek-v4.1-flash";
     userKey = "keep me";
+    # A user's own instruction path beside the declared sheet: the prefix
+    # entry must keep it and leave one copy of the sheet path.
+    instructions = [
+      "~/owner-rules.md"
+      (sheetPath home)
+    ];
     plugins = [
       "${retiredPrefix}git+https://github.com/EveryInc/compound-engineering-plugin.git"
       "other-plugin@npm:other-plugin"
@@ -232,11 +256,16 @@ let
     };
   };
 
-  applied = decideCommand: {
+  applied = home: decideCommand: {
     update = "disable";
     shell = "${pkgs.bash}/bin/bash";
+    model = defaultModel;
     inherit policies;
     userKey = "keep me";
+    instructions = [
+      "~/owner-rules.md"
+      (sheetPath home)
+    ];
     plugins = [
       "other-plugin@npm:other-plugin"
       pstackSpec
@@ -279,6 +308,8 @@ let
       targeted = lib.any (file: (file.target or "") == settingsFile) (
         lib.attrValues (userConfig.home.file or { })
       );
+      sheetEntry = (userConfig.home.file or { }).${sheetTarget} or null;
+      sheetSource = if sheetEntry == null then null else (sheetEntry.source or null);
       authExpected = entry.kind == "darwin" && !entry.bootstrap;
       decide = lib.findFirst (p: (p.pname or "") == "decide") null (userConfig.home.packages or [ ]);
       decideCommand = if decide == null then "/missing/bin/decide-mcp" else "${decide}/bin/decide-mcp";
@@ -317,9 +348,9 @@ let
           inherit home;
           contract = {
             file = settingsFile;
-            declared = declared decideCommand;
-            inherit seed;
-            expected = applied decideCommand;
+            declared = declared home decideCommand;
+            seed = seed home;
+            expected = applied home decideCommand;
           };
         }}
       ''}
@@ -327,6 +358,19 @@ let
         echo 'Home Manager must not target ~/${settingsFile} on ${hostName}; OpenCode rewrites it' >&2
         failed=1
       fi
+
+      ${lib.optionalString (sheetSource == null) ''
+        echo 'missing ${sheetTarget} link on ${hostName}' >&2
+        failed=1
+      ''}
+      ${lib.optionalString (sheetSource != null) ''
+        if ! python3 ${./opencode-pstack-models.py} ${sheetSource} ${
+          agents + "/opencode-go-catalog.json"
+        } ${lib.escapeShellArg defaultModel}; then
+          echo 'the pstack model sheet on ${hostName} does not match the OpenCode Go snapshot' >&2
+          failed=1
+        fi
+      ''}
 
       ${lib.optionalString (plugin == null) ''
         echo 'missing home.activation.opencodePlugin on ${hostName}' >&2
