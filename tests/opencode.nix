@@ -57,6 +57,7 @@ let
   executeActivation = import ./lib/agent-activation.nix { inherit pkgs; };
 
   esc = value: lib.escapeShellArg (toString value);
+  mcp = import ./lib/mcp-commands.nix { inherit pkgs lib; };
 
   opencode = import ../packages/opencode.nix { inherit pkgs; };
   pinnedVersion = (builtins.fromJSON (builtins.readFile ../packages/opencode-release.json)).version;
@@ -109,10 +110,11 @@ let
   pstackSpec = "${pstackRepository}.git#${pins.pstack.expectedRev}";
 
   # The MCP servers, in OpenCode's own shape: a local server takes one command
-  # array, a remote one a URL. fff and decide run by their store paths so a
-  # GUI or CLI session that lacks the login PATH still starts them. decide's
-  # path is the one the user's own package set carries.
-  mcpServers = decideCommand: {
+  # array, a remote one a URL. fff, decide, exa, and context7 run by their
+  # store paths so a GUI or CLI session that lacks the login PATH still starts
+  # them. decide's path is the one the user's own package set carries; exa and
+  # context7 are wrappers that read their key file at start.
+  mcpServers = commands: {
     fff = {
       type = "local";
       command = [
@@ -122,12 +124,20 @@ let
     };
     decide = {
       type = "local";
-      command = [ decideCommand ];
+      command = [ commands.decide ];
     };
     deft = {
       type = "remote";
       url = "https://usedeft.dev/mcp";
       oauth = false;
+    };
+    exa = {
+      type = "local";
+      command = [ commands.exa ];
+    };
+    context7 = {
+      type = "local";
+      command = [ commands.context7 ];
     };
   };
 
@@ -147,7 +157,7 @@ let
 
   sheetPath = home: "${home}/${sheetTarget}";
 
-  declared = home: decideCommand: {
+  declared = home: commands: {
     set.update = "disable";
     set.shell = "${pkgs.bash}/bin/bash";
     set.model = defaultModel;
@@ -199,7 +209,7 @@ let
           "mcp"
           "servers"
         ];
-        entries = mcpServers decideCommand;
+        entries = mcpServers commands;
       }
     ];
   };
@@ -256,7 +266,7 @@ let
     };
   };
 
-  applied = home: decideCommand: {
+  applied = home: commands: {
     update = "disable";
     shell = "${pkgs.bash}/bin/bash";
     model = defaultModel;
@@ -279,7 +289,7 @@ let
       custom.models.tiny.name = "Tiny";
     };
     mcp = {
-      servers = mcpServers decideCommand // {
+      servers = mcpServers commands // {
         mine = handAddedServer;
       };
       timeout = 5000;
@@ -311,10 +321,10 @@ let
       sheetEntry = (userConfig.home.file or { }).${sheetTarget} or null;
       sheetSource = if sheetEntry == null then null else (sheetEntry.source or null);
       authExpected = entry.kind == "darwin" && !entry.bootstrap;
-      decide = lib.findFirst (p: (p.pname or "") == "decide") null (userConfig.home.packages or [ ]);
-      decideCommand = if decide == null then "/missing/bin/decide-mcp" else "${decide}/bin/decide-mcp";
+      commands = mcp.commands userConfig;
     in
     ''
+      ${mcp.wrapperChecks entry}
       ${lib.optionalString (package == null) ''
         echo 'missing opencode in user packages on ${hostName}' >&2
         failed=1
@@ -348,9 +358,9 @@ let
           inherit home;
           contract = {
             file = settingsFile;
-            declared = declared home decideCommand;
+            declared = declared home commands;
             seed = seed home;
-            expected = applied home decideCommand;
+            expected = applied home commands;
           };
         }}
       ''}
