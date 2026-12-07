@@ -17,9 +17,11 @@
     restores the edited one, and keeps the hand-added server and the
     top-level keys. The merger runs with an ownership ledger, and a merger
     refusal fails the activation. The expected entries come from this file,
-    with the store paths of the wrappers named by tests/lib/mcp-commands.nix.
-  - the exa and context7 wrappers read the host's published key file, exec
-    the packaged server, and never print the key.
+    with the store paths of the header scripts named by tests/lib/mcp-servers.nix.
+  - exa and context7 are http servers whose Authorization header is a `!`
+    command, the whole value, and no key is in the document. Each script reads
+    the host's published key file, prints `Bearer <key>` or a bare `Bearer`
+    when the key is missing or empty, and prints nothing to standard error.
 */
 {
   pkgs,
@@ -30,11 +32,11 @@ let
   inherit (pkgs) lib;
   configurations = import ./lib/configurations.nix { inherit pkgs self; };
   executeActivation = import ./lib/agent-activation.nix { inherit pkgs; };
-  mcp = import ./lib/mcp-commands.nix { inherit pkgs lib; };
+  mcp = import ./lib/mcp-servers.nix { inherit pkgs lib; };
   esc = value: lib.escapeShellArg (toString value);
   mcpFile = ".pi/agent/mcp.json";
 
-  servers = commands: {
+  servers = known: {
     fff = {
       type = "stdio";
       command = "${pkgs.fff-mcp}/bin/fff-mcp";
@@ -42,19 +44,21 @@ let
     };
     decide = {
       type = "stdio";
-      command = commands.decide;
+      command = known.decide;
     };
     deft = {
       type = "http";
       url = "https://usedeft.dev/mcp";
     };
     exa = {
-      type = "stdio";
-      command = commands.exa;
+      type = "http";
+      url = known.exa.url;
+      headers.Authorization = "!${known.exa.piAuthorization}";
     };
     context7 = {
-      type = "stdio";
-      command = commands.context7;
+      type = "http";
+      url = known.context7.url;
+      headers.Authorization = "!${known.context7.piAuthorization}";
     };
   };
 
@@ -81,7 +85,7 @@ let
     let
       userConfig = entry.user;
       hostName = entry.name;
-      commands = mcp.commands userConfig;
+      known = mcp.servers userConfig;
       activation = userConfig.home.activation.piMcp or null;
       script = if activation == null then "" else (activation.data or "");
       runsAfterPackages = lib.elem "installPackages" (
@@ -92,7 +96,7 @@ let
       );
     in
     ''
-      ${mcp.wrapperChecks entry}
+      ${mcp.helperChecks entry}
       ${lib.optionalString (activation == null) ''
         echo 'missing home.activation.piMcp on ${hostName}' >&2
         failed=1
@@ -119,12 +123,12 @@ let
             declared.ownEntries = [
               {
                 path = [ "mcpServers" ];
-                entries = servers commands;
+                entries = servers known;
               }
             ];
             inherit seed;
             expected = seed // {
-              mcpServers = servers commands // {
+              mcpServers = servers known // {
                 other = handAdded;
               };
             };

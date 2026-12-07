@@ -57,7 +57,7 @@ let
   executeActivation = import ./lib/agent-activation.nix { inherit pkgs; };
 
   esc = value: lib.escapeShellArg (toString value);
-  mcp = import ./lib/mcp-commands.nix { inherit pkgs lib; };
+  mcp = import ./lib/mcp-servers.nix { inherit pkgs lib; };
 
   opencode = import ../packages/opencode.nix { inherit pkgs; };
   pinnedVersion = (builtins.fromJSON (builtins.readFile ../packages/opencode-release.json)).version;
@@ -110,11 +110,13 @@ let
   pstackSpec = "${pstackRepository}.git#${pins.pstack.expectedRev}";
 
   # The MCP servers, in OpenCode's own shape: a local server takes one command
-  # array, a remote one a URL. fff, decide, exa, and context7 run by their
-  # store paths so a GUI or CLI session that lacks the login PATH still starts
-  # them. decide's path is the one the user's own package set carries; exa and
-  # context7 are wrappers that read their key file at start.
-  mcpServers = commands: {
+  # array, a remote one a URL. fff and decide run by their store paths so a
+  # GUI or CLI session that lacks the login PATH still starts them. decide's
+  # path is the one the user's own package set carries. exa and context7 are
+  # remote servers whose Authorization header names the key file for OpenCode
+  # to substitute when it reads the configuration, so the key is not in the
+  # file.
+  mcpServers = servers: {
     fff = {
       type = "local";
       command = [
@@ -124,7 +126,7 @@ let
     };
     decide = {
       type = "local";
-      command = [ commands.decide ];
+      command = [ servers.decide ];
     };
     deft = {
       type = "remote";
@@ -132,12 +134,16 @@ let
       oauth = false;
     };
     exa = {
-      type = "local";
-      command = [ commands.exa ];
+      type = "remote";
+      url = servers.exa.url;
+      oauth = false;
+      headers.Authorization = "Bearer {file:${servers.exa.keyFile}}";
     };
     context7 = {
-      type = "local";
-      command = [ commands.context7 ];
+      type = "remote";
+      url = servers.context7.url;
+      oauth = false;
+      headers.Authorization = "Bearer {file:${servers.context7.keyFile}}";
     };
   };
 
@@ -157,7 +163,7 @@ let
 
   sheetPath = home: "${home}/${sheetTarget}";
 
-  declared = home: commands: {
+  declared = home: servers: {
     set.update = "disable";
     set.shell = "${pkgs.bash}/bin/bash";
     set.model = defaultModel;
@@ -209,7 +215,7 @@ let
           "mcp"
           "servers"
         ];
-        entries = mcpServers commands;
+        entries = mcpServers servers;
       }
     ];
   };
@@ -266,7 +272,7 @@ let
     };
   };
 
-  applied = home: commands: {
+  applied = home: servers: {
     update = "disable";
     shell = "${pkgs.bash}/bin/bash";
     model = defaultModel;
@@ -289,7 +295,7 @@ let
       custom.models.tiny.name = "Tiny";
     };
     mcp = {
-      servers = mcpServers commands // {
+      servers = mcpServers servers // {
         mine = handAddedServer;
       };
       timeout = 5000;
@@ -321,10 +327,10 @@ let
       sheetEntry = (userConfig.home.file or { }).${sheetTarget} or null;
       sheetSource = if sheetEntry == null then null else (sheetEntry.source or null);
       authExpected = entry.kind == "darwin" && !entry.bootstrap;
-      commands = mcp.commands userConfig;
+      servers = mcp.servers userConfig;
     in
     ''
-      ${mcp.wrapperChecks entry}
+      ${mcp.helperChecks entry}
       ${lib.optionalString (package == null) ''
         echo 'missing opencode in user packages on ${hostName}' >&2
         failed=1
@@ -358,9 +364,9 @@ let
           inherit home;
           contract = {
             file = settingsFile;
-            declared = declared home commands;
+            declared = declared home servers;
             seed = seed home;
-            expected = applied home commands;
+            expected = applied home servers;
           };
         }}
       ''}

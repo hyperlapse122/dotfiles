@@ -43,8 +43,9 @@ let
   fff = import ./fff-server.nix { inherit pkgs; };
   decide = import ./decide-server.nix { inherit config pkgs; };
   deft = import ./deft-server.nix;
-  exa = import ./exa-server.nix { inherit config pkgs; };
-  context7 = import ./context7-server.nix { inherit config pkgs; };
+  exa = import ./exa-server.nix { inherit config; };
+  context7 = import ./context7-server.nix { inherit config; };
+  bearer = import ./bearer-header.nix { inherit pkgs; };
 
   # Pi reads user-level MCP servers from mcp.json's top-level mcpServers, in
   # the shape Claude Code uses. ownEntries upserts only the servers named here
@@ -66,13 +67,17 @@ let
             type = "http";
             inherit (deft) url;
           };
+          # Pi runs a `!command` header value at each connection; the command
+          # prints the Authorization value from the key file.
           entries.exa = {
-            type = "stdio";
-            inherit (exa) command;
+            type = "http";
+            inherit (exa) url;
+            headers.Authorization = "!${bearer.piAuthorization "exa" exa}";
           };
           entries.context7 = {
-            type = "stdio";
-            inherit (context7) command;
+            type = "http";
+            inherit (context7) url;
+            headers.Authorization = "!${bearer.piAuthorization "context7" context7}";
           };
         }
       ];
