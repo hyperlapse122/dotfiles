@@ -66,9 +66,9 @@ file is a flat YAML map of strings.
 | `git-hosting.yaml` | `gitlab_token`, `jpi_token` | GitLab CLI and registry credential helper |
 | `docker-registry.yaml` | `docker_token` | Docker Hub registry helper, NixOS opt-in |
 | `provider-services.yaml` | `tokscale_token` | Tokscale wrapper |
-| `provider-services.yaml` | `synthetic_api_key`, `anthropic_api_key` | OpenCode and omp |
-| `provider-services.yaml` | `exa_api_key`, `openrouter_api_key` | omp (`openrouter_api_key` also for decide) |
-| `provider-services.yaml` | `opencode_go_api_key` | OpenCode and omp |
+| `provider-services.yaml` | `synthetic_api_key`, `exa_api_key` | omp |
+| `provider-services.yaml` | `openrouter_api_key` | omp and decide |
+| `provider-services.yaml` | `opencode_go_api_key` | OpenCode |
 
 NixOS uses sops-nix to publish enabled fields to `/run/secrets/cli-auth/<field>`
 and writes the user-owned, writable gh and glab configuration after decryption.
@@ -101,12 +101,12 @@ export SOPS_AGE_KEY_CMD="sh -c 'for f in secrets/bootstrap/*/age-key.asc; do gpg
 ```
 
 Use the manifest to select the file and field. For example, paste a rotated
-Anthropic key at the terminal prompt. The value goes to SOPS through the pipe.
+OpenCode Go key at the terminal prompt. The value goes to SOPS through the pipe.
 
 ```sh
 set -o pipefail
 python3 -c 'import getpass, json, warnings; warnings.simplefilter("error", getpass.GetPassWarning); print(json.dumps(getpass.getpass("New value: ")))' \
-  | sops set --value-stdin secrets/provider-services.yaml '["anthropic_api_key"]'
+  | sops set --value-stdin secrets/provider-services.yaml '["opencode_go_api_key"]'
 ```
 
 For a new field, add its manifest entry and provision the encrypted value in

@@ -10,7 +10,8 @@ let
   configurations = import ./lib/configurations.nix { inherit pkgs self; };
   esc = value: lib.escapeShellArg (toString value);
   # The API keys a production configuration decrypts, each with the option
-  # that gates it and the omp provider that sops-install-secrets imports it as.
+  # that gates it and the omp provider that sops-install-secrets imports it
+  # as, or null for a key omp must not receive.
   apiKeySecrets = [
     {
       label = "Synthetic";
@@ -38,14 +39,7 @@ let
       match = "opencode_go";
       file = "opencode_go_api_key";
       option = "my.cliAuth.enableOpencodeGoApiKey";
-      omp = "opencode-go";
-    }
-    {
-      label = "Anthropic";
-      match = "anthropic_api";
-      file = "anthropic_api_key";
-      option = "my.cliAuth.enableAnthropicApiKey";
-      omp = "anthropic";
+      omp = null;
     }
   ];
 
@@ -119,16 +113,27 @@ let
                 elif grep -q ${secret.file} "$publisher"; then
                   fail ${host'}": publish-cli-auth must not read the ${secret.label} API key"
                 fi
-                if ! grep -qF -- "--credential '${secret.omp}=/run/secrets/cli-auth/${secret.file}'" <<<"$omp_import"; then
-                  fail ${host'}": the omp import does not receive the ${secret.label} API key as ${secret.omp}"
-                fi
+                ${
+                  if secret.omp != null then
+                    ''
+                      if ! grep -qF -- "--credential '${secret.omp}=/run/secrets/cli-auth/${secret.file}'" <<<"$omp_import"; then
+                        fail ${host'}": the omp import does not receive the ${secret.label} API key as ${secret.omp}"
+                      fi
+                    ''
+                  else
+                    ''
+                      if grep -qF -- "/run/secrets/cli-auth/${secret.file}" <<<"$omp_import"; then
+                        fail ${host'}": omp must not import the ${secret.label} API key"
+                      fi
+                    ''
+                }
               ''
             else
               ''
                 if [ -n "$secrets" ]; then
                   fail ${host'}": a configuration with ${secret.option} off must not decrypt the ${secret.label} secret, got: '$secrets'"
                 fi
-                if grep -qF -- "'${secret.omp}=" <<<"$omp_import"; then
+                if grep -qF -- "/run/secrets/cli-auth/${secret.file}" <<<"$omp_import"; then
                   fail ${host'}": a configuration with ${secret.option} off must not import the ${secret.label} key into omp"
                 fi
               ''

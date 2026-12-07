@@ -16,6 +16,7 @@
   - Applied in a scratch HOME over a seed that holds the owner's unpinned
     retired Compound Engineering plugin entry, another plugin, a user key, and a
     user model, the merge sets `update` to `disable` and `shell` to Nix Bash,
+    owns `policies` so OpenCode Go is the only usable provider,
     drops the Compound Engineering entry, leaves one pinned pstack entry beside
     the other plugin, writes every model of the Go
     snapshot, declares no Synthetic or Anthropic model and creates no
@@ -122,9 +123,24 @@ let
     };
   };
 
+  # OpenCode applies the last matching rule, so only OpenCode Go stays usable.
+  policies = [
+    {
+      action = "provider.use";
+      resource = "*";
+      effect = "deny";
+    }
+    {
+      action = "provider.use";
+      resource = "opencode-go";
+      effect = "allow";
+    }
+  ];
+
   declared = decideCommand: {
     set.update = "disable";
     set.shell = "${pkgs.bash}/bin/bash";
+    own.policies = policies;
     prefixEntries = [
       {
         path = [ "plugins" ];
@@ -219,6 +235,7 @@ let
   applied = decideCommand: {
     update = "disable";
     shell = "${pkgs.bash}/bin/bash";
+    inherit policies;
     userKey = "keep me";
     plugins = [
       "other-plugin@npm:other-plugin"
@@ -343,11 +360,7 @@ let
             "--opencode"
             "${opencode}/bin/opencode"
             "--credential"
-            "synthetic=${keyDirectory}/synthetic_api_key"
-            "--credential"
             "opencode-go=${keyDirectory}/opencode_go_api_key"
-            "--credential"
-            "anthropic=${keyDirectory}/anthropic_api_key"
           ]
         ] hostName}
         if [ ${esc (lib.boolToString (lib.elem "nixConfigSecretsPublish" (afterOf auth)))} != true ]; then

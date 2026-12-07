@@ -20,10 +20,7 @@ let
   publisher = import ../../../packages/publish-cli-auth.nix { inherit pkgs; };
   opencode = import ../../../packages/opencode.nix { inherit pkgs; };
   agentTools = import ../../../packages/agent-tools.nix { inherit pkgs; };
-  opencodeCredentials =
-    lib.optional cfg.enableSyntheticApiKey "synthetic=/run/secrets/cli-auth/synthetic_api_key"
-    ++ lib.optional cfg.enableOpencodeGoApiKey "opencode-go=/run/secrets/cli-auth/opencode_go_api_key"
-    ++ lib.optional cfg.enableAnthropicApiKey "anthropic=/run/secrets/cli-auth/anthropic_api_key";
+  opencodeCredentials = lib.optional cfg.enableOpencodeGoApiKey "opencode-go=/run/secrets/cli-auth/opencode_go_api_key";
   # Runs a credential importer as the user, handing it each published key file.
   userCredentialSync =
     helper: flag: binary: specs:
@@ -51,8 +48,6 @@ let
   ompCredentials =
     lib.optional cfg.enableSyntheticApiKey "synthetic=/run/secrets/cli-auth/synthetic_api_key"
     ++ lib.optional cfg.enableOpenRouterApiKey "openrouter=/run/secrets/cli-auth/openrouter_api_key"
-    ++ lib.optional cfg.enableAnthropicApiKey "anthropic=/run/secrets/cli-auth/anthropic_api_key"
-    ++ lib.optional cfg.enableOpencodeGoApiKey "opencode-go=/run/secrets/cli-auth/opencode_go_api_key"
     ++ lib.optional cfg.enableExaApiKey "exa=/run/secrets/cli-auth/exa_api_key";
   ompCommand =
     userCredentialSync "${agentTools.ompAuthSync}/bin/omp-auth-sync" "--omp" "${cfg.ompPackage}/bin/omp"
@@ -129,7 +124,7 @@ in
     enableSyntheticApiKey = lib.mkOption {
       type = lib.types.bool;
       default = false;
-      description = "Decrypt synthetic_api_key for OpenCode and omp, whose activations import it into their credential stores.";
+      description = "Decrypt synthetic_api_key for omp, whose activation imports it into omp's credential store.";
     };
     enableExaApiKey = lib.mkOption {
       type = lib.types.bool;
@@ -144,9 +139,8 @@ in
     enableOpencodeGoApiKey = lib.mkOption {
       type = lib.types.bool;
       default = false;
-      description = "Decrypt opencode_go_api_key for the OpenCode Go provider, which OpenCode and omp activations import into their credential stores.";
+      description = "Decrypt opencode_go_api_key for the OpenCode Go provider, which the OpenCode activation imports into its credential store.";
     };
-    enableAnthropicApiKey = lib.mkEnableOption "decryption of the Anthropic API key for OpenCode and omp";
     ompPackage = lib.mkOption {
       type = lib.types.nullOr lib.types.package;
       default = null;
