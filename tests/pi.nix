@@ -25,7 +25,9 @@
   - `home.activation.piModels` merges the Synthetic provider into
     ~/.pi/agent/models.json with a ledger and keeps a provider added by hand.
     Its models are the rows of home/h82/agents/synthetic-catalog.json except
-    the syn:* aliases, rendered here independently of pi.nix.
+    the syn:* and infinite:* aliases, rendered here independently of pi.nix.
+    A synthetic entry an earlier switch wrote is replaced whole, so a model
+    gone from the snapshot leaves the file.
   - `home.activation.piAuth` replaces ~/.pi/agent/auth.json whole with one
     read-only `synthetic` entry whose `!command` prints the host's published
     synthetic_api_key, and does nothing on a dry run
@@ -46,11 +48,13 @@ let
   modelsFile = ".pi/agent/models.json";
   authFile = ".pi/agent/auth.json";
 
-  # pi lists every snapshot row except the syn:* aliases, offering each
-  # advertised effort under the pi level of the same name.
+  # pi lists every snapshot row except the syn:* and infinite:* aliases,
+  # offering each advertised effort under the pi level of the same name.
   catalogRows =
     (builtins.fromJSON (builtins.readFile ../home/h82/agents/synthetic-catalog.json)).data;
-  listedRows = lib.filter (row: builtins.substring 0 4 row.id != "syn:") catalogRows;
+  listedRows = lib.filter (
+    row: builtins.substring 0 4 row.id != "syn:" && builtins.substring 0 9 row.id != "infinite:"
+  ) catalogRows;
   synthetic = {
     name = "Synthetic";
     baseUrl = "https://api.synthetic.new/openai/v1";
@@ -83,12 +87,18 @@ let
       }
     ) listedRows;
   };
-  # A provider added by hand beside the declared one.
+  # A provider added by hand beside the declared one, and a synthetic entry
+  # an earlier switch wrote: a model since gone from the snapshot and an edit
+  # by hand must both leave, because the merge replaces the whole provider.
   modelsSeed = {
     providers.ollama = {
       baseUrl = "http://localhost:11434/v1";
       api = "openai-completions";
       models = [ { id = "local"; } ];
+    };
+    providers.synthetic = synthetic // {
+      models = synthetic.models ++ [ { id = "hf:retired/Model"; } ];
+      authHeader = true;
     };
   };
 
@@ -275,7 +285,7 @@ pkgs.runCommand "pi-tests"
       failed=0
 
       ${lib.optionalString (listedRows == [ ] || lib.length listedRows == lib.length catalogRows) ''
-        echo 'the Synthetic snapshot must list models besides the syn:* aliases, and some aliases' >&2
+        echo 'the Synthetic snapshot must list models besides the aliases, and some aliases' >&2
         failed=1
       ''}
     ${lib.concatMapStringsSep "\n" assertUser userEntries}

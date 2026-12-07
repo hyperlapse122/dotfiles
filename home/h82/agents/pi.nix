@@ -90,8 +90,10 @@ let
 
   # Synthetic speaks the OpenAI Chat Completions API. Its models come from a
   # snapshot of Synthetic's public catalog that the scheduled workflow
-  # refreshes (scripts/synthetic-models-watch). The syn:* rows are aliases of
-  # other rows, so pi does not list them. Each advertised effort level is
+  # refreshes (scripts/synthetic-models-watch). The syn:* and infinite:* rows
+  # are aliases of other rows, so pi does not list them. The merge replaces
+  # the whole provider, so a model gone from the snapshot leaves models.json at
+  # the next switch. Each advertised effort level is
   # offered under the pi level of the same name and the rest are hidden.
   thinkingLevels = [
     "minimal"
@@ -100,6 +102,10 @@ let
     "high"
     "xhigh"
     "max"
+  ];
+  aliasPrefixes = [
+    "syn:"
+    "infinite:"
   ];
   renderSyntheticModel =
     row:
@@ -123,7 +129,7 @@ let
       );
     };
   syntheticModels = map renderSyntheticModel (
-    lib.filter (row: !lib.hasPrefix "syn:" row.id)
+    lib.filter (row: !lib.any (alias: lib.hasPrefix alias row.id) aliasPrefixes)
       (builtins.fromJSON (builtins.readFile ./synthetic-catalog.json)).data
   );
   declaredModels = pkgs.writeText "pi-declared-models.json" (
