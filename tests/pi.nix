@@ -32,6 +32,14 @@
     read-only `synthetic` entry whose `!command` prints the host's published
     synthetic_api_key, and does nothing on a dry run
     (tests/pi-auth-activation.py runs the block).
+  - The pstack sheet is linked at ~/.pi/agent/pstack-models.md and validated
+    against the Synthetic snapshot: every role line the skills read must be
+    present, every alias must map to a model the snapshot still serves, and
+    every effort level it runs at must be one the snapshot advertises.
+  - `home.activation.piSettings` exists, runs after installPackages, and
+    re-applies the session default model and effort of the sonnet-tier model
+    (the declaration is checked against a seed with divergent values, with
+    the store path of the declared document it actually passes).
 */
 {
   pkgs,
@@ -47,6 +55,13 @@ let
   mcpFile = ".pi/agent/mcp.json";
   modelsFile = ".pi/agent/models.json";
   authFile = ".pi/agent/auth.json";
+  settingsFile = ".pi/agent/settings.json";
+  agents = ../home/h82/agents;
+  sheetTarget = (import ../home/h82/agents/pi/pstack-models.nix).path;
+  defaultModel = "hf:deepseek-ai/DeepSeek-V4.1-Flash-1017";
+  pins = import ../home/h82/agents/agent-plugin-pins.nix;
+  pstackPrefix = "git:github.com/${pins.pstack.upstream}";
+  pstackSpec = "${pstackPrefix}@${pins.pstack.expectedRev}";
 
   # pi lists every snapshot row except the syn:* and infinite:* aliases,
   # offering each advertised effort under the pi level of the same name.
@@ -128,6 +143,22 @@ let
     };
   };
 
+  # The declared settings for the root session, the sonnet-tier default.
+  # Computed here, outside the module, so the run is independent of pi.nix.
+  piSettingsDeclared = {
+    set.defaultProjectTrust = "always";
+    set.defaultModel = defaultModel;
+    set.defaultProvider = "synthetic";
+    set.defaultThinkingLevel = "high";
+    prefixEntries = [
+      {
+        path = [ "packages" ];
+        prefix = pstackPrefix;
+        value = pstackSpec;
+      }
+    ];
+  };
+
   # A server added with `pi mcp add`, and a key beside the servers.
   handAdded = {
     command = "other";
@@ -162,6 +193,9 @@ let
       home = userConfig.home.homeDirectory or "";
       models = userConfig.home.activation.piModels or null;
       auth = userConfig.home.activation.piAuth or null;
+      settings = userConfig.home.activation.piSettings or null;
+      sheetEntry = (userConfig.home.file or { }).${sheetTarget} or null;
+      sheetSource = if sheetEntry == null then null else (sheetEntry.source or null);
       after = activation: lib.elem "installPackages" (activation.after or [ ]);
       keyFile = "${
         if userConfig.my.kind == "nixos" then "/run/secrets/cli-auth" else userConfig.my.secrets.stateDir
@@ -269,6 +303,34 @@ let
         echo 'Home Manager must not target ~/${authFile} or ~/${modelsFile} on ${hostName}; pi locks and writes them' >&2
         failed=1
       fi
+      ${lib.optionalString (settings == null) ''
+        echo 'missing home.activation.piSettings on ${hostName}' >&2
+        failed=1
+      ''}
+      ${lib.optionalString (settings != null) ''
+        if [ ${esc (lib.boolToString (lib.elem "installPackages" (settings.after or [ ])))} != true ]; then
+          echo 'home.activation.piSettings must run after installPackages on ${hostName}' >&2
+          failed=1
+        fi
+        ${executeActivation {
+          script = if settings == null then "" else (settings.data or "");
+          home = userConfig.home.homeDirectory or "";
+          contract = {
+            file = settingsFile;
+            declared = piSettingsDeclared;
+          };
+        }}
+      ''}
+      ${lib.optionalString (sheetSource == null) ''
+        echo 'missing ${sheetTarget} link on ${hostName}' >&2
+        failed=1
+      ''}
+      ${lib.optionalString (sheetSource != null) ''
+        if ! python3 ${./pi-pstack-models.py} ${sheetSource} ${agents + "/synthetic-catalog.json"}; then
+          echo 'the pstack model sheet on ${hostName} does not match the Synthetic catalog' >&2
+          failed=1
+        fi
+      ''}
     '';
 
   userEntries = if entries == null then configurations.userEntries else entries;
