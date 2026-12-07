@@ -62,6 +62,7 @@ let
   deft = import ./deft-server.nix;
   exa = import ./exa-server.nix { inherit config; };
   context7 = import ./context7-server.nix { inherit config; };
+  firecrawl = import ./firecrawl-server.nix { inherit config pkgs; };
   bearer = import ./bearer-header.nix { inherit pkgs; };
 
   # Pi reads user-level MCP servers from mcp.json's top-level mcpServers, in
@@ -79,6 +80,10 @@ let
           entries.decide = {
             type = "stdio";
             inherit (decide) command;
+          };
+          entries.firecrawl = {
+            type = "stdio";
+            inherit (firecrawl) command args env;
           };
           entries.deft = {
             type = "http";

@@ -208,6 +208,22 @@ jobs:
             git checkout -- packages/acpx-release.json packages/acpx/package-lock.json
           fi
 
+          # 10b. Update firecrawl-mcp, the MCP server firecrawl-local runs.
+          if ! nix run .#npm-release -- --package firecrawl-mcp \
+            --output packages/firecrawl-mcp-release.json \
+            --lock packages/firecrawl-mcp/package-lock.json; then
+            echo "::warning title=firecrawl-mcp update skipped::npm-release failed; keeping the current pin in packages/firecrawl-mcp-release.json."
+            git checkout -- packages/firecrawl-mcp-release.json packages/firecrawl-mcp/package-lock.json
+          fi
+
+          # 10c. Update firecrawl-local and the Cargo.lock its crate ships.
+          if ! nix run .#crate-release -- --crate firecrawl-local \
+            --output packages/firecrawl-local-release.json \
+            --lock packages/firecrawl-local/Cargo.lock; then
+            echo "::warning title=firecrawl-local update skipped::crate-release failed; keeping the current pin in packages/firecrawl-local-release.json."
+            git checkout -- packages/firecrawl-local-release.json packages/firecrawl-local/Cargo.lock
+          fi
+
           # 11. Update OpenCode. A release can be listed before its archives
           # and digests are, so a failure keeps the current pin and lets the
           # other updates through.
@@ -267,6 +283,12 @@ jobs:
           commit_if_pin_changed claude-code packages/claude-code-manifest.json
           if [ -n "$(git status --porcelain -- packages/acpx-release.json packages/acpx/package-lock.json)" ]; then
             commit_version acpx packages/acpx-release.json packages/acpx/package-lock.json
+          fi
+          if [ -n "$(git status --porcelain -- packages/firecrawl-mcp-release.json packages/firecrawl-mcp/package-lock.json)" ]; then
+            commit_version firecrawl-mcp packages/firecrawl-mcp-release.json packages/firecrawl-mcp/package-lock.json
+          fi
+          if [ -n "$(git status --porcelain -- packages/firecrawl-local-release.json packages/firecrawl-local/Cargo.lock)" ]; then
+            commit_version firecrawl-local packages/firecrawl-local-release.json packages/firecrawl-local/Cargo.lock
           fi
           commit_if_pin_changed opencode packages/opencode-release.json
           commit_if_pin_changed orca packages/orca-release.json

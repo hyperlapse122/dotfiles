@@ -110,9 +110,10 @@ let
   pstackSpec = "${pstackRepository}.git#${pins.pstack.expectedRev}";
 
   # The MCP servers, in OpenCode's own shape: a local server takes one command
-  # array, a remote one a URL. fff and decide run by their store paths so a
-  # GUI or CLI session that lacks the login PATH still starts them. decide's
-  # path is the one the user's own package set carries. exa and context7 are
+  # array, a remote one a URL. fff, decide, and firecrawl run by their store
+  # paths so a GUI or CLI session that lacks the login PATH still starts them.
+  # decide's and firecrawl's paths are the ones the user's own package set
+  # carries. exa and context7 are
   # remote servers whose Authorization header names the key file for OpenCode
   # to substitute when it reads the configuration, so the key is not in the
   # file.
@@ -127,6 +128,14 @@ let
     decide = {
       type = "local";
       command = [ servers.decide ];
+    };
+    firecrawl = {
+      type = "local";
+      command = [
+        servers.firecrawl
+        "mcp"
+      ];
+      environment.FIRECRAWL_CLOUD = "off";
     };
     deft = {
       type = "remote";

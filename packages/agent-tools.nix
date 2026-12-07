@@ -77,6 +77,9 @@ let
   # latest GitHub release.
   miseRelease = releaseHelper "mise-release" ../scripts/mise-release;
 
+  # Pins a crates.io crate and the Cargo.lock its .crate ships.
+  crateRelease = releaseHelper "crate-release" ../scripts/crate-release;
+
   preztoRelease = (pythonHelper "prezto-release" ../scripts/prezto-release).overrideAttrs (old: {
     nativeBuildInputs = old.nativeBuildInputs ++ [ pkgs.makeWrapper ];
     installPhase = old.installPhase + ''
@@ -152,6 +155,7 @@ in
     claudeDesktopRelease
     claudeCodeRelease
     miseRelease
+    crateRelease
     preztoRelease
     opencodeRelease
     orcaRelease

@@ -171,8 +171,9 @@ let
     leftArrowOpensAgents = false;
   };
 
-  # The user-scope MCP servers. fff and decide run by their store paths so a
-  # GUI or CLI session that lacks the login PATH still starts them. deft is a
+  # The user-scope MCP servers. fff, decide, and firecrawl run by their store
+  # paths so a GUI or CLI session that lacks the login PATH still starts them.
+  # deft is a
   # remote server that needs no credentials. exa and context7 are remote
   # servers whose headersHelper script prints their Authorization header from
   # the key file each time Claude Code connects.
@@ -187,6 +188,12 @@ let
       entries.decide = {
         type = "stdio";
         command = servers.decide;
+      };
+      entries.firecrawl = {
+        type = "stdio";
+        command = servers.firecrawl;
+        args = [ "mcp" ];
+        env.FIRECRAWL_CLOUD = "off";
       };
       entries.deft = {
         type = "http";

@@ -2,7 +2,7 @@
 # and the checks of the two run-time header scripts.
 #
 #   mcp = import ./lib/mcp-servers.nix { inherit pkgs lib; };
-#   mcp.servers entry.user    # { decide, exa, context7 }
+#   mcp.servers entry.user    # { decide, firecrawl, exa, context7 }
 #   mcp.helperChecks entry    # shell that fails the build when a script is wrong
 #
 # exa and context7 carry their URL and key file written here, independently of
@@ -42,12 +42,15 @@ let
   servers =
     user:
     let
-      decide = lib.findFirst (package: (package.pname or "") == "decide") null (
-        user.home.packages or [ ]
-      );
+      installed =
+        pname: lib.findFirst (package: (package.pname or "") == pname) null (user.home.packages or [ ]);
+      decide = installed "decide";
+      firecrawl = installed "firecrawl-local";
     in
     {
       decide = if decide == null then "/missing/bin/decide-mcp" else "${decide}/bin/decide-mcp";
+      firecrawl =
+        if firecrawl == null then "/missing/bin/firecrawl-local" else "${firecrawl}/bin/firecrawl-local";
       exa = remote {
         inherit user;
         name = "exa";
