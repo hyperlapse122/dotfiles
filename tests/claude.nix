@@ -66,6 +66,7 @@ let
   configurations = import ./lib/configurations.nix { inherit pkgs self; };
 
   esc = value: lib.escapeShellArg (toString value);
+  mcp = import ./lib/mcp-commands.nix { inherit pkgs lib; };
 
   executeActivation = import ./lib/agent-activation.nix { inherit pkgs; };
 
@@ -170,10 +171,11 @@ let
     leftArrowOpensAgents = false;
   };
 
-  # The user-scope MCP servers. fff and decide run by their store paths so a
-  # GUI or CLI session that lacks the login PATH still starts them; deft is a
-  # remote server that needs no credentials.
-  globalConfigEntries = decideCommand: [
+  # The user-scope MCP servers. fff, decide, exa, and context7 run by their
+  # store paths so a GUI or CLI session that lacks the login PATH still starts
+  # them; exa and context7 are wrappers that read their key file at start. deft
+  # is a remote server that needs no credentials.
+  globalConfigEntries = commands: [
     {
       path = [ "mcpServers" ];
       entries.fff = {
@@ -183,11 +185,19 @@ let
       };
       entries.decide = {
         type = "stdio";
-        command = decideCommand;
+        command = commands.decide;
       };
       entries.deft = {
         type = "http";
         url = "https://usedeft.dev/mcp";
+      };
+      entries.exa = {
+        type = "stdio";
+        command = commands.exa;
+      };
+      entries.context7 = {
+        type = "stdio";
+        command = commands.context7;
       };
     }
   ];
@@ -207,7 +217,7 @@ let
     };
   };
 
-  merges = decideCommand: [
+  merges = commands: [
     (rec {
       attr = "claudeSettings";
       file = ".claude/settings.json";
@@ -226,12 +236,12 @@ let
       file = ".claude.json";
       declared = {
         set = globalConfigTier;
-        ownEntries = globalConfigEntries decideCommand;
+        ownEntries = globalConfigEntries commands;
       };
       expected = pkgs.writeText "claude-expected-global-config.json" (
         builtins.toJSON {
           set = globalConfigTier;
-          ownEntries = globalConfigEntries decideCommand;
+          ownEntries = globalConfigEntries commands;
         }
       );
     }
@@ -242,10 +252,7 @@ let
     let
       hostName = entry.name;
       userConfig = entry.user;
-      decide = lib.findFirst (package: (package.pname or "") == "decide") null (
-        userConfig.home.packages or [ ]
-      );
-      decideCommand = if decide == null then "/missing/bin/decide-mcp" else "${decide}/bin/decide-mcp";
+      commands = mcp.commands userConfig;
       sessionVariables = userConfig.home.sessionVariables or { };
 
       environmentChecks = lib.concatStringsSep "\n" (
@@ -493,7 +500,8 @@ let
     in
     ''
       ${environmentChecks}
-      ${lib.concatMapStringsSep "\n" mergeChecks (merges decideCommand)}
+      ${lib.concatMapStringsSep "\n" mergeChecks (merges commands)}
+      ${mcp.wrapperChecks entry}
     '';
 
   # environment.etc exists only on a NixOS system configuration, so this one

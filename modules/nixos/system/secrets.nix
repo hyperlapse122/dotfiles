@@ -114,6 +114,16 @@ in
       default = false;
       description = "Decrypt tokscale_token for the tokscale wrapper, which reads it at run time.";
     };
+    enableExaApiKey = lib.mkOption {
+      type = lib.types.bool;
+      default = false;
+      description = "Decrypt exa_api_key for the Exa MCP server wrapper, which reads it at run time.";
+    };
+    enableContext7ApiKey = lib.mkOption {
+      type = lib.types.bool;
+      default = false;
+      description = "Decrypt context7_api_key for the Context7 MCP server wrapper, which reads it at run time and runs anonymously without it.";
+    };
     enableOpenRouterApiKey = lib.mkOption {
       type = lib.types.bool;
       default = false;

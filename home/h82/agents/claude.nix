@@ -189,6 +189,8 @@ let
   fff = import ./fff-server.nix { inherit pkgs; };
   decide = import ./decide-server.nix { inherit config pkgs; };
   deft = import ./deft-server.nix;
+  exa = import ./exa-server.nix { inherit config pkgs; };
+  context7 = import ./context7-server.nix { inherit config pkgs; };
   declaredGlobalConfig = pkgs.writeText "claude-declared-global-config.json" (
     builtins.toJSON {
       set = globalConfigTier;
@@ -206,6 +208,14 @@ let
           entries.deft = {
             type = "http";
             inherit (deft) url;
+          };
+          entries.exa = {
+            type = "stdio";
+            inherit (exa) command;
+          };
+          entries.context7 = {
+            type = "stdio";
+            inherit (context7) command;
           };
         }
       ];

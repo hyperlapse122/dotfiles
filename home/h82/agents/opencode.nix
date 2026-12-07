@@ -42,6 +42,8 @@ let
   fff = import ./fff-server.nix { inherit pkgs; };
   decide = import ./decide-server.nix { inherit config pkgs; };
   deft = import ./deft-server.nix;
+  exa = import ./exa-server.nix { inherit config pkgs; };
+  context7 = import ./context7-server.nix { inherit config pkgs; };
 
   # The pstack plugin reads this sheet for the session-hook setting, and the
   # instructions array below loads its role lines into every session. OpenCode
@@ -164,6 +166,14 @@ let
               inherit (deft) url;
               # Deft needs no login, so OpenCode is told not to probe for OAuth.
               oauth = false;
+            };
+            exa = {
+              type = "local";
+              command = [ exa.command ];
+            };
+            context7 = {
+              type = "local";
+              command = [ context7.command ];
             };
           };
         }
