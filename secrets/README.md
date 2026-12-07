@@ -66,6 +66,8 @@ file is a flat YAML map of strings.
 | `git-hosting.yaml` | `gitlab_token`, `jpi_token` | GitLab CLI and registry credential helper |
 | `docker-registry.yaml` | `docker_token` | Docker Hub registry helper, NixOS opt-in |
 | `provider-services.yaml` | `tokscale_token` | Tokscale wrapper |
+| `provider-services.yaml` | `exa_api_key` | Exa MCP server wrapper |
+| `provider-services.yaml` | `context7_api_key` | Context7 MCP server wrapper, optional at run time |
 | `provider-services.yaml` | `openrouter_api_key` | decide |
 | `provider-services.yaml` | `opencode_go_api_key` | OpenCode |
 

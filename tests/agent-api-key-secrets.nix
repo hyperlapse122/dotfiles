@@ -13,6 +13,18 @@ let
   # that gates it.
   apiKeySecrets = [
     {
+      label = "Exa";
+      match = "exa_api";
+      file = "exa_api_key";
+      option = "my.cliAuth.enableExaApiKey";
+    }
+    {
+      label = "Context7";
+      match = "context7";
+      file = "context7_api_key";
+      option = "my.cliAuth.enableContext7ApiKey";
+    }
+    {
       label = "OpenRouter";
       match = "openrouter";
       file = "openrouter_api_key";
