@@ -11,6 +11,10 @@ let
   settingsFile = "${config.home.homeDirectory}/.pi/agent/settings.json";
   mcpFile = "${config.home.homeDirectory}/.pi/agent/mcp.json";
   mcpLedger = "${config.home.homeDirectory}/.pi/agent/mcp-ownership.json";
+  modelsFile = "${config.home.homeDirectory}/.pi/agent/models.json";
+  modelsLedger = "${config.home.homeDirectory}/.pi/agent/models-ownership.json";
+  authFile = "${config.home.homeDirectory}/.pi/agent/auth.json";
+  syntheticKeyFile = "${import ../security/cli-auth-directory.nix config.my}/synthetic_api_key";
 
   # The same pstack pin the claude harness carries, so pi loads the
   # tree the other harnesses do. The spec names the revision the tag is
@@ -83,6 +87,71 @@ let
       ];
     }
   );
+
+  # Synthetic speaks the OpenAI Chat Completions API. Its models come from a
+  # snapshot of Synthetic's public catalog that the scheduled workflow
+  # refreshes (scripts/synthetic-models-watch). The syn:* rows are aliases of
+  # other rows, so pi does not list them. Each advertised effort level is
+  # offered under the pi level of the same name and the rest are hidden.
+  thinkingLevels = [
+    "minimal"
+    "low"
+    "medium"
+    "high"
+    "xhigh"
+    "max"
+  ];
+  renderSyntheticModel =
+    row:
+    let
+      efforts = lib.remove "none" (row.efforts or [ ]);
+    in
+    {
+      inherit (row)
+        id
+        name
+        input
+        cost
+        ;
+      contextWindow = row.contextLength;
+      maxTokens = row.maxOutput;
+      reasoning = efforts != [ ];
+    }
+    // lib.optionalAttrs (efforts != [ ]) {
+      thinkingLevelMap = lib.genAttrs thinkingLevels (
+        level: if lib.elem level efforts then level else null
+      );
+    };
+  syntheticModels = map renderSyntheticModel (
+    lib.filter (row: !lib.hasPrefix "syn:" row.id)
+      (builtins.fromJSON (builtins.readFile ./synthetic-catalog.json)).data
+  );
+  declaredModels = pkgs.writeText "pi-declared-models.json" (
+    builtins.toJSON {
+      ownEntries = [
+        {
+          path = [ "providers" ];
+          entries.synthetic = {
+            name = "Synthetic";
+            baseUrl = "https://api.synthetic.new/openai/v1";
+            api = "openai-completions";
+            models = syntheticModels;
+          };
+        }
+      ];
+    }
+  );
+
+  # The whole of auth.json. The key is a command pi runs when it first needs
+  # the key, so neither this store file nor auth.json holds the secret.
+  declaredAuth = pkgs.writeText "pi-auth.json" (
+    builtins.toJSON {
+      synthetic = {
+        type = "api_key";
+        key = "!${pkgs.coreutils}/bin/cat ${lib.escapeShellArg syntheticKeyFile}";
+      };
+    }
+  );
 in
 {
   home.packages = [ inputs.pi.packages.${pkgs.system}.pi ];
@@ -107,6 +176,31 @@ in
         --settings ${lib.escapeShellArg mcpFile} \
         --declared ${declaredMcp} \
         --ledger ${lib.escapeShellArg mcpLedger}
+    fi
+  '';
+
+  # Pi does not rewrite models.json, but a provider added by hand stays, so
+  # this merge owns only the synthetic entry.
+  home.activation.piModels = lib.hm.dag.entryAfter [ "installPackages" ] ''
+    if [[ ! -v DRY_RUN ]]; then
+      ${merger} --label 'pi models' \
+        --settings ${lib.escapeShellArg modelsFile} \
+        --declared ${declaredModels} \
+        --ledger ${lib.escapeShellArg modelsLedger}
+    fi
+  '';
+
+  # auth.json is replaced whole at every switch, so a credential saved by
+  # `/login` leaves at the next switch. Pi locks the resolved path and writes in
+  # place, so a store link would break it; the copy is read-only instead, and a
+  # `/login` or `/logout` fails rather than writing what the switch discards.
+  # The rename keeps a running pi from reading a partial file.
+  home.activation.piAuth = lib.hm.dag.entryAfter [ "installPackages" ] ''
+    if [[ ! -v DRY_RUN ]]; then
+      ${pkgs.coreutils}/bin/mkdir -p -m 0700 ${lib.escapeShellArg (dirOf authFile)}
+      piAuthStaged=$(${pkgs.coreutils}/bin/mktemp ${lib.escapeShellArg "${authFile}.XXXXXX"})
+      ${pkgs.coreutils}/bin/install -m 0400 ${declaredAuth} "$piAuthStaged"
+      ${pkgs.coreutils}/bin/mv -fT "$piAuthStaged" ${lib.escapeShellArg authFile}
     fi
   '';
 }
