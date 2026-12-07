@@ -10,6 +10,9 @@ let
         inherit (entry) name;
         files = toString entry.user.home-files;
         profile = toString entry.user.home.path;
+        # The one file under ~/.pi that Home Manager links: pi reads the pstack
+        # sheet and never writes it.
+        piLinks = [ (import ../home/h82/agents/pi/pstack-models.nix).path ];
       }) entries
     )
   );

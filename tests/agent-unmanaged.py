@@ -11,6 +11,8 @@ for entry in entries:
         assert not binary.exists() and not binary.is_symlink(), (entry['name'], str(binary))
     files = Path(entry['files'])
     assert files.is_dir(), entry['name']
-    for home in ('.gemini', '.pi'):
-        path = files / home
-        assert not path.exists() and not path.is_symlink(), (entry['name'], str(path))
+    gemini = files / '.gemini'
+    assert not gemini.exists() and not gemini.is_symlink(), (entry['name'], str(gemini))
+    pi = files / '.pi'
+    linked = {str(p.relative_to(files)) for p in pi.rglob('*') if p.is_symlink() or p.is_file()}
+    assert linked <= set(entry['piLinks']), (entry['name'], sorted(linked))

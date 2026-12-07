@@ -6,8 +6,9 @@
 #
 # Verifies scripts/lint-staged-markdown, .githooks/pre-commit, the run command
 # of the mise task lint-staged-markdown (<task_run>, relative to the directory
-# holding scripts/), and that the mise.toml and mise.lock markdownlint-cli2 pins
-# equal the nixpkgs version.
+# holding scripts/), and that mise.lock pins markdownlint-cli2 at the nixpkgs
+# version. mise.toml may ask for `latest`, leaving the version to mise.lock, or
+# name that same version.
 set -euo pipefail
 
 if [[ $# -ne 7 ]]; then
@@ -35,7 +36,7 @@ assert_version_parity() {
     fail "version parity: missing version input (toml='$toml_ver', lock='$lock_ver', nixpkgs='$nixpkgs_ver')"
   fi
 
-  if [[ "$toml_ver" != "$nixpkgs_ver" ]]; then
+  if [[ "$toml_ver" != latest && "$toml_ver" != "$nixpkgs_ver" ]]; then
     fail "version parity mismatch: mise.toml pins npm:markdownlint-cli2 at '$toml_ver', but nixpkgs markdownlint-cli2 is '$nixpkgs_ver'"
   fi
 
