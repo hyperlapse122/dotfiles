@@ -75,6 +75,13 @@ in
       cp ${../home/h82/agents/opencode-go-catalog.json} home/h82/agents/opencode-go-catalog.json
     '';
   } "opencode-go-models-watch" ../scripts/opencode-go-models-watch ./test_opencode_go_models_watch.py;
+  synthetic-models-watch = pythonScriptCheckWith {
+    modules = [ ../scripts/catalog_snapshot.py ];
+    setup = ''
+      mkdir -p home/h82/agents
+      cp ${../home/h82/agents/synthetic-catalog.json} home/h82/agents/synthetic-catalog.json
+    '';
+  } "synthetic-models-watch" ../scripts/synthetic-models-watch ./test_synthetic_models_watch.py;
   # Drives the packaged helper, so a package that lost nokogiri from its
   # interpreter fails here rather than in the update workflow.
   publish-cli-auth =

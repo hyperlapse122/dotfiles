@@ -1,0 +1,205 @@
+#!/usr/bin/env python3
+"""Snapshot the Synthetic model catalog.
+
+Fetches Synthetic's public model list, which answers without a key, and prints
+a snapshot to stdout, or with `--snapshot FILE` rewrites the committed snapshot
+and leaves FILE untouched unless the content changes. The snapshot keeps every
+well-formed row, aliases included, sorted by `id` and trimmed to the fields the
+pi render reads: `id`, `name`, `input`, `contextLength`, `maxOutput`, `cost`
+in USD per million tokens, and the advertised reasoning `efforts`. The render,
+not this script, decides which rows pi lists.
+
+A malformed row is skipped with a warning naming it on stderr, keeping its
+previous entry from FILE when one exists. A fetch that fails is retried once
+after a wait. It refuses to write, and exits non-zero, when the fetch fails
+twice, when no row is left, or when the valid rows shrink below the retention
+floor of FILE.
+
+`--catalog FILE` reads the list from a JSON file instead of fetching it.
+"""
+
+import argparse
+import decimal
+import json
+import os
+import sys
+import time
+
+# The shared module sits beside this script, also when a test loads it by
+# path or Python runs it isolated.
+sys.path.insert(0, os.path.dirname(os.path.realpath(__file__)))
+from catalog_snapshot import (  # noqa: E402
+    Failure,
+    check_shrink_floor,
+    existing_rows,
+    is_int,
+    is_strings,
+    read_json,
+    run_fetch,
+    write_if_changed,
+)
+
+DEFAULT_URL = "https://api.synthetic.new/openai/v1/models"
+DEFAULT_RETRY_WAIT = 30
+PRICES = {"input": "prompt", "output": "completion", "cacheRead": "input_cache_reads", "cacheWrite": "input_cache_writes"}
+OPTIONAL_PRICES = {"cacheRead", "cacheWrite"}
+
+
+def fetch(url, retry_wait):
+    """Return the catalog body, retrying once after a wait."""
+    for attempt in (1, 2):
+        proc = run_fetch(url, "", "SYNTHETIC_API_KEY")
+        if proc.returncode == 0:
+            try:
+                return json.loads(proc.stdout)
+            except json.JSONDecodeError:
+                problem = "a body that is not JSON"
+        else:
+            problem = f"status {proc.returncode}"
+            reason = proc.stderr.strip().splitlines()[-1:] if proc.stderr else []
+            if reason:
+                problem += f" ({reason[0]})"
+        print(f"synthetic-models-watch: fetching {url} attempt {attempt}: {problem}", file=sys.stderr)
+        if attempt == 1:
+            time.sleep(retry_wait)
+    raise Failure(f"fetching {url} failed twice")
+
+
+def per_million(model_id, field, value):
+    """A per-token price string such as "$0.0000006" as USD per million tokens."""
+    if not isinstance(value, str):
+        raise Failure(f"catalog entry {model_id} has no {field} price")
+    try:
+        price = decimal.Decimal(value.removeprefix("$")) * 1_000_000
+    except decimal.InvalidOperation:
+        raise Failure(f"catalog entry {model_id} has a malformed {field} price") from None
+    if not price.is_finite() or price < 0:
+        raise Failure(f"catalog entry {model_id} has a malformed {field} price")
+    return int(price) if price == price.to_integral_value() else float(price.normalize())
+
+
+def efforts_of(model_id, row):
+    """The advertised reasoning efforts, or None. A malformed list is metadata, so it is omitted."""
+    reasoning = row.get("reasoning_parameters")
+    levels = reasoning.get("efforts") if isinstance(reasoning, dict) else None
+    if levels is None:
+        return None
+    if not is_strings(levels) or not levels or not all(levels):
+        print(f"synthetic-models-watch: catalog entry {model_id} has malformed efforts; omitting them", file=sys.stderr)
+        return None
+    return levels
+
+
+def require_id(row):
+    model_id = row.get("id") if isinstance(row, dict) else None
+    if not isinstance(model_id, str) or model_id == "":
+        raise Failure(f"catalog entry {json.dumps(row)[:120]} has no valid id")
+    return model_id
+
+
+def check_kept(model_id, kept):
+    if not isinstance(kept["name"], str) or kept["name"] == "":
+        raise Failure(f"catalog entry {model_id} has no valid name")
+    if not is_strings(kept["input"]) or "text" not in kept["input"]:
+        raise Failure(f"catalog entry {model_id} takes no text input")
+    for field in ("contextLength", "maxOutput"):
+        if not is_int(kept[field]) or kept[field] <= 0:
+            raise Failure(f"catalog entry {model_id} has no valid {field}")
+    return kept
+
+
+def snapshot_row(row):
+    """The trimmed row for one source catalog entry, or a Failure naming the bad field."""
+    model_id = require_id(row)
+    pricing = row.get("pricing")
+    if not isinstance(pricing, dict):
+        raise Failure(f"catalog entry {model_id} has no pricing")
+    cost = {
+        key: per_million(model_id, source, pricing.get(source, "0" if key in OPTIONAL_PRICES else None))
+        for key, source in PRICES.items()
+    }
+    kept = check_kept(
+        model_id,
+        {
+            "id": model_id,
+            "name": row.get("display_name"),
+            "input": row.get("input_modalities"),
+            "contextLength": row.get("context_length"),
+            "maxOutput": row.get("max_output_length"),
+            "cost": cost,
+        },
+    )
+    efforts = efforts_of(model_id, row)
+    if efforts is not None:
+        kept["efforts"] = efforts
+    return kept
+
+
+def previous_row(row):
+    """A row this script already wrote, validated in its snapshot shape."""
+    model_id = require_id(row)
+    cost = row.get("cost")
+    if not isinstance(cost, dict) or not all(
+        isinstance(cost.get(key), (int, float)) and not isinstance(cost.get(key), bool) for key in PRICES
+    ):
+        raise Failure(f"snapshot entry {model_id} has no valid cost")
+    kept = {key: row.get(key) for key in ("id", "name", "input", "contextLength", "maxOutput", "cost")}
+    check_kept(model_id, kept)
+    if is_strings(row.get("efforts")) and row["efforts"]:
+        kept["efforts"] = row["efforts"]
+    return kept
+
+
+def catalog_snapshot(catalog, previous=None):
+    """The snapshot text for every well-formed catalog row."""
+    data = catalog.get("data") if isinstance(catalog, dict) else None
+    if not isinstance(data, list):
+        raise Failure("the catalog has no data list")
+    previous = previous or {}
+    kept, fresh = {}, set()
+    for row in data:
+        try:
+            entry = snapshot_row(row)
+        except Failure as exc:
+            model_id = row.get("id") if isinstance(row, dict) else None
+            if isinstance(model_id, str) and model_id in previous:
+                kept.setdefault(model_id, previous[model_id])
+            print(f"synthetic-models-watch: skipping {exc}", file=sys.stderr)
+            continue
+        kept[entry["id"]] = entry
+        fresh.add(entry["id"])
+    if not fresh:
+        raise Failure("the catalog lists no well-formed models")
+    check_shrink_floor(len(fresh), len(previous))
+    return json.dumps({"data": [kept[i] for i in sorted(kept)]}, indent=2) + "\n"
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("--url", default=DEFAULT_URL, help="Catalog URL (default: %(default)s)")
+    parser.add_argument("--catalog", help="Read the catalog from this JSON file instead of fetching it")
+    parser.add_argument("--snapshot", metavar="FILE", help="Rewrite this snapshot instead of printing it")
+    parser.add_argument(
+        "--retry-wait",
+        type=float,
+        default=DEFAULT_RETRY_WAIT,
+        help="Seconds to wait before the one retry (default: %(default)s)",
+    )
+    args = parser.parse_args(argv)
+
+    try:
+        catalog = read_json(args.catalog) if args.catalog else fetch(args.url, args.retry_wait)
+        previous = existing_rows(args.snapshot, previous_row) if args.snapshot else {}
+        text = catalog_snapshot(catalog, previous)
+        if args.snapshot:
+            write_if_changed(args.snapshot, text)
+        else:
+            sys.stdout.write(text)
+        return 0
+    except (Failure, OSError) as exc:
+        print(f"synthetic-models-watch: {exc}", file=sys.stderr)
+        return 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())
