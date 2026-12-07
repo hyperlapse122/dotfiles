@@ -43,6 +43,19 @@ let
   decide = import ./decide-server.nix { inherit config pkgs; };
   deft = import ./deft-server.nix;
 
+  # The pstack plugin reads this sheet for the session-hook setting, and the
+  # instructions array below loads its role lines into every session. OpenCode
+  # never rewrites the sheet, so it can be a store symlink.
+  pstackModels = import ./opencode/pstack-models.nix;
+  pstackSheet = pkgs.writeText "pstack-models.md" pstackModels.text;
+  pstackSheetPath = "${config.home.homeDirectory}/${pstackModels.path}";
+
+  # The root session does the main work, so it runs the strongest all-round
+  # model in the Artificial Analysis data rather than the cheapest one. The
+  # root model setting does not keep a #variant, and minimax-m4's own default
+  # effort is max, so the plain ID runs at the measured level.
+  defaultModel = "opencode-go/minimax-m4";
+
   # The release each plugin's flake input is pinned to, in the name@spec form
   # OpenCode already accepts, so the entry an earlier unpinned install left in
   # the file is replaced rather than joined by a second one. pstack's package
@@ -64,6 +77,7 @@ let
     builtins.toJSON {
       set.update = "disable";
       set.shell = "${pkgs.bash}/bin/bash";
+      set.model = defaultModel;
       # OpenCode Go is the only provider. The last matching rule wins, so the
       # allow after the catch-all deny keeps Go and hides every other provider,
       # including those whose credentials earlier generations imported.
@@ -85,6 +99,15 @@ let
           prefix = plugin.repository;
           value = plugin.spec;
         }) plugins
+        # The instructions array is a plain string list, so a prefix entry
+        # replaces this sheet's path without dropping entries the owner added.
+        ++ [
+          {
+            path = [ "instructions" ];
+            prefix = pstackSheetPath;
+            value = pstackSheetPath;
+          }
+        ]
         # A null value only drops the entry an earlier generation added for
         # the retired Compound Engineering plugin.
         ++ [
@@ -153,6 +176,10 @@ in
     opencode
     tools.opencodeServingModel
   ];
+
+  # The pstack sheet is read, never written, by OpenCode or the plugin, so a
+  # store symlink is safe here unlike opencode.json.
+  home.file.${pstackModels.path}.source = pstackSheet;
 
   # OpenCode rewrites its own config (`plugin add` and the settings it saves),
   # so activation assigns the declared keys and leaves the rest as it wrote

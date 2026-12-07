@@ -7,6 +7,13 @@
         "context": 1048576,
         "output": 131072
       },
+      "effort": [
+        "low",
+        "medium",
+        "high",
+        "xhigh",
+        "max"
+      ],
       "cost": {
         "text": {
           "input": {
@@ -28,6 +35,13 @@
         "context": 1000000,
         "output": 128000
       },
+      "effort": [
+        "low",
+        "medium",
+        "high",
+        "xhigh",
+        "max"
+      ],
       "cost": {
         "text": {
           "input": {
@@ -49,6 +63,10 @@
         "context": 1000000,
         "output": 384000
       },
+      "effort": [
+        "high",
+        "max"
+      ],
       "cost": {
         "text": {
           "input": {
@@ -70,6 +88,11 @@
         "context": 1000000,
         "output": 384000
       },
+      "effort": [
+        "low",
+        "high",
+        "max"
+      ],
       "cost": {
         "text": {
           "input": {
@@ -91,6 +114,11 @@
         "context": 1048576,
         "output": 65536
       },
+      "effort": [
+        "low",
+        "medium",
+        "high"
+      ],
       "cost": {
         "text": {
           "input": {
@@ -130,6 +158,11 @@
         "context": 1000000,
         "output": 131072
       },
+      "effort": [
+        "low",
+        "high",
+        "max"
+      ],
       "cost": {
         "text": {
           "input": {
@@ -151,6 +184,11 @@
         "context": 1000000,
         "output": 131072
       },
+      "effort": [
+        "low",
+        "high",
+        "max"
+      ],
       "cost": {
         "text": {
           "input": {
@@ -172,6 +210,11 @@
         "context": 1000000,
         "output": 131072
       },
+      "effort": [
+        "low",
+        "high",
+        "max"
+      ],
       "cost": {
         "text": {
           "input": {
@@ -193,6 +236,14 @@
         "context": 1050000,
         "output": 128000
       },
+      "effort": [
+        "none",
+        "low",
+        "medium",
+        "high",
+        "xhigh",
+        "max"
+      ],
       "cost": {
         "text": {
           "input": {
@@ -214,6 +265,14 @@
         "context": 1050000,
         "output": 128000
       },
+      "effort": [
+        "none",
+        "low",
+        "medium",
+        "high",
+        "xhigh",
+        "max"
+      ],
       "cost": {
         "text": {
           "input": {
@@ -256,6 +315,12 @@
         "context": 500000,
         "output": 500000
       },
+      "effort": [
+        "low",
+        "medium",
+        "high",
+        "xhigh"
+      ],
       "cost": {
         "text": {
           "input": {
@@ -277,6 +342,11 @@
         "context": 256000,
         "output": 128000
       },
+      "effort": [
+        "none",
+        "low",
+        "high"
+      ],
       "cost": {
         "text": {
           "input": {
@@ -298,6 +368,10 @@
         "context": 1048576,
         "output": 65536
       },
+      "effort": [
+        "none",
+        "high"
+      ],
       "cost": {
         "text": {
           "input": {
@@ -319,6 +393,10 @@
         "context": 1048576,
         "output": 65536
       },
+      "effort": [
+        "none",
+        "high"
+      ],
       "cost": {
         "text": {
           "input": {
@@ -329,27 +407,6 @@
           },
           "output": {
             "price": 0.281
-          }
-        }
-      }
-    },
-    {
-      "id": "hy4-preview",
-      "name": "Hy4 preview",
-      "limit": {
-        "context": 1048576,
-        "output": 65536
-      },
-      "cost": {
-        "text": {
-          "input": {
-            "price": 0.834,
-            "cache": {
-              "read": 0.042
-            }
-          },
-          "output": {
-            "price": 2.501
           }
         }
       }
@@ -382,6 +439,9 @@
         "context": 1048576,
         "output": 1048576
       },
+      "effort": [
+        "max"
+      ],
       "cost": {
         "text": {
           "input": {
@@ -403,6 +463,11 @@
         "context": 1048576,
         "output": 1048576
       },
+      "effort": [
+        "low",
+        "high",
+        "max"
+      ],
       "cost": {
         "text": {
           "input": {
@@ -508,6 +573,13 @@
         "context": 1000000,
         "output": 524288
       },
+      "effort": [
+        "low",
+        "medium",
+        "high",
+        "xhigh",
+        "max"
+      ],
       "cost": {
         "text": {
           "input": {
@@ -529,6 +601,13 @@
         "context": 1000000,
         "output": 262144
       },
+      "effort": [
+        "low",
+        "medium",
+        "high",
+        "xhigh",
+        "max"
+      ],
       "cost": {
         "text": {
           "input": {
@@ -550,6 +629,13 @@
         "context": 1048576,
         "output": 131072
       },
+      "effort": [
+        "minimal",
+        "low",
+        "medium",
+        "high",
+        "xhigh"
+      ],
       "cost": {
         "text": {
           "input": {
@@ -571,6 +657,13 @@
         "context": 1048576,
         "output": 131072
       },
+      "effort": [
+        "minimal",
+        "low",
+        "medium",
+        "high",
+        "xhigh"
+      ],
       "cost": {
         "text": {
           "input": {
@@ -631,6 +724,11 @@
         "context": 1000000,
         "output": 131072
       },
+      "effort": [
+        "low",
+        "medium",
+        "xhigh"
+      ],
       "cost": {
         "text": {
           "input": {
@@ -652,6 +750,11 @@
         "context": 1000000,
         "output": 131072
       },
+      "effort": [
+        "low",
+        "medium",
+        "xhigh"
+      ],
       "cost": {
         "text": {
           "input": {
@@ -673,6 +776,11 @@
         "context": 1000000,
         "output": 262144
       },
+      "effort": [
+        "low",
+        "high",
+        "xhigh"
+      ],
       "cost": {
         "text": {
           "input": {
@@ -715,6 +823,11 @@
         "context": 4194304,
         "output": 4194304
       },
+      "effort": [
+        "low",
+        "high",
+        "max"
+      ],
       "cost": {
         "text": {
           "input": {
