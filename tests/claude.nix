@@ -66,7 +66,7 @@ let
   configurations = import ./lib/configurations.nix { inherit pkgs self; };
 
   esc = value: lib.escapeShellArg (toString value);
-  mcp = import ./lib/mcp-commands.nix { inherit pkgs lib; };
+  mcp = import ./lib/mcp-servers.nix { inherit pkgs lib; };
 
   executeActivation = import ./lib/agent-activation.nix { inherit pkgs; };
 
@@ -171,11 +171,12 @@ let
     leftArrowOpensAgents = false;
   };
 
-  # The user-scope MCP servers. fff, decide, exa, and context7 run by their
-  # store paths so a GUI or CLI session that lacks the login PATH still starts
-  # them; exa and context7 are wrappers that read their key file at start. deft
-  # is a remote server that needs no credentials.
-  globalConfigEntries = commands: [
+  # The user-scope MCP servers. fff and decide run by their store paths so a
+  # GUI or CLI session that lacks the login PATH still starts them. deft is a
+  # remote server that needs no credentials. exa and context7 are remote
+  # servers whose headersHelper script prints their Authorization header from
+  # the key file each time Claude Code connects.
+  globalConfigEntries = servers: [
     {
       path = [ "mcpServers" ];
       entries.fff = {
@@ -185,19 +186,21 @@ let
       };
       entries.decide = {
         type = "stdio";
-        command = commands.decide;
+        command = servers.decide;
       };
       entries.deft = {
         type = "http";
         url = "https://usedeft.dev/mcp";
       };
       entries.exa = {
-        type = "stdio";
-        command = commands.exa;
+        type = "http";
+        url = servers.exa.url;
+        headersHelper = servers.exa.claudeHeaders;
       };
       entries.context7 = {
-        type = "stdio";
-        command = commands.context7;
+        type = "http";
+        url = servers.context7.url;
+        headersHelper = servers.context7.claudeHeaders;
       };
     }
   ];
@@ -217,7 +220,7 @@ let
     };
   };
 
-  merges = commands: [
+  merges = servers: [
     (rec {
       attr = "claudeSettings";
       file = ".claude/settings.json";
@@ -236,12 +239,12 @@ let
       file = ".claude.json";
       declared = {
         set = globalConfigTier;
-        ownEntries = globalConfigEntries commands;
+        ownEntries = globalConfigEntries servers;
       };
       expected = pkgs.writeText "claude-expected-global-config.json" (
         builtins.toJSON {
           set = globalConfigTier;
-          ownEntries = globalConfigEntries commands;
+          ownEntries = globalConfigEntries servers;
         }
       );
     }
@@ -252,7 +255,7 @@ let
     let
       hostName = entry.name;
       userConfig = entry.user;
-      commands = mcp.commands userConfig;
+      servers = mcp.servers userConfig;
       sessionVariables = userConfig.home.sessionVariables or { };
 
       environmentChecks = lib.concatStringsSep "\n" (
@@ -500,8 +503,8 @@ let
     in
     ''
       ${environmentChecks}
-      ${lib.concatMapStringsSep "\n" mergeChecks (merges commands)}
-      ${mcp.wrapperChecks entry}
+      ${lib.concatMapStringsSep "\n" mergeChecks (merges servers)}
+      ${mcp.helperChecks entry}
     '';
 
   # environment.etc exists only on a NixOS system configuration, so this one
