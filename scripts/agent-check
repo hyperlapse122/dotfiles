@@ -93,6 +93,12 @@ export AGENT_CHECK_MODE="$mode"
 
 if [ "$mode" != worktree ]; then
   mkdir "$tmp/tree"
+  # A hook hands down a relative GIT_INDEX_FILE; checkout-index resolves it
+  # against the overridden work tree and would find no index there.
+  case ${GIT_INDEX_FILE:-} in
+    "" | /*) ;;
+    *) export GIT_INDEX_FILE="$PWD/$GIT_INDEX_FILE" ;;
+  esac
   if [ "$mode" = range ]; then
     export GIT_INDEX_FILE="$tmp/index"
     git read-tree "$head"
