@@ -12,7 +12,9 @@ import os
 import re
 import sys
 
-SKIP_DIRS = {".git", "node_modules", "result", ".direnv"}
+# `.agents` holds dotagents-managed plugin trees the repository git-ignores;
+# their internal links name files that are not in this checkout.
+SKIP_DIRS = {".git", "node_modules", "result", ".direnv", ".agents"}
 
 # Conventional Commit subject in the history's style: a lowercase type, an
 # optional lowercase scope, and a description that does not start uppercase.
