@@ -30,11 +30,12 @@
       url = "github:zhaofengli/nix-homebrew";
       inputs.brew-src.url = "github:Homebrew/brew/main";
     };
-    # The pi coding agent, pinned to a release tag. The
-    # package comes from this input's packages output, and home/h82/agents/pi.nix
+    # The pi coding agent. The URL tracks the default branch, so flake.lock
+    # alone pins the revision and `nix flake update` moves it. The package
+    # comes from this input's packages output, and home/h82/agents/pi.nix
     # declares the pstack plugin for it.
     pi = {
-      url = "github:earendil-works/pi/v1.8.0";
+      url = "github:earendil-works/pi";
       inputs.nixpkgs.follows = "nixpkgs";
     };
     # Pinned to a release tag rather than a branch, and the registry in
