@@ -9,6 +9,8 @@ let
   tools = import ../../../packages/agent-tools.nix { inherit pkgs; };
   merger = "${tools.agentSettings}/bin/agent-settings";
   settingsFile = "${config.home.homeDirectory}/.pi/agent/settings.json";
+  mcpFile = "${config.home.homeDirectory}/.pi/agent/mcp.json";
+  mcpLedger = "${config.home.homeDirectory}/.pi/agent/mcp-ownership.json";
 
   # The same pstack pin the claude harness carries, so pi loads the
   # tree the other harnesses do. The spec names the revision the tag is
@@ -37,6 +39,45 @@ let
       ];
     }
   );
+
+  fff = import ./fff-server.nix { inherit pkgs; };
+  decide = import ./decide-server.nix { inherit config pkgs; };
+  deft = import ./deft-server.nix;
+  exa = import ./exa-server.nix { inherit config pkgs; };
+  context7 = import ./context7-server.nix { inherit config pkgs; };
+
+  # Pi reads user-level MCP servers from mcp.json's top-level mcpServers, in
+  # the shape Claude Code uses. ownEntries upserts only the servers named here
+  # and leaves the ones added by hand or by `pi mcp add`.
+  declaredMcp = pkgs.writeText "pi-declared-mcp.json" (
+    builtins.toJSON {
+      ownEntries = [
+        {
+          path = [ "mcpServers" ];
+          entries.fff = {
+            type = "stdio";
+            inherit (fff) command args;
+          };
+          entries.decide = {
+            type = "stdio";
+            inherit (decide) command;
+          };
+          entries.deft = {
+            type = "http";
+            inherit (deft) url;
+          };
+          entries.exa = {
+            type = "stdio";
+            inherit (exa) command;
+          };
+          entries.context7 = {
+            type = "stdio";
+            inherit (context7) command;
+          };
+        }
+      ];
+    }
+  );
 in
 {
   home.packages = [ inputs.pi.packages.${pkgs.system}.pi ];
@@ -49,6 +90,18 @@ in
       ${merger} --label pi \
         --settings ${lib.escapeShellArg settingsFile} \
         --declared ${declared}
+    fi
+  '';
+
+  # Pi rewrites mcp.json too (exposure and enabled state from /mcp), so this
+  # merge assigns only the declared servers. Its own entry, so a refusal names
+  # the file, with the ordering of piSettings.
+  home.activation.piMcp = lib.hm.dag.entryAfter [ "installPackages" ] ''
+    if [[ ! -v DRY_RUN ]]; then
+      ${merger} --label 'pi MCP' \
+        --settings ${lib.escapeShellArg mcpFile} \
+        --declared ${declaredMcp} \
+        --ledger ${lib.escapeShellArg mcpLedger}
     fi
   '';
 }
