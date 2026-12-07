@@ -14,6 +14,7 @@
     ./fff.nix
     ./opencode.nix
     ./omp.nix
+    ./pi.nix
     ./official-skills.nix
     ./instructions
     ./korean-skills.nix

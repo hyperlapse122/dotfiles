@@ -39,6 +39,13 @@
       url = "github:can1357/oh-my-pi/v19.4.7";
       inputs.nixpkgs.follows = "nixpkgs";
     };
+    # The pi coding agent. Pinned to a release tag the same way omp is; the
+    # package comes from this input's packages output, and home/h82/agents/pi.nix
+    # declares the pstack plugin for it.
+    pi = {
+      url = "github:earendil-works/pi/v1.8.0";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
     # Pinned to a release tag rather than a branch, and the registry in
     # home/h82/agents/agent-plugin-pins.nix records the revision that tag is expected to
     # name. A tag is mutable and a relock re-resolves the ref, so the tag alone
