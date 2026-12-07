@@ -124,6 +124,11 @@ in
       default = false;
       description = "Decrypt context7_api_key for the Context7 MCP server wrapper, which reads it at run time and runs anonymously without it.";
     };
+    enableSyntheticApiKey = lib.mkOption {
+      type = lib.types.bool;
+      default = false;
+      description = "Decrypt synthetic_api_key for pi, whose auth.json runs a command that reads it at run time.";
+    };
     enableOpenRouterApiKey = lib.mkOption {
       type = lib.types.bool;
       default = false;

@@ -131,7 +131,7 @@ pkgs.runCommand "host-secrets-tests"
       for file in .config/gh/hosts.yml .config/glab-cli/config.yml .ssh/id_ed25519_nix_config; do
         [ "$(stat -c %a "$HOME/$file")" = 600 ] || fail "$round: $file is not 0600"
       done
-      for token in github_token gitlab_token jpi_token tokscale_token exa_api_key context7_api_key openrouter_api_key opencode_go_api_key; do
+      for token in github_token gitlab_token jpi_token tokscale_token exa_api_key context7_api_key synthetic_api_key openrouter_api_key opencode_go_api_key; do
         [ "$(stat -c %a "$HOME/.local/state/cli-auth/$token")" = 400 ] || fail "$round: $token is not 0400"
       done
       [ ! -e "$HOME/.local/state/cli-auth/docker_token" ] || fail "$round: Docker token was published on Darwin"
@@ -149,15 +149,15 @@ pkgs.runCommand "host-secrets-tests"
     fresh_home retired
     install_key ${secrets}/key.txt
     mkdir -p "$HOME/.local/state/cli-auth"
-    for token in opencode_api_key anthropic_api_key synthetic_api_key; do
+    for token in opencode_api_key anthropic_api_key; do
       printf 'FAKE-CANARY retired\n' >"$HOME/.local/state/cli-auth/$token"
     done
     hs stage 2>err || fail "retired: stage failed: $(cat err)"
     hs publish 2>err || fail "retired: publish failed: $(cat err)"
-    for token in opencode_api_key anthropic_api_key synthetic_api_key; do
+    for token in opencode_api_key anthropic_api_key; do
       [ ! -e "$HOME/.local/state/cli-auth/$token" ] || fail "publish left the retired $token behind"
     done
-    for token in exa_api_key context7_api_key opencode_go_api_key; do
+    for token in exa_api_key context7_api_key synthetic_api_key opencode_go_api_key; do
       [ -f "$HOME/.local/state/cli-auth/$token" ] || fail "publish did not publish $token"
     done
     pass 'publish deletes a retired token and publishes its replacement'
