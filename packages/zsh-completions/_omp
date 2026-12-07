@@ -37,7 +37,7 @@ _omp_commands() {
 		'auth-gateway:Run an auth-gateway  an HTTP forward proxy backed by the configured broker, or JSON lines on stdio with your own credentials'
 		'bash:Run bash 5.3 on the built-in shell engine (all arguments go to bash)'
 		'bench:Benchmark models  TTFT/prefill vs decode throughput with p50/p95, across chat, prefill, generation, and prompt-cache workloads, or single-user vs parallel load (--detailed)'
-		'browser-relay:Install or sync the omp Chrome extension; its native host serves the browser relay'
+		'browser-relay:Install or sync the omp Chrome extension (its native host serves the browser relay), or restart Chrome without its debugging infobar'
 		'cleanse:Detect and fix project diagnostics with weighted parallel subagents'
 		'clip:Upload a /record recording to live.omp.sh as a public clip and print its URL'
 		'collab:List active local Collab host metadata without URLs; use collab link <instanceId|pid> to retrieve a control link (--view for view-only)'
@@ -186,7 +186,7 @@ _omp_cmd_browser_relay() {
 		'--dir[Extension install directory (install; default ~/.omp/browser-relay/extension)]:file:_files' \
 		'--no-chrome[Skip the unattended install into Chrome and print the manual steps]' \
 		'--profile[Chrome profile directory for the unattended install (install; default  last used)]:file:_files' \
-		':action:(install sync native-host)'
+		':action:(install sync chill native-host)'
 }
 
 _omp_cmd_cleanse() {
