@@ -9,8 +9,7 @@ import sys
 import tempfile
 
 DELIVERIES = {'claude': '.claude/CLAUDE.md',
-              'opencode': '.config/opencode/AGENTS.md',
-              'omp': '.omp/agent/AGENTS.md'}
+              'opencode': '.config/opencode/AGENTS.md'}
 TASK_GUIDE = 'task-guide.md'
 
 
@@ -183,27 +182,6 @@ def main():
             (guides / TASK_GUIDE).symlink_to(guide)
             run(cleanup)
             assert os.readlink(guides / TASK_GUIDE) == str(guide)
-
-            sentinel = home / 'omp-agents-sentinel'
-            sentinel.write_text('sentinel instructions\n')
-            omp_destination = home / DELIVERIES['omp']
-            omp_destination.parent.mkdir(parents=True, exist_ok=True)
-            omp_destination.symlink_to(sentinel)
-            omp_state = {
-                home / '.omp/agent/config.yml': b'omp settings\n',
-                home / '.omp/agent/sessions/newer.jsonl': b'{"session": true}\n',
-                home / '.omp/agent/agent.db': b'not a credential store\n',
-            }
-            for path, content in omp_state.items():
-                path.parent.mkdir(parents=True, exist_ok=True)
-                path.write_bytes(content)
-            run(entry['activation'])
-            assert not omp_destination.is_symlink()
-            assert omp_destination.is_file()
-            assert omp_destination.read_text().startswith('# Orchestration\n')
-            assert sentinel.read_text() == 'sentinel instructions\n'
-            for path, content in omp_state.items():
-                assert path.read_bytes() == content, path
 
             for delivery in DELIVERIES.values():
                 destination = home / delivery

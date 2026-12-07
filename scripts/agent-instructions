@@ -14,7 +14,6 @@ import tempfile
 DELIVERIES = {
     "claude": ".claude/CLAUDE.md",
     "opencode": ".config/opencode/AGENTS.md",
-    "omp": ".omp/agent/AGENTS.md",
 }
 
 

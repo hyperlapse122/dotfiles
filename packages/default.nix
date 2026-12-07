@@ -8,7 +8,6 @@ in
   ctx7 = import ./ctx7.nix { inherit pkgs; };
   decide = import ./decide.nix { inherit pkgs; };
   impeccable = import ./impeccable.nix { inherit pkgs inputs; };
-  omp = import ./omp.nix { inherit pkgs; };
   orca = import ./orca.nix { inherit pkgs; };
 }
 // pkgs.lib.optionalAttrs pkgs.stdenv.hostPlatform.isLinux {
@@ -33,7 +32,6 @@ in
   opencode-release = agentTools.opencodeRelease;
   opencode = import ./opencode.nix { inherit pkgs; };
   orca-release = agentTools.orcaRelease;
-  omp-release = agentTools.ompRelease;
   npm-release = agentTools.npmRelease;
   acpx = import ./acpx.nix { inherit pkgs; };
   tanstack-intent = import ./tanstack-intent.nix { inherit pkgs; };

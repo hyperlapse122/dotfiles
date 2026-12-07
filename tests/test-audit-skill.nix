@@ -13,7 +13,6 @@ let
   roots = [
     ".claude/skills"
     ".config/opencode/skills"
-    ".omp/agent/skills"
   ];
 
   upstream = "openclaw/openclaw";

@@ -1,6 +1,6 @@
 # Checks the Orca agent skill tree against the pinned package's own manifest:
 # every manifest skill plus agent-browser, nothing else, each SKILL.md byte for
-# byte what Orca ships, and the Claude Code plugin and omp overlay beside them.
+# byte what Orca ships, and the Claude Code plugin beside them.
 # Then checks the module that links the tree and runs its activation block in
 # a scratch home where no Orca is running.
 { pkgs }:
@@ -30,10 +30,10 @@ let
       "${orca}/opt/Orca/resources";
 in
 pkgs.runCommand "orca-agent-skills-tests" { nativeBuildInputs = [ pkgs.python3 ]; } ''
-  python3 - ${tree} ${resources} ${pkgs.lib.escapeShellArg skillsDir} <<'PY'
+  python3 - ${tree} ${resources} <<'PY'
   import hashlib, json, pathlib, sys
 
-  tree, resources, skills_dir = pathlib.Path(sys.argv[1]), pathlib.Path(sys.argv[2]), sys.argv[3]
+  tree, resources = pathlib.Path(sys.argv[1]), pathlib.Path(sys.argv[2])
   failures = []
 
   manifest = json.loads((resources / "skills/current-manifest.json").read_text())
@@ -69,10 +69,6 @@ pkgs.runCommand "orca-agent-skills-tests" { nativeBuildInputs = [ pkgs.python3 ]
   if plugin.get("name") != "orca-bundled-skills":
       failures.append(f"plugin.json names {plugin.get('name')!r}")
 
-  overlay = (tree / "omp.yml").read_text()
-  if overlay != f"skills:\n  customDirectories:\n    - {skills_dir}/skills\n":
-      failures.append(f"omp.yml does not name the stable skills directory: {overlay!r}")
-
   if failures:
       sys.exit("\n".join(failures))
   PY
@@ -90,7 +86,6 @@ pkgs.runCommand "orca-agent-skills-tests" { nativeBuildInputs = [ pkgs.python3 ]
       "claude-agent-teams": "CLAUDE_CODE_PLUGIN_DIRS",
       "opencode": "OPENCODE_CONFIG_CONTENT",
       "opencode2": "OPENCODE_CONFIG_CONTENT",
-      "omp": "PI_CONFIG_FILES",
   }
   if {agent: sorted(variables) for agent, variables in declared.items()} != {a: [v] for a, v in agents.items()}:
       failures.append(f"the declaration sets {declared}")
@@ -104,7 +99,7 @@ pkgs.runCommand "orca-agent-skills-tests" { nativeBuildInputs = [ pkgs.python3 ]
       failures.append("the OpenCode config does not name the stable skills directory")
 
   for path in json.load(open(linked)):
-      if re.match(r"\.(claude|config/opencode|omp/agent|agents)/skills(/|$)", path):
+      if re.match(r"\.(claude|config/opencode|agents)/skills(/|$)", path):
           failures.append(f"the module links into a harness skill root: {path}")
 
   if failures:

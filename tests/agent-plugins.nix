@@ -125,12 +125,6 @@ let
           expectedCli = claudeCli;
           base = "${baseRoot}/${plugin.name}";
         }
-        {
-          name = "omp";
-          pname = "omp";
-          expectedCli = packagePath "omp" "omp";
-          base = "${baseRoot}/${plugin.name}-omp";
-        }
       ];
 
       retiredRows =
@@ -147,10 +141,6 @@ let
             {
               harness = "claude";
               base = "${baseRoot}/compound-engineering";
-            }
-            {
-              harness = "omp";
-              base = "${baseRoot}/compound-engineering-omp";
             }
           ];
 
@@ -250,15 +240,6 @@ let
             fi
           '') (harnessChecks plugin)}
 
-          # Read from the rendered flags rather than the expected values above,
-          # so a row that drifts onto Claude's base fails here as well.
-          claudeBase=$(argValue "$(blockForHarness ${esc script} ${esc plugin.plugin} claude)" base)
-          ompBase=$(argValue "$(blockForHarness ${esc script} ${esc plugin.plugin} omp)" base)
-          if [ -z "$ompBase" ] || [ "$ompBase" = "$claudeBase" ]; then
-            echo "the ${plugin.name} omp helper must keep its links in a base of its own on ${hostName}, got: '$ompBase'" >&2
-            failed=1
-          fi
-
           # The activation unit carries no session variables, so Claude Code's
           # declared environment tier has to be exported around its CLI.
           if ! grep -qF 'DISABLE_AUTOUPDATER=' <<< "$(blockForHarness ${esc script} ${esc plugin.plugin} claude)"; then
@@ -311,9 +292,7 @@ let
               plugin
               marketplace
               ;
-            cli = packagePath (if row.harness == "claude" then "claude-code" else "omp") (
-              if row.harness == "claude" then "claude" else "omp"
-            );
+            cli = packagePath "claude-code" "claude";
           }) retiredRows;
       }}
     '';
@@ -378,7 +357,7 @@ pkgs.runCommand "agent-plugins-tests"
 
       # Each harness's manifest check against the pinned tree itself. --dry-run
       # stops after the refusals and runs no agent command.
-      for harness in claude omp; do
+      for harness in claude; do
         if ! ${syncTool} --dry-run --harness "$harness" --cli /nonexistent \
           --source ${esc plugin.pinnedSource} --base "$TMPDIR/dry-run-${plugin.name}-$harness" \
           --segment ${esc plugin.lockSegment} --plugin ${esc plugin.plugin} \

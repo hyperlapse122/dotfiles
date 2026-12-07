@@ -45,13 +45,6 @@ let
     userCredentialSync "${agentTools.opencodeAuthSync}/bin/opencode-auth-sync" "--opencode"
       "${opencode}/bin/opencode"
       opencodeCredentials;
-  ompCredentials =
-    lib.optional cfg.enableSyntheticApiKey "synthetic=/run/secrets/cli-auth/synthetic_api_key"
-    ++ lib.optional cfg.enableOpenRouterApiKey "openrouter=/run/secrets/cli-auth/openrouter_api_key"
-    ++ lib.optional cfg.enableExaApiKey "exa=/run/secrets/cli-auth/exa_api_key";
-  ompCommand =
-    userCredentialSync "${agentTools.ompAuthSync}/bin/omp-auth-sync" "--omp" "${cfg.ompPackage}/bin/omp"
-      ompCredentials;
   publishCommand = lib.escapeShellArgs [
     "${pkgs.util-linux}/bin/runuser"
     "-u"
@@ -121,30 +114,15 @@ in
       default = false;
       description = "Decrypt tokscale_token for the tokscale wrapper, which reads it at run time.";
     };
-    enableSyntheticApiKey = lib.mkOption {
-      type = lib.types.bool;
-      default = false;
-      description = "Decrypt synthetic_api_key for omp, whose activation imports it into omp's credential store.";
-    };
-    enableExaApiKey = lib.mkOption {
-      type = lib.types.bool;
-      default = false;
-      description = "Decrypt exa_api_key for omp, whose activation imports it into omp's credential store.";
-    };
     enableOpenRouterApiKey = lib.mkOption {
       type = lib.types.bool;
       default = false;
-      description = "Decrypt openrouter_api_key for omp and decide, which import or read it.";
+      description = "Decrypt openrouter_api_key for decide, which reads it.";
     };
     enableOpencodeGoApiKey = lib.mkOption {
       type = lib.types.bool;
       default = false;
       description = "Decrypt opencode_go_api_key for the OpenCode Go provider, which the OpenCode activation imports into its credential store.";
-    };
-    ompPackage = lib.mkOption {
-      type = lib.types.nullOr lib.types.package;
-      default = null;
-      description = "The omp package whose credential store receives the enabled provider API keys after decryption; null imports none.";
     };
   };
   config = lib.mkMerge [
@@ -209,8 +187,7 @@ in
           systemd.services.sops-install-secrets.serviceConfig.ExecStartPost = [
             publishCommand
           ]
-          ++ lib.optional (opencodeCredentials != [ ]) opencodeCommand
-          ++ lib.optional (cfg.ompPackage != null && ompCredentials != [ ]) ompCommand;
+          ++ lib.optional (opencodeCredentials != [ ]) opencodeCommand;
         })
         (lib.mkIf (!available) {
           systemd.services.sops-install-secrets.serviceConfig.ExecStart =

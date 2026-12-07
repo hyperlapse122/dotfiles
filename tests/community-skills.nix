@@ -16,7 +16,7 @@
     the source commit.
   - a fixture entry that names a license file gets that file beside SKILL.md.
   - evaluated through the real skills module, each fixture skill is linked into
-    the Claude Code, omp and OpenCode skill roots as a directory with SKILL.md,
+    the Claude Code and OpenCode skill roots as a directory with SKILL.md,
     the license file and its text.
   - evaluation fails for two entries with one name, for a name another skill
     already uses, for a name a skill domain already uses, for a name or path
@@ -40,7 +40,6 @@ let
 
   roots = [
     ".claude/skills"
-    ".omp/agent/skills"
     ".config/opencode/skills"
   ];
 

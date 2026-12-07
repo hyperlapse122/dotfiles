@@ -32,7 +32,7 @@ A directory under `hosts/` without a `host.nix` file is a NixOS host. Create `ho
 }
 ```
 
-Do not import `modules/nixos/profile.nix` in `default.nix`. `mkHost` imports it automatically for every NixOS host, and the profile imports every NixOS module under `modules/nixos/`. It also sets the shared defaults with `lib.mkDefault`: rootless Podman, `my.cliAuth` (plus `enableTokscaleToken`, `enableSyntheticApiKey`, `enableExaApiKey`, and `enableOpenRouterApiKey` on production outputs), Tailscale, and Proton VPN (off on bootstrap outputs). A host can override any of them.
+Do not import `modules/nixos/profile.nix` in `default.nix`. `mkHost` imports it automatically for every NixOS host, and the profile imports every NixOS module under `modules/nixos/`. It also sets the shared defaults with `lib.mkDefault`: rootless Podman, `my.cliAuth` (plus `enableTokscaleToken`, `enableOpenRouterApiKey`, and `enableOpencodeGoApiKey` on production outputs), Tailscale, and Proton VPN (off on bootstrap outputs). A host can override any of them.
 
 ### Traits and per-host options
 

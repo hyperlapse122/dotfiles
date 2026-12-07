@@ -10,7 +10,7 @@ let
   merger = "${tools.agentSettings}/bin/agent-settings";
   settingsFile = "${config.home.homeDirectory}/.pi/agent/settings.json";
 
-  # The same pstack pin the claude and omp harnesses carry, so pi loads the
+  # The same pstack pin the claude harness carries, so pi loads the
   # tree the other harnesses do. The spec names the revision the tag is
   # expected to point at rather than the mutable tag itself; the agent-plugins
   # check compares that revision against what flake.lock resolved, so a moved

@@ -13,7 +13,6 @@
     ./community-skills.nix
     ./fff.nix
     ./opencode.nix
-    ./omp.nix
     ./pi.nix
     ./official-skills.nix
     ./instructions

@@ -12,11 +12,11 @@ let
         mkdir -p $out
         age-keygen -o $out/key.txt
         recipient=$(age-keygen -y $out/key.txt)
-        # tokscale_token, synthetic_api_key, exa_api_key,
-        # Agent API keys carry a space, which publish-cli-auth rejects if it
-        # ever starts reading them while publishing gh and glab credentials.
+        # tokscale_token and the agent API keys carry a space, which
+        # publish-cli-auth rejects if it ever starts reading them while
+        # publishing gh and glab credentials.
         printf 'github_token: FAKE_github\ngitlab_token: FAKE_gitlab\njpi_token: FAKE_jpi\n' > git.yaml
-        printf 'tokscale_token: FAKE tokscale\nsynthetic_api_key: FAKE pi\nexa_api_key: FAKE exa\nopenrouter_api_key: FAKE openrouter\nopencode_go_api_key: FAKE opencode go\n' > services.yaml
+        printf 'tokscale_token: FAKE tokscale\nopenrouter_api_key: FAKE openrouter\nopencode_go_api_key: FAKE opencode go\n' > services.yaml
         sops --encrypt --age "$recipient" --input-type yaml --output-type yaml git.yaml > $out/git-hosting.yaml
         sops --encrypt --age "$recipient" --input-type yaml --output-type yaml services.yaml > $out/provider-services.yaml
         sed 's/^opencode_go_api_key:.*/opencode_go_api_key: FAKE rotated opencode go/' services.yaml > rotated.yaml
@@ -73,8 +73,6 @@ pkgs.testers.nixosTest {
         provider-services = "${fixtures}/provider-services.yaml";
       };
       enableTokscaleToken = true;
-      enableSyntheticApiKey = true;
-      enableExaApiKey = true;
       enableOpenRouterApiKey = true;
       enableOpencodeGoApiKey = true;
     };
@@ -129,12 +127,6 @@ pkgs.testers.nixosTest {
         tokscale = "/run/secrets/cli-auth/tokscale_token"
         machine.succeed("runuser -u alice -- cat " + tokscale + " | grep -qx 'FAKE tokscale'")
         machine.succeed("test $(stat -L -c '%a:%U' " + tokscale + ") = 400:alice")
-        pi_key = "/run/secrets/cli-auth/synthetic_api_key"
-        machine.succeed("runuser -u alice -- cat " + pi_key + " | grep -qx 'FAKE pi'")
-        machine.succeed("test $(stat -L -c '%a:%U' " + pi_key + ") = 400:alice")
-        exa = "/run/secrets/cli-auth/exa_api_key"
-        machine.succeed("runuser -u alice -- cat " + exa + " | grep -qx 'FAKE exa'")
-        machine.succeed("test $(stat -L -c '%a:%U' " + exa + ") = 400:alice")
         openrouter = "/run/secrets/cli-auth/openrouter_api_key"
         machine.succeed("runuser -u alice -- cat " + openrouter + " | grep -qx 'FAKE openrouter'")
         machine.succeed("test $(stat -L -c '%a:%U' " + openrouter + ") = 400:alice")
