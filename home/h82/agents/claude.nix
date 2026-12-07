@@ -189,8 +189,9 @@ let
   fff = import ./fff-server.nix { inherit pkgs; };
   decide = import ./decide-server.nix { inherit config pkgs; };
   deft = import ./deft-server.nix;
-  exa = import ./exa-server.nix { inherit config pkgs; };
-  context7 = import ./context7-server.nix { inherit config pkgs; };
+  exa = import ./exa-server.nix { inherit config; };
+  context7 = import ./context7-server.nix { inherit config; };
+  bearer = import ./bearer-header.nix { inherit pkgs; };
   declaredGlobalConfig = pkgs.writeText "claude-declared-global-config.json" (
     builtins.toJSON {
       set = globalConfigTier;
@@ -209,13 +210,17 @@ let
             type = "http";
             inherit (deft) url;
           };
+          # headersHelper runs at each connection and prints the Authorization
+          # header from the key file, so no key enters this file.
           entries.exa = {
-            type = "stdio";
-            inherit (exa) command;
+            type = "http";
+            inherit (exa) url;
+            headersHelper = "${bearer.claudeHeaders "exa" exa}";
           };
           entries.context7 = {
-            type = "stdio";
-            inherit (context7) command;
+            type = "http";
+            inherit (context7) url;
+            headersHelper = "${bearer.claudeHeaders "context7" context7}";
           };
         }
       ];

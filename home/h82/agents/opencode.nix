@@ -42,8 +42,8 @@ let
   fff = import ./fff-server.nix { inherit pkgs; };
   decide = import ./decide-server.nix { inherit config pkgs; };
   deft = import ./deft-server.nix;
-  exa = import ./exa-server.nix { inherit config pkgs; };
-  context7 = import ./context7-server.nix { inherit config pkgs; };
+  exa = import ./exa-server.nix { inherit config; };
+  context7 = import ./context7-server.nix { inherit config; };
 
   # The pstack plugin reads this sheet for the session-hook setting, and the
   # instructions array below loads its role lines into every session. OpenCode
@@ -167,13 +167,20 @@ let
               # Deft needs no login, so OpenCode is told not to probe for OAuth.
               oauth = false;
             };
+            # OpenCode substitutes {file:} when it reads its configuration, so
+            # the key stays in the key file. A missing file leaves a bare
+            # `Bearer`, which both services read as anonymous.
             exa = {
-              type = "local";
-              command = [ exa.command ];
+              type = "remote";
+              inherit (exa) url;
+              oauth = false;
+              headers.Authorization = "Bearer {file:${exa.keyFile}}";
             };
             context7 = {
-              type = "local";
-              command = [ context7.command ];
+              type = "remote";
+              inherit (context7) url;
+              oauth = false;
+              headers.Authorization = "Bearer {file:${context7.keyFile}}";
             };
           };
         }

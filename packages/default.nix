@@ -7,7 +7,6 @@ in
   agent-browser = import ./agent-browser.nix { inherit pkgs; };
   ctx7 = import ./ctx7.nix { inherit pkgs; };
   decide = import ./decide.nix { inherit pkgs; };
-  exa-mcp-server = import ./exa-mcp-server.nix { inherit pkgs; };
   impeccable = import ./impeccable.nix { inherit pkgs inputs; };
   orca = import ./orca.nix { inherit pkgs; };
 }
