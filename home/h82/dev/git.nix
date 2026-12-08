@@ -1,6 +1,12 @@
 { config, pkgs, ... }:
+let
+  gitBranchPolicy = import ../../../packages/git-branch-policy.nix { inherit pkgs; };
+in
 {
-  home.packages = [ pkgs.git-trim ];
+  home.packages = [
+    pkgs.git-trim
+    gitBranchPolicy
+  ];
 
   xdg.dataFile."gh/extensions/gh-stack/gh-stack" = {
     source = "${pkgs.gh-stack}/bin/gh-stack";
@@ -30,6 +36,19 @@
       # deletes, which rewrites HEAD in linked worktrees.
       trim.delete = "merged-local";
       trim.detach = false;
+      # A user-scope config hook rather than a file in each repository's
+      # hooks directory: it applies to every clone, and it still runs when a
+      # tool neutralizes hookdir hooks with `-c core.hooksPath=/dev/null`.
+      # `tests/git-branch-policy.nix` runs real pushes and commits against them.
+      hook."branch-name-policy-push" = {
+        event = "pre-push";
+        command = "${gitBranchPolicy}/bin/git-branch-policy pre-push";
+      };
+      hook."branch-name-policy-commit" = {
+        event = "pre-commit";
+        command = "${gitBranchPolicy}/bin/git-branch-policy pre-commit";
+      };
+
       gpg.program =
         if config.my.kind == "darwin" then
           "${(import ../../../packages/gpg-tools.nix { inherit pkgs; }).gitGpg}/bin/gpg-git"
