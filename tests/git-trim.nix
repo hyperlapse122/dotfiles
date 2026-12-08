@@ -88,8 +88,14 @@ pkgs.runCommand "git-trim-tests" { nativeBuildInputs = [ pkgs.git ]; } ''
     export XDG_CONFIG_HOME=$HOME/.config
     mkdir -p "$XDG_CONFIG_HOME/git"
     cp "$gitConfig" "$XDG_CONFIG_HOME/git/config"
-    # The rendered config signs every commit; the sandbox has no key.
-    export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=commit.gpgSign GIT_CONFIG_VALUE_0=false
+    # The rendered config signs every commit and carries the user-scope
+    # branch-name hooks. The sandbox has no key, and this fixture exists to prove
+    # what trim deletes, not what the hooks refuse, so both events are pinned off
+    # here; tests/git-branch-policy.nix is where they run.
+    export GIT_CONFIG_COUNT=3
+    export GIT_CONFIG_KEY_0=commit.gpgSign GIT_CONFIG_VALUE_0=false
+    export GIT_CONFIG_KEY_1=hook.pre-push.enabled GIT_CONFIG_VALUE_1=false
+    export GIT_CONFIG_KEY_2=hook.pre-commit.enabled GIT_CONFIG_VALUE_2=false
 
     confirm=$(git config --file "$XDG_CONFIG_HOME/git/config" --type=bool --get trim.confirm || true)
     [ "$confirm" = false ] && fail "trim.confirm turns off the deletion prompt"
