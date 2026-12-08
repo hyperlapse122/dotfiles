@@ -36,6 +36,7 @@ let
   darwinOnly = [
     "adguard"
     "google-drive"
+    "lark"
     "parallels"
     "tailscale-app"
   ];
