@@ -179,6 +179,16 @@
     DimDisplayWhenIdle=true
   '';
 
+  # KScreenLocker's own default is Autolock=true with a five-minute timeout, so
+  # with no kscreenlockerrc the session locks itself after five idle minutes.
+  # The file lives in /etc/xdg because the daemon reads kscreenlockerrc through
+  # KConfig's system cascade; the user's own file still wins for any key it
+  # sets, and LockOnResume stays at its default so a manual sleep still locks.
+  environment.etc."xdg/kscreenlockerrc".text = ''
+    [Daemon]
+    Autolock=false
+  '';
+
   environment.etc."xdg/dolphinrc".text = ''
     [General]
     HomeUrl=${config.my.user.home}
