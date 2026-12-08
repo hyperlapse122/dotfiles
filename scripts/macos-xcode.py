@@ -1,4 +1,4 @@
-"""Install the newest Xcode across release channels and select it after verification."""
+"""Install the newest stable Xcode and any newer prerelease, then select the newest after verification."""
 
 import argparse
 import errno
@@ -53,6 +53,7 @@ def read_account(source, identity, owner):
 APPLICATIONS = Path('/Applications')
 CATALOG = 'https://xcodereleases.com/data.json'
 CHANNELS = {'dp': 0, 'beta': 1, 'gmSeed': 2, 'rc': 3, 'gm': 4, 'release': 5}
+STABLE = CHANNELS['gm']
 
 
 def numeric(value):
@@ -73,7 +74,8 @@ def release_key(record):
     return numeric(version['number']), CHANNELS[name], int(sequence)
 
 
-def latest(catalog):
+def releases(catalog):
+    """Return the newest stable Xcode, followed by the newest prerelease when it is newer."""
     try:
         if not isinstance(catalog, list):
             raise ValueError()
@@ -88,15 +90,20 @@ def latest(catalog):
                 if 'arm64' not in architectures and 'universal' not in architectures:
                     continue
             candidates.append(record)
-        chosen = max(candidates, key=release_key)
-        numeric(chosen.get('requires'))
-        if not re.fullmatch(r'[A-Za-z0-9]+', chosen['version'].get('build', '')):
-            raise ValueError()
+        stable = max((r for r in candidates if release_key(r)[1] >= STABLE), key=release_key)
+        preview = max((r for r in candidates if release_key(r)[1] < STABLE), key=release_key, default=None)
+        chosen = [stable]
+        if preview is not None and release_key(preview) > release_key(stable):
+            chosen.append(preview)
+        for release in chosen:
+            numeric(release.get('requires'))
+            if not re.fullmatch(r'[A-Za-z0-9]+', release['version'].get('build', '')):
+                raise ValueError()
         return chosen
     except XcodeError:
         raise
     except (KeyError, TypeError, ValueError, AttributeError):
-        raise XcodeError('Cannot resolve the newest Xcode from complete release metadata.') from None
+        raise XcodeError('Cannot resolve the newest stable Xcode from complete release metadata.') from None
 
 
 def fetch_catalog():
@@ -228,11 +235,11 @@ def verify_candidate(app):
     run_command([clang, '--version'], env=env)
 
 
-def update(source, identity, owner):
-    release = latest(fetch_catalog())
+def install(release, source, identity, owner):
     required = release['requires']
     if numeric(host_version()) < numeric(required):
-        raise XcodeError('The newest Xcode requires macOS ' + required + ' or later; update macOS and rerun.')
+        raise XcodeError('Xcode ' + release['version']['number'] + ' requires macOS ' + required
+                         + ' or later; update macOS and rerun.')
     app = installed_candidate(release)
     if app is None:
         channel, sequence = next(iter(release['version']['release'].items()))
@@ -265,6 +272,13 @@ def update(source, identity, owner):
         if app is None:
             raise XcodeError('The installed Xcode does not match the selected release build.')
     verify_candidate(app)
+    return app
+
+
+def update(source, identity, owner):
+    chosen = releases(fetch_catalog())
+    apps = [install(release, source, identity, owner) for release in chosen]
+    release, app = chosen[-1], apps[-1]
     env = os.environ.copy()
     env.pop('DEVELOPER_DIR', None)
     current = run_command(['/usr/bin/xcode-select', '--print-path'], env=env, check=False).stdout.strip()
