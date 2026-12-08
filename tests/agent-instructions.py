@@ -9,7 +9,8 @@ import sys
 import tempfile
 
 DELIVERIES = {'claude': '.claude/CLAUDE.md',
-              'opencode': '.config/opencode/AGENTS.md'}
+              'opencode': '.config/opencode/AGENTS.md',
+              'pi': '.pi/agent/AGENTS.md'}
 TASK_GUIDE = 'task-guide.md'
 
 
