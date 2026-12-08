@@ -33,6 +33,7 @@ let
     ghostty-font = import ./ghostty-font.nix { inherit pkgs self; };
     ghostty-service = import ./ghostty-service.nix { inherit pkgs self; };
     ghq = import ./ghq.nix { inherit pkgs self; };
+    git-branch-policy = import ./git-branch-policy.nix { inherit pkgs self; };
     git-lfs = import ./git-lfs.nix { inherit pkgs self; };
     git-trim = import ./git-trim.nix { inherit pkgs self; };
     gpg-agent-no-cache = import ./gpg-agent-no-cache.nix { inherit pkgs self; };

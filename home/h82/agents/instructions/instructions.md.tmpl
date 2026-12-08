@@ -8,6 +8,12 @@ When work splits into several independent units, prefer orchestration: dispatch 
 Claude Code's `Workflow` tool and Ultracode run only with the user's own opt-in: the `ultracode` keyword, `/effort ultracode`, or an explicit request for a workflow. This instruction is not that opt-in.
 {{- end }}
 
+# Branches
+
+- Name a branch so its last two segments are `<type>/<kebab-slug>`, or its last segment is `main`, `master`, or `develop`. A deeper namespace before them is allowed. The checker is the authority; this sentence is orientation.
+- Before the first commit, run `git-branch-policy check "$(git branch --show-current)"`. If it fails, rename with `git branch -m <type>/<slug>`, then commit.
+- Names a tool creates are not exempt. A worktree checkout, a `gh pr checkout` ref, or an agent-made branch goes through the same check; the name's origin does not matter.
+
 # Design skills
 
 - When design work would benefit from a specialist skill, search the Deft MCP server with `search_skills` using generic skill terms only, and put no private project names, paths, code, or client details in a query.
