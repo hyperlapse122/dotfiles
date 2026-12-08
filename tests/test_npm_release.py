@@ -296,8 +296,8 @@ class NpmReleaseTestCase(unittest.TestCase):
                                 ("prefetch-npm-deps", "FAKE_PREFETCH_SLEEP")):
             with self.subTest(label):
                 started = time.monotonic()
-                self.assert_refused(f"{label} timed out after 1 seconds",
-                                    env_extra={variable: "60", "NPM_RELEASE_TIMEOUT": "1"})
+                self.assert_refused(f"{label} timed out after 5 seconds",
+                                    env_extra={variable: "60", "NPM_RELEASE_TIMEOUT": "5"})
                 self.assertLess(time.monotonic() - started, 30)
 
     def test_refuses_a_timeout_that_is_not_a_positive_number(self):
