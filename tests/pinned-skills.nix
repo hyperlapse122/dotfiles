@@ -139,6 +139,7 @@ let
   roots = [
     ".claude/skills"
     ".config/opencode/skills"
+    ".pi/agent/skills"
   ];
 
   registry = import ../home/h82/agents/pinned-skills-pin.nix;

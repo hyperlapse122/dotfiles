@@ -300,6 +300,7 @@ let
             map (root: "--root ${lib.escapeShellArg "${user.home.homeDirectory}/${root}"}") [
               ".claude/skills"
               ".config/opencode/skills"
+              ".pi/agent/skills"
             ]
           )
         }; do

@@ -28,13 +28,13 @@ let
   deliveryPaths = [
     ".claude/CLAUDE.md"
     ".config/opencode/AGENTS.md"
+    ".pi/agent/AGENTS.md"
   ];
   retiredPaths = [
     ".local/share/nix-config/claude-code-agents.json"
     ".local/share/nix-config/agent-instructions/task-guide.md"
     ".local/share/nix-config/agent-instructions/t3-guide.md"
     ".codex/AGENTS.md"
-    ".pi/agent/AGENTS.md"
     ".gemini/config/rules"
     ".grok/AGENTS.md"
     ".grok/rules/instructions.md"

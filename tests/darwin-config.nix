@@ -297,6 +297,7 @@ let
       koreanRoots = [
         ".claude/skills"
         ".config/opencode/skills"
+        ".pi/agent/skills"
       ];
       domainTargets = lib.concatMap (
         root:
@@ -325,6 +326,7 @@ let
       xcodeRoots = [
         ".claude/skills"
         ".config/opencode/skills"
+        ".pi/agent/skills"
       ];
       xcodeStep = name: activation.${name} or { };
       xcodeLines =
