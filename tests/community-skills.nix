@@ -41,6 +41,7 @@ let
   roots = [
     ".claude/skills"
     ".config/opencode/skills"
+    ".pi/agent/skills"
   ];
 
   fixtureTree = pkgs.runCommand "community-skill-fixture" { } ''

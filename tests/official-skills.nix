@@ -8,6 +8,7 @@ let
   roots = [
     ".claude/skills"
     ".config/opencode/skills"
+    ".pi/agent/skills"
   ];
   homes = map (entry: entry.user.home-files or null) configurations.userEntries;
 in
