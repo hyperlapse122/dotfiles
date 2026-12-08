@@ -81,11 +81,17 @@ print('fake-user fake-password')
         import io
         out = io.StringIO()
         installed = self.root / 'Xcode-26.0.0.app'
+        run_interactive = x.run_interactive
+        def install_only(argv, **kwargs):
+            if '/usr/bin/xcode-select' in argv:
+                raise AssertionError('the stable Xcode is already selected')
+            return run_interactive(argv, **kwargs)
         candidate = self.root / 'Xcode.app'
         with patch.dict(os.environ, self.env), patch.object(x, 'terminal_input', terminal):
-            with contextlib.redirect_stdout(out), patch.object(x, 'fetch_catalog', return_value=catalog), patch.object(x, 'host_version', return_value='26.0'), patch.object(x, 'installed_candidate', side_effect=[installed, None, candidate]), patch.object(x, 'verify_candidate') as verify, patch.object(x, 'run_command', return_value=subprocess.CompletedProcess([], 0, str(candidate / 'Contents/Developer'))):
+            with contextlib.redirect_stdout(out), patch.object(x, 'fetch_catalog', return_value=catalog), patch.object(x, 'host_version', return_value='26.0'), patch.object(x, 'installed_candidate', side_effect=[installed, None, candidate]), patch.object(x, 'verify_candidate') as verify, patch.object(x, 'run_command', return_value=subprocess.CompletedProcess([], 0, str(installed / 'Contents/Developer'))), patch.object(x, 'run_interactive', side_effect=install_only):
                 x.update(source, identity, owner)
                 self.assertEqual(verify.call_args_list, [unittest.mock.call(installed), unittest.mock.call(candidate)])
+                self.assertIn('Xcode 26.0 (S123) is ready.', out.getvalue())
             install_call = json.loads(self.log.read_text())
             self.assertEqual(install_call['args'][:2], ['install', '27.0 Beta 2'])
             self.assertNotIn('--no-aria2', install_call['args'])

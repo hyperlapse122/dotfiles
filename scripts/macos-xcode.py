@@ -1,4 +1,4 @@
-"""Install the newest stable Xcode and any newer prerelease, then select the newest after verification."""
+"""Install the newest stable Xcode and any newer prerelease, then select the stable one after verification."""
 
 import argparse
 import errno
@@ -278,7 +278,7 @@ def install(release, source, identity, owner):
 def update(source, identity, owner):
     chosen = releases(fetch_catalog())
     apps = [install(release, source, identity, owner) for release in chosen]
-    release, app = chosen[-1], apps[-1]
+    release, app = chosen[0], apps[0]
     env = os.environ.copy()
     env.pop('DEVELOPER_DIR', None)
     current = run_command(['/usr/bin/xcode-select', '--print-path'], env=env, check=False).stdout.strip()
