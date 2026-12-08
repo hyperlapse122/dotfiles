@@ -10,6 +10,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+import unittest.mock
 from unittest.mock import patch
 
 XCODE, CONTAINER, STATE = map(Path, sys.argv[1:4])
@@ -74,14 +75,23 @@ print('fake-user fake-password')
         def terminal():
             with open(os.devnull, 'rb') as f:
                 yield f, {}
+        stable = {'name': 'Xcode', 'version': {'number': '26.0', 'build': 'S123', 'release': {'release': 1}}, 'requires': '26.0'}
         release = {'name': 'Xcode', 'version': {'number': '27.0', 'build': 'A123', 'release': {'beta': 2}}, 'requires': '26.0'}
+        catalog = [stable, release]
         import io
         out = io.StringIO()
+        installed = self.root / 'Xcode-26.0.0.app'
+        run_interactive = x.run_interactive
+        def install_only(argv, **kwargs):
+            if '/usr/bin/xcode-select' in argv:
+                raise AssertionError('the stable Xcode is already selected')
+            return run_interactive(argv, **kwargs)
         candidate = self.root / 'Xcode.app'
         with patch.dict(os.environ, self.env), patch.object(x, 'terminal_input', terminal):
-            with contextlib.redirect_stdout(out), patch.object(x, 'fetch_catalog', return_value=[release]), patch.object(x, 'host_version', return_value='26.0'), patch.object(x, 'installed_candidate', side_effect=[None, candidate]), patch.object(x, 'verify_candidate') as verify, patch.object(x, 'run_command', return_value=subprocess.CompletedProcess([], 0, str(candidate / 'Contents/Developer'))):
+            with contextlib.redirect_stdout(out), patch.object(x, 'fetch_catalog', return_value=catalog), patch.object(x, 'host_version', return_value='26.0'), patch.object(x, 'installed_candidate', side_effect=[installed, None, candidate]), patch.object(x, 'verify_candidate') as verify, patch.object(x, 'run_command', return_value=subprocess.CompletedProcess([], 0, str(installed / 'Contents/Developer'))), patch.object(x, 'run_interactive', side_effect=install_only):
                 x.update(source, identity, owner)
-                verify.assert_called_once_with(candidate)
+                self.assertEqual(verify.call_args_list, [unittest.mock.call(installed), unittest.mock.call(candidate)])
+                self.assertIn('Xcode 26.0 (S123) is ready.', out.getvalue())
             install_call = json.loads(self.log.read_text())
             self.assertEqual(install_call['args'][:2], ['install', '27.0 Beta 2'])
             self.assertNotIn('--no-aria2', install_call['args'])
@@ -90,7 +100,7 @@ print('fake-user fake-password')
             self.assertNotIn('fake-user', out.getvalue())
             with (
                 patch.dict(os.environ, {'INTERRUPT_XCODES_INSTALL': '1'}),
-                patch.object(x, 'fetch_catalog', return_value=[release]),
+                patch.object(x, 'fetch_catalog', return_value=catalog),
                 patch.object(x, 'host_version', return_value='26.0'),
                 patch.object(x, 'installed_candidate', return_value=None),
                 contextlib.redirect_stdout(out),
@@ -123,7 +133,13 @@ print('fake-user fake-password')
     def test_release_selection_and_first_launch(self):
         def release(n, channel, seq=1):
             return {'name': 'Xcode', 'version': {'number': n, 'build': 'A1', 'release': {channel: seq}}, 'requires': '26.0'}
-        self.assertEqual(x.latest([release('26.0','release'), release('27.0','beta'), release('27.0','rc')])['version']['release'], {'rc': 1})
+        def channels(catalog):
+            return [(r['version']['number'], r['version']['release']) for r in x.releases(catalog)]
+        self.assertEqual(channels([release('26.0','release'), release('25.0','gm'), release('27.0','beta'), release('27.0','rc')]),
+                         [('26.0', {'release': 1}), ('27.0', {'rc': 1})])
+        self.assertEqual(channels([release('26.0','gm'), release('26.0','beta', 3)]), [('26.0', {'gm': 1})])
+        with self.assertRaises(x.XcodeError):
+            x.releases([release('27.0','beta')])
         events = []
         def run(args, **kwargs):
             events.append(args)
