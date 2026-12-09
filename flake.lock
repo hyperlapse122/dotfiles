@@ -349,11 +349,11 @@
         "nixpkgs-darwin-x64": "nixpkgs-darwin-x64"
       },
       "locked": {
-        "lastModified": 1796726637,
-        "narHash": "sha256-mMdvfTlIZ8jp02gZE1s7WxK/ozplkdENhPKRUcrHd/Y=",
+        "lastModified": 1796772048,
+        "narHash": "sha256-tiv1NvseJiIor84VOjmn8WHIj/QTKBnTr1lLDBa32ew=",
         "owner": "earendil-works",
         "repo": "pi",
-        "rev": "0e971d1d6448327c2533f40e13220f0675b7ae88",
+        "rev": "47bca3d7832386010c73952d5904da6e71d2e1b4",
         "type": "github"
       },
       "original": {
@@ -405,16 +405,16 @@
     "pstack-plugin": {
       "flake": false,
       "locked": {
-        "lastModified": 1796677188,
-        "narHash": "sha256-uTdy9XKLJOL4sHbxvIF0HZcsIplZC29v2jSyiU2yD5o=",
+        "lastModified": 1796731433,
+        "narHash": "sha256-IHKtoKfef0PZizsKo+5nA96N95gIIsn99fFrEYUlXDs=",
         "owner": "michael-denyer",
         "repo": "pstack-claude",
-        "rev": "c2463a4db9f83c3f19660ad0c946f5a73ec50fbc",
+        "rev": "dd13d7a8dd3fce3f477e57ecdd2e75775c8adbd4",
         "type": "github"
       },
       "original": {
         "owner": "michael-denyer",
-        "ref": "v0.9.179",
+        "ref": "v0.9.180",
         "repo": "pstack-claude",
         "type": "github"
       }
