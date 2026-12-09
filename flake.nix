@@ -44,7 +44,7 @@
     # is not a pin -- the agent-plugins check compares this input's locked
     # revision against that recorded value and fails when upstream moves it.
     pstack-plugin = {
-      url = "github:michael-denyer/pstack-claude/v0.9.180";
+      url = "github:michael-denyer/pstack-claude/v0.9.181";
       flake = false;
     };
     korean-skills = {
