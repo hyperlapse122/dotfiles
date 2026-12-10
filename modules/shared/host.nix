@@ -59,6 +59,45 @@
       };
     };
 
+    # The T3 Code settings that depend on what the host has. The rest of the
+    # application's settings are the same on every host and live in
+    # home/h82/t3code/settings.nix. These reach the Home Manager user through
+    # lib/host-facts.nix, which projects every option this module declares.
+    t3code = {
+      speech = {
+        modelId = lib.mkOption {
+          type = lib.types.str;
+          default = "handy-computer/parakeet-unified-en-0.6b-gguf";
+          description = "The speech-to-text model T3 Code loads on this host, named by the catalog id it downloads.";
+        };
+        acceleration = lib.mkOption {
+          type = lib.types.strMatching "(auto|cpu|gpu:.+)";
+          default = "auto";
+          description = "What T3 Code runs the speech models on: automatic detection, the CPU, or the GPU named after `gpu:`.";
+        };
+      };
+      voice.microphone = lib.mkOption {
+        type = lib.types.str;
+        default = "";
+        description = "The microphone T3 Code records from, as its device id; empty means the system default, which is the only value that survives a host whose device ids differ.";
+      };
+      desktop = {
+        exposure = lib.mkOption {
+          type = lib.types.enum [
+            "local-only"
+            "network-accessible"
+          ];
+          default = "local-only";
+          description = "Whether this host's T3 Code server listens only on this machine or on every interface.";
+        };
+        tailscaleServe = lib.mkOption {
+          type = lib.types.bool;
+          default = false;
+          description = "Whether T3 Code publishes this host's server over Tailscale Serve.";
+        };
+      };
+    };
+
     cuda.enable = lib.mkEnableOption "CUDA inference on NVIDIA-equipped hosts";
     nuphyGem80.enable = lib.mkEnableOption "device access for the NuPhy Gem80 configurator and firmware flashing";
     sshServer.enable = lib.mkEnableOption "an OpenSSH server that accepts only the user, authenticated by the OpenPGP card's authentication subkey (NixOS hosts only)";

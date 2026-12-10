@@ -120,6 +120,7 @@ let
       plasma-taskbar = import ./plasma-taskbar.nix { inherit pkgs self; };
       sops-recipients = import ./sops-recipients.nix { inherit pkgs self; };
       spotlight-exclusions = import ./spotlight-exclusions.nix { inherit pkgs; };
+      t3code = import ./t3code.nix { inherit pkgs self; };
       tailscale-single-router = import ./tailscale-single-router.nix { inherit pkgs configurations; };
       text-template = import ./text-template.nix { inherit pkgs; };
       tls-inspection-ca = import ./tls-inspection-ca.nix { inherit pkgs; };
