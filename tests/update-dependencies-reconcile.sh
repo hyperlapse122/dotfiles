@@ -87,6 +87,7 @@ EOF
   printf '{"version": "2.3.1", "platforms": {}}\n' >"$clone/packages/opencode-release.json"
   printf '{"version": "1.4.284", "platforms": {}}\n' >"$clone/packages/orca-release.json"
   printf '{"version": "0.1.14", "platforms": {}}\n' >"$clone/packages/t3code-release.json"
+  printf '{"runtimeVersion": "t3-2026.11.01", "runtimes": {}, "models": {}}\n' >"$clone/packages/t3code-speech-release.json"
   printf '{"version": "0.20.0"}\n' >"$clone/packages/acpx-release.json"
   printf '{"lockfileVersion": 3, "name": "acpx"}\n' >"$clone/packages/acpx/package-lock.json"
   printf '{"version": "3.0.0"}\n' >"$clone/packages/firecrawl-mcp-release.json"
@@ -175,6 +176,14 @@ case "\$*" in
       exit 1
     fi
     printf '{"version": "0.1.15", "platforms": {}}\n' >packages/t3code-release.json
+    ;;
+  "run .#t3code-speech-catalog -- --output packages/t3code-speech-release.json")
+    if [[ " \${FAIL_SOFT:-} " == *" t3code-speech-catalog "* ]]; then
+      printf '{"runtimeVersion": "partial' >packages/t3code-speech-release.json
+      echo "t3code-speech-catalog: the AppImage carries no catalog" >&2
+      exit 1
+    fi
+    printf '{"runtimeVersion": "t3-2026.11.30", "runtimes": {}, "models": {}}\n' >packages/t3code-speech-release.json
     ;;
   "run .#overlay-release -- --output packages/bun-pin.json"|"run .#overlay-release -- --output packages/overlay-fonts.json")
     echo "\$*" >>"$clone/overlay-calls.log"
@@ -265,6 +274,8 @@ grep -q '"2.3.2"' "$clone/packages/opencode-release.json" ||
   fail "update step did not update packages/orca-release.json"
 [[ $(jq -r .version "$clone/packages/t3code-release.json") == 0.1.15 ]] ||
   fail "update step did not update packages/t3code-release.json"
+[[ $(jq -r .runtimeVersion "$clone/packages/t3code-speech-release.json") == t3-2026.11.30 ]] ||
+  fail "update step did not refresh packages/t3code-speech-release.json"
 grep -q '"9.9.9"' "$clone/packages/acpx-release.json" &&
   grep -q '"new": true' "$clone/packages/acpx/package-lock.json" ||
   fail "update step did not update acpx pin and lock file"
@@ -299,6 +310,17 @@ done
   packages/firecrawl-local/Cargo.lock) ]] ||
   fail "soft-failing updaters left partial changes in their pin or lock files"
 pass 'soft-failing updaters (opencode, orca, t3code, acpx, ollama, firecrawl-mcp, firecrawl-local) warn, restore their files, and let the step continue'
+
+read -r status clone <<<"$(run_update_step update-speech-catalog-failure "FAIL_SOFT=t3code-speech-catalog")"
+((status == 0)) || fail "a failing speech catalog refresh aborted the update step: $(cat "$scratch/update-speech-catalog-failure-step.log")"
+grep -q '^::warning title=T3 Code speech catalog skipped::.*carries no catalog' \
+  "$scratch/update-speech-catalog-failure-step.log" ||
+  fail "the speech catalog warning omitted the failure: $(cat "$scratch/update-speech-catalog-failure-step.log")"
+[[ -z $("$git_bin" -C "$clone" status --porcelain packages/t3code-speech-release.json) ]] ||
+  fail "a failing speech catalog refresh left a partial catalog"
+[[ $(jq -r .runtimeVersion "$clone/packages/t3code-speech-release.json") == t3-2026.11.01 ]] ||
+  fail "a failing speech catalog refresh changed the catalog"
+pass 'a failing speech catalog refresh warns, restores the catalog, and lets the step continue'
 
 read -r status clone <<<"$(run_update_step update-claude-code-failure "FAIL_SOFT=claude-code")"
 ((status == 0)) || fail "a failing Claude Code release aborted the update step"
@@ -338,6 +360,7 @@ printf '{"version": "0.21.0"}\n' >"$clone/packages/acpx-release.json"
 printf '{"version": "2.3.2", "platforms": {}}\n' >"$clone/packages/opencode-release.json"
 printf '{"version": "1.4.285", "platforms": {}}\n' >"$clone/packages/orca-release.json"
 printf '{"version": "0.1.15", "platforms": {}}\n' >"$clone/packages/t3code-release.json"
+printf '{"runtimeVersion": "t3-2026.11.30", "runtimes": {}, "models": {}}\n' >"$clone/packages/t3code-speech-release.json"
 printf '{"version": "2.1.0"}\n' >"$clone/packages/claude-code-manifest.json"
 printf '{"lockfileVersion": 3, "name": "acpx", "new": true}\n' >"$clone/packages/acpx/package-lock.json"
 printf '{"version": "3.1.0"}\n' >"$clone/packages/firecrawl-mcp-release.json"
@@ -351,7 +374,7 @@ sed -i 's/5555555555555555555555555555555555555555/66666666666666666666666666666
 (cd "$clone" && bash -e -c "$push_script") >"$scratch/pin-bumps-step.log" 2>&1 ||
   fail "the push step failed on the per-pin updates: $(tail -n 5 "$scratch/pin-bumps-step.log")"
 commits=$("$git_bin" -C "$clone" log --reverse --format='%H %s' "$base_sha..HEAD")
-[[ $(wc -l <<<"$commits") == 11 ]] || fail "expected 11 per-pin commits, found: $commits"
+[[ $(wc -l <<<"$commits") == 12 ]] || fail "expected 12 per-pin commits, found: $commits"
 for expected in \
   'chore(packages): bump ant to 2.0.0|packages/ant-release.json' \
   'chore(packages): refresh ollama-release|packages/ollama-release.json' \
@@ -363,6 +386,7 @@ for expected in \
   'chore(packages): bump opencode to 2.3.2|packages/opencode-release.json' \
   'chore(packages): bump orca to 1.4.285|packages/orca-release.json' \
   'chore(packages): bump t3code to 0.1.15|packages/t3code-release.json' \
+  'chore(packages): refresh the t3 code speech catalog|packages/t3code-speech-release.json' \
   'chore(agents): bump pstack to v0.9.177|flake.lock flake.nix home/h82/agents/agent-plugin-pins.nix'; do
   subject=${expected%%|*} want=${expected#*|}
   sha=$(awk -v s="$subject" '{ sha = $1; sub(/^[^ ]+ /, "") } $0 == s { print sha }' <<<"$commits")

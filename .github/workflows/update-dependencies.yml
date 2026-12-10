@@ -253,10 +253,12 @@ jobs:
           # new pin names, and only runs when the version moved: the catalog
           # cannot change while the version stands.
           if [ -n "$(git status --porcelain -- packages/t3code-release.json)" ]; then
-            if ! nix run .#t3code-speech-catalog -- --output packages/t3code-speech-release.json; then
-              echo "::warning title=T3 Code speech catalog skipped::t3code-speech-catalog failed; keeping the current catalog in packages/t3code-speech-release.json."
+            speech_log=$(mktemp)
+            if ! nix run .#t3code-speech-catalog -- --output packages/t3code-speech-release.json 2>"$speech_log"; then
+              echo "::warning title=T3 Code speech catalog skipped::t3code-speech-catalog failed; keeping the current catalog. $(tail -n 1 "$speech_log")"
               git checkout -- packages/t3code-speech-release.json
             fi
+            rm -f "$speech_log"
           fi
 
           # 13. Refresh Prezto and every recursively pinned submodule.
