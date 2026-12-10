@@ -121,6 +121,10 @@ let
       sops-recipients = import ./sops-recipients.nix { inherit pkgs self; };
       spotlight-exclusions = import ./spotlight-exclusions.nix { inherit pkgs; };
       t3code = import ./t3code.nix { inherit pkgs self; };
+      t3code-speech-catalog = import ./t3code-speech-catalog.nix { inherit pkgs; };
+      # Builds the tool the scheduled update runs, which the evaluation-only
+      # flake job would otherwise never reach on a Linux runner.
+      t3code-speech-catalog-tool = import ../packages/t3code-speech-catalog.nix { inherit pkgs; };
       tailscale-single-router = import ./tailscale-single-router.nix { inherit pkgs configurations; };
       text-template = import ./text-template.nix { inherit pkgs; };
       tls-inspection-ca = import ./tls-inspection-ca.nix { inherit pkgs; };
