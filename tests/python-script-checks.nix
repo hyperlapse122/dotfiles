@@ -60,6 +60,9 @@ in
   t3code-release =
     releaseScriptCheck "t3code-release" ../scripts/t3code-release
       ./test_t3code_release.py;
+  t3code-speech-catalog =
+    pythonScriptCheck "t3code-speech-catalog" ../scripts/t3code-speech-catalog
+      ./test_t3code_speech_catalog.py;
   opencode-auth-sync =
     pythonScriptCheck "opencode-auth-sync" ../scripts/opencode-auth-sync
       ./test_opencode_auth_sync.py;

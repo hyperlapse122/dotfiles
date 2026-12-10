@@ -37,6 +37,7 @@ in
   acpx = import ./acpx.nix { inherit pkgs; };
   tanstack-intent = import ./tanstack-intent.nix { inherit pkgs; };
   t3code-release = agentTools.t3codeRelease;
+  t3code-speech-catalog = import ./t3code-speech-catalog.nix { inherit pkgs; };
   t3code = import ./t3code.nix { inherit pkgs; };
   opencode-go-models-watch = agentTools.opencodeGoModelsWatch;
   synthetic-models-watch = agentTools.syntheticModelsWatch;
