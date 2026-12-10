@@ -33,6 +33,12 @@ let
     "expo-data-fetching"
   ];
 
+  # design-lenses references written in this repository rather than taken from impeccable.
+  inTreeLensReferences = [
+    "ai-interaction.md"
+    "ux-flows.md"
+  ];
+
   lensReferences = [
     "adapt.md"
     "adapt.native.md"
@@ -368,13 +374,15 @@ let
       "references"
     ]
     + entriesCheck "~/${target}/references on ${label}" "$dir/references" (
-      lensReferences ++ [ "ux-flows.md" ]
+      lensReferences ++ inTreeLensReferences
     )
-    + ''
-      if ! cmp -s "$dir/references/ux-flows.md" ${../home/h82/agents/skills/design-lenses/ux-flows.md}; then
-        echo ${esc "the ux-flows reference of ~/${target} on ${label} differs from its source"} >&2
+    + lib.concatMapStrings (file: ''
+      if ! cmp -s "$dir/references/${file}" ${../home/h82/agents/skills/design-lenses + "/${file}"}; then
+        echo ${esc "the ${file} reference of ~/${target} on ${label} differs from its source"} >&2
         failed=1
       fi
+    '') inTreeLensReferences
+    + ''
       if ! cmp -s "$dir/SKILL.md" ${../home/h82/agents/skills/design-lenses/SKILL.md}; then
         echo ${esc "the SKILL.md of ~/${target} on ${label} differs from the in-tree design-lenses wrapper"} >&2
         failed=1

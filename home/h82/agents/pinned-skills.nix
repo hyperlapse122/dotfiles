@@ -93,6 +93,7 @@ let
     mkdir -p $out/references
     cp --no-preserve=mode ${./skills/design-lenses/SKILL.md} $out/SKILL.md
     cp --no-preserve=mode ${./skills/design-lenses/ux-flows.md} $out/references/ux-flows.md
+    cp --no-preserve=mode ${./skills/design-lenses/ai-interaction.md} $out/references/ai-interaction.md
     ${lib.concatMapStringsSep "\n" (
       file:
       "cp --no-preserve=mode ${esc "${impeccableSrc}/${impeccable.referencePath}/${file}"} $out/references/"
