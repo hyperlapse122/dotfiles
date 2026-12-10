@@ -13,7 +13,6 @@
     ./fonts.nix
     ./xcode.nix
     ./app-store.nix
-    ./retired-casks.nix
     ./tls-inspection-ca.nix
     ./network-recovery.nix
     ./wired-network.nix

@@ -34,10 +34,6 @@ in
         (import ../packages/gpg-tools.nix { inherit pkgs; }).restoreAgeIdentity
       }/bin/restore-age-identity"
       ./restore-age-identity.py;
-  retire-t3 = pythonScriptCheckWith {
-    python = (import ../packages/agent-tools.nix { inherit pkgs; }).agentSettingsPython;
-    modules = [ ../scripts/agent-settings ];
-  } "retire-t3" ../scripts/retire-t3 ./test_retire_t3.py;
   overlay-release =
     pythonScriptCheck "overlay-release" ../scripts/overlay-release
       ./test_overlay_release.py;
@@ -61,6 +57,9 @@ in
     releaseScriptCheck "opencode-release" ../scripts/opencode-release
       ./test_opencode_release.py;
   orca-release = releaseScriptCheck "orca-release" ../scripts/orca-release ./test_orca_release.py;
+  t3code-release =
+    releaseScriptCheck "t3code-release" ../scripts/t3code-release
+      ./test_t3code_release.py;
   opencode-auth-sync =
     pythonScriptCheck "opencode-auth-sync" ../scripts/opencode-auth-sync
       ./test_opencode_auth_sync.py;

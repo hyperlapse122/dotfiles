@@ -27,9 +27,9 @@ pkgs.runCommand "agent-settings-tests" { nativeBuildInputs = [ agentSettingsPyth
   # interpreter carries tomlkit: a comment and a table the merge does
   # not own must survive, and the declared leaves start divergent.
   mkdir -p home/settings
-  printf '# keep me\ncheck_for_update_on_startup = true\ndeveloper_instructions = "stale"\n\n[features]\nmemories = true\n\n[plugins."x"]\nenabled = true\n' \
+  printf '# keep me\ncheck_for_update_on_startup = true\n\n[features]\nmemories = true\n\n[plugins."x"]\nenabled = true\n' \
     > home/settings/config.toml
-  printf '{"remove":["developer_instructions"],"setPaths":[{"path":["check_for_update_on_startup"],"value":false},{"path":["features","memories"],"value":false},{"path":["features","daemon_auto_start"],"value":false}]}\n' \
+  printf '{"setPaths":[{"path":["check_for_update_on_startup"],"value":false},{"path":["features","memories"],"value":false},{"path":["features","daemon_auto_start"],"value":false}]}\n' \
     > declared.json
   env -i ${packaged}/bin/agent-settings --format toml --label Test \
     --settings "$PWD/home/settings/config.toml" --declared "$PWD/declared.json"

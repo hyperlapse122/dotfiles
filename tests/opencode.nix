@@ -13,15 +13,12 @@
     `opencode-serving-model` helper.
   - `opencodeSettings` runs after installPackages, and no Home Manager file
     targets ~/.config/opencode/opencode.json, which OpenCode rewrites.
-  - Applied in a scratch HOME over a seed that holds the owner's unpinned
-    retired Compound Engineering plugin entry, another plugin, a user key, and a
-    user model, the merge sets `update` to `disable`, `shell` to Nix Bash, and
+  - Applied in a scratch HOME over a seed that holds another plugin, a user
+    key, and a user model, the merge sets `update` to `disable`, `shell` to Nix Bash, and
     the root model to `opencode-go/minimax-m4`,
     owns `policies` so OpenCode Go is the only usable provider,
-    drops the Compound Engineering entry, leaves one pinned pstack entry beside
-    the other plugin, writes every model of the Go
-    snapshot, declares no Synthetic or Anthropic model and creates no
-    Anthropic path, and keeps the user's key and models. Running the activation
+    leaves one pinned pstack entry beside the other plugin, writes every
+    model of the Go snapshot, and keeps the user's key and models. Running the activation
     in the scratch HOME also proves the merger is aimed at that file and that a
     merger refusal fails the activation. The expected Go rows are computed here
     from the raw snapshot, not from the module.
@@ -105,7 +102,6 @@ let
     fi
   '';
 
-  retiredPrefix = "compound-engineering@";
   pstackRepository = "pstack@git+https://github.com/${pins.pstack.upstream}";
   pstackSpec = "${pstackRepository}.git#${pins.pstack.expectedRev}";
 
@@ -188,21 +184,8 @@ let
         prefix = sheetPath home;
         value = sheetPath home;
       }
-      {
-        path = [ "plugins" ];
-        prefix = retiredPrefix;
-        value = null;
-      }
     ];
     ownEntries = [
-      {
-        path = [
-          "providers"
-          "synthetic"
-          "models"
-        ];
-        entries = { };
-      }
       {
         path = [
           "providers"
@@ -210,14 +193,6 @@ let
           "models"
         ];
         entries = expectedGo;
-      }
-      {
-        path = [
-          "providers"
-          "anthropic"
-          "models"
-        ];
-        entries = { };
       }
       {
         path = [
@@ -256,14 +231,10 @@ let
       (sheetPath home)
     ];
     plugins = [
-      "${retiredPrefix}git+https://github.com/EveryInc/compound-engineering-plugin.git"
       "other-plugin@npm:other-plugin"
     ];
     providers = {
-      synthetic.models = {
-        "hf:moonshotai/Kimi-K3".name = "stale name";
-        my-own-model = userModel;
-      };
+      opencode-go.models.my-own-model = userModel;
       custom.models.tiny.name = "Tiny";
     };
     # A declared server hand-edited, a hand-added server, and a key beside the
@@ -296,11 +267,9 @@ let
       pstackSpec
     ];
     providers = {
-      synthetic.models = {
-        "hf:moonshotai/Kimi-K3".name = "stale name";
+      opencode-go.models = expectedGo // {
         my-own-model = userModel;
       };
-      opencode-go.models = expectedGo;
       custom.models.tiny.name = "Tiny";
     };
     mcp = {

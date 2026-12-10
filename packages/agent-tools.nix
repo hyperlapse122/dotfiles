@@ -103,6 +103,9 @@ let
   # Resolves the newest stable Orca release and its deb and macOS zip digests.
   orcaRelease = releaseHelper "orca-release" ../scripts/orca-release;
 
+  # Resolves the newest stable T3 Code release and its AppImage and macOS zip digests.
+  t3codeRelease = releaseHelper "t3code-release" ../scripts/t3code-release;
+
   # Seeds OpenCode's credential store from the published API key files.
   opencodeAuthSync = pythonHelper "opencode-auth-sync" ../scripts/opencode-auth-sync;
 
@@ -159,6 +162,7 @@ in
     preztoRelease
     opencodeRelease
     orcaRelease
+    t3codeRelease
     opencodeAuthSync
     opencodeServingModel
     npmRelease

@@ -3,7 +3,6 @@ import hashlib
 import json
 import os
 from pathlib import Path
-import shutil
 import subprocess
 import sys
 import tempfile
@@ -11,7 +10,6 @@ import tempfile
 DELIVERIES = {'claude': '.claude/CLAUDE.md',
               'opencode': '.config/opencode/AGENTS.md',
               'pi': '.pi/agent/AGENTS.md'}
-TASK_GUIDE = 'task-guide.md'
 
 
 def body(home, harness):
@@ -116,8 +114,6 @@ def exercise(template, helper, renderer, kind, receipts):
             subprocess.run([sys.executable, helper, '--context', str(context), '--template', str(source),
                             '--renderer', renderer, '--home', str(root), '--kreadconfig', str(kread)], check=True)
         render()
-        assert not (root / '.gemini').exists(), 'retired Gemini instructions were delivered'
-        assert not (root / '.codex').exists(), 'retired Codex instructions were delivered'
         for harness in DELIVERIES:
             text = body(root, harness)
             assert text.startswith('# Orchestration\n'), harness
@@ -148,49 +144,15 @@ def main():
     for entry in json.loads(Path(sys.argv[2]).read_text()):
         assert set(entry['delivery_paths']) == set(DELIVERIES.values()), entry['name']
         assert entry['key'] in Path(entry['git']).read_text(), entry['name']
-        cleanup = entry['cleanup']
-        assert cleanup, f"{entry['name']}: missing legacyInstructionGuides"
         with tempfile.TemporaryDirectory() as directory:
             home = Path(directory)
             env = dict(os.environ, HOME=str(home))
             env.pop('DRY_RUN', None)
-            guides = home / '.local/share/nix-config/agent-instructions'
-
-            def run(script, script_env=env):
-                subprocess.run(['bash', '-eu', '-c', script], env=script_env, check=True)
-
-            def seed_links():
-                guides.mkdir(parents=True)
-                (guides / TASK_GUIDE).symlink_to(entry['git'])
-
-            seed_links()
-            keep = guides / 'keep.md'
-            keep.write_text('unexpected user file\n')
-            run(cleanup)
-            assert not (guides / TASK_GUIDE).exists(), f'{TASK_GUIDE} survived the migration'
-            assert keep.read_text() == 'unexpected user file\n'
-            keep.unlink()
-            run(cleanup)
-            run(cleanup)
-            assert not guides.exists(), 'the legacy directory survived an empty migration'
-
-            seed_links()
-            run(cleanup, dict(env, DRY_RUN='1'))
-            assert (guides / TASK_GUIDE).is_symlink(), f'DRY_RUN removed {TASK_GUIDE}'
-            shutil.rmtree(guides)
-
-            guides.mkdir(parents=True)
-            (guides / TASK_GUIDE).symlink_to(guide)
-            run(cleanup)
-            assert os.readlink(guides / TASK_GUIDE) == str(guide)
-
             for delivery in DELIVERIES.values():
                 destination = home / delivery
                 destination.parent.mkdir(parents=True, exist_ok=True)
                 destination.write_text('Previous personal instructions\n')
-            run(entry['activation'])
-            assert os.readlink(guides / TASK_GUIDE) == str(guide)
-            assert not (home / '.codex').exists(), 'retired Codex instructions were delivered'
+            subprocess.run(['bash', '-eu', '-c', entry['activation']], env=env, check=True)
             for harness in DELIVERIES:
                 destination = home / DELIVERIES[harness]
                 assert destination.is_file() and not destination.is_symlink()

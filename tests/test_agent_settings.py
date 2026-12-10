@@ -58,8 +58,8 @@ class MergeTests(unittest.TestCase):
         self.declared = Path(self.tmp.name) / 'declared.json'
         self.declare(DECLARED)
 
-    def declare(self, assign, remove=None):
-        self.declared.write_text(json.dumps({'set': assign, 'remove': remove or []}))
+    def declare(self, assign):
+        self.declared.write_text(json.dumps({'set': assign}))
 
     def seed(self, data=None):
         self.settings.parent.mkdir(parents=True, exist_ok=True)
@@ -149,37 +149,6 @@ class MergeTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.merge()
         self.assertEqual(self.read(), EXISTING)
-
-    def test_refuses_a_remove_list_that_is_not_names(self):
-        self.seed()
-        self.declare(DECLARED, remove=[{'model': True}])
-        with self.assertRaises(ValueError):
-            self.merge()
-        self.assertEqual(self.read(), EXISTING)
-
-    def test_refuses_a_key_declared_as_both_set_and_removed(self):
-        self.seed()
-        self.declare(DECLARED, remove=['model'])
-        with self.assertRaises(ValueError):
-            self.merge()
-        self.assertEqual(self.read(), EXISTING)
-
-    def test_retired_key_is_dropped_and_others_survive(self):
-        self.seed()
-        self.declare(DECLARED, remove=['themePreference'])
-        self.merge()
-        result = self.read()
-        self.assertNotIn('themePreference', result)
-        self.assertEqual(result['numStartups'], EXISTING['numStartups'])
-        self.assertEqual(result['model'], DECLARED['model'])
-
-    def test_retiring_an_absent_key_is_a_no_op(self):
-        self.seed()
-        self.merge()
-        before = self.settings.stat().st_mtime_ns
-        self.declare(DECLARED, remove=['neverPresent'])
-        self.merge()
-        self.assertEqual(self.settings.stat().st_mtime_ns, before)
 
     def test_preserves_a_write_that_lands_while_merging(self):
         # The file has another writer. A plain read-modify-write would discard
@@ -335,7 +304,6 @@ class MergeTests(unittest.TestCase):
         self.assertEqual(self.read(), EXISTING)
 
 
-
 # Tokscale nests preferences one level down, beside runtime state it writes
 # itself.  Every nested object below already carries siblings the declaration
 # does not name, and the declared leaves start at other values, so a merger that
@@ -362,9 +330,8 @@ class NestedPathTests(unittest.TestCase):
         self.declared = Path(self.tmp.name) / 'declared.json'
         self.declare(NESTED_PATHS, assign={'colorPalette': 'blue'})
 
-    def declare(self, paths, assign=None, remove=None):
-        self.declared.write_text(json.dumps(
-            {'set': assign or {}, 'remove': remove or [], 'setPaths': paths}))
+    def declare(self, paths, assign=None):
+        self.declared.write_text(json.dumps({'set': assign or {}, 'setPaths': paths}))
 
     def seed(self, data=None):
         self.settings.parent.mkdir(parents=True, exist_ok=True)
@@ -481,11 +448,6 @@ class NestedPathTests(unittest.TestCase):
         self.declare(NESTED_PATHS, assign={'scanner': 'x'})
         self.assert_refused_untouched('scanner')
 
-    def test_refuses_a_path_whose_first_key_is_removed(self):
-        self.seed()
-        self.declare(NESTED_PATHS, remove=['autosubmit'])
-        self.assert_refused_untouched('autosubmit')
-
     def test_refuses_overlapping_paths(self):
         # One path running through another's leaf would either replace a
         # declared scalar with an object or be refused only at run time,
@@ -542,7 +504,7 @@ class NestedPathTests(unittest.TestCase):
         # that edited the read objects in place would always compare equal and
         # never write.
         current = json.loads(json.dumps(NESTED_EXISTING))
-        merger.apply(current, {}, [], [(['scanner', 'bucketTimezone'], 'Asia/Seoul')])
+        merger.apply(current, {}, [(['scanner', 'bucketTimezone'], 'Asia/Seoul')])
         self.assertEqual(current, NESTED_EXISTING)
 
     def test_flat_declarations_behave_as_before(self):
@@ -551,12 +513,12 @@ class NestedPathTests(unittest.TestCase):
         outputs = []
         for extra in ({}, {'setPaths': []}):
             self.seed(EXISTING)
-            self.declared.write_text(json.dumps(dict({'set': DECLARED, 'remove': ['numStartups']}, **extra)))
+            self.declared.write_text(json.dumps(dict({'set': DECLARED}, **extra)))
             self.merge()
             outputs.append(self.settings.read_bytes())
         self.assertEqual(outputs[0], outputs[1])
         result = json.loads(outputs[0])
-        self.assertEqual(result, dict({k: v for k, v in EXISTING.items() if k != 'numStartups'}, **DECLARED))
+        self.assertEqual(result, dict(EXISTING, **DECLARED))
 
     def test_process_merges_nested_paths(self):
         self.seed()
@@ -679,19 +641,14 @@ class OwnedKeyTests(unittest.TestCase):
         self.assertEqual((before.st_ino, before.st_mtime_ns), (after.st_ino, after.st_mtime_ns))
 
     def test_owned_value_is_not_aliased_to_the_declaration(self):
-        assign, retire, paths, _, owned, upserts, *_ = merger.declaration(self.declared)
-        merged = merger.apply({}, assign, retire, paths, owned, upserts)
+        assign, paths, owned, upserts, *_ = merger.declaration(self.declared)
+        merged = merger.apply({}, assign, paths, owned, upserts)
         merged['repo-owned']['enabled'] = False
         self.assertTrue(owned['repo-owned']['enabled'])
 
     def test_refuses_a_key_both_owned_and_set(self):
         self.seed()
         self.declare(set={'repo-owned': 'flat'})
-        self.assert_refused_untouched('repo-owned')
-
-    def test_refuses_a_key_both_owned_and_removed(self):
-        self.seed()
-        self.declare(remove=['repo-owned'])
         self.assert_refused_untouched('repo-owned')
 
     def test_refuses_a_path_through_an_owned_key(self):
@@ -739,7 +696,6 @@ trust_level = "trusted"
 
 TOML_DECLARED = {
     'set': {'check_for_update_on_startup': False},
-    'remove': ['developer_instructions'],
     'setPaths': [
         {'path': ['features', 'in_app_updates'], 'value': False},
         {'path': ['features', 'daemon_auto_start'], 'value': False},
@@ -844,23 +800,6 @@ class TomlTests(unittest.TestCase):
         merger.merge(self.settings.with_suffix('.json'), self.declared)
         self.assertEqual(json.loads(self.settings.with_suffix('.json').read_text()), {'model': None})
 
-    def test_remove_drops_a_top_level_key_and_keeps_sibling_tables(self):
-        self.seed()
-        self.declare(dict(TOML_DECLARED, remove=['model', 'developer_instructions']))
-        self.merge()
-        result = self.read()
-        self.assertNotIn('model', result)
-        self.assertNotIn('developer_instructions', result)
-        self.assertEqual(result['plugins'], {'x': {'enabled': True}})
-        self.assertEqual(result['marketplaces'], {'y': {'source': 'https://example.invalid/y.git'}})
-        self.assertEqual(result['projects'], {'/home/h82/src': {'trust_level': 'trusted'}})
-
-    def test_the_retired_developer_instructions_key_goes(self):
-        self.seed()
-        self.merge()
-        self.assertNotIn('developer_instructions', self.read())
-        self.assertNotIn('stale text', self.settings.read_text())
-
     def test_second_run_does_not_rewrite_the_file(self):
         self.seed()
         self.merge()
@@ -871,8 +810,8 @@ class TomlTests(unittest.TestCase):
 
     def test_does_not_mutate_the_read_document(self):
         current = tomlkit.parse(TOML_EXISTING)
-        assign, retire, paths, _, owned, upserts, *_ = merger.declaration(self.declared, fmt='toml')
-        merger.apply(current, assign, retire, paths, owned, upserts)
+        assign, paths, owned, upserts, *_ = merger.declaration(self.declared, fmt='toml')
+        merger.apply(current, assign, paths, owned, upserts)
         self.assertEqual(tomlkit.dumps(current), TOML_EXISTING)
 
     def test_process_merges_toml(self):
@@ -1017,7 +956,7 @@ class UpsertPathTests(unittest.TestCase):
 
     def test_does_not_mutate_the_read_document(self):
         current = json.loads(json.dumps(UPSERT_EXISTING))
-        merger.apply(current, {}, [], [], {}, [(UPSERT_ENV, 'name', UPSERT_ENTRY)])
+        merger.apply(current, {}, [], {}, [(UPSERT_ENV, 'name', UPSERT_ENTRY)])
         self.assertEqual(current, UPSERT_EXISTING)
 
     def test_collapses_later_duplicates_so_the_declared_value_wins(self):
@@ -1058,10 +997,9 @@ class UpsertPathTests(unittest.TestCase):
             with self.subTest(document=document):
                 self.assert_refused(document)
 
-    def test_refuses_an_upsert_on_a_key_set_removed_or_owned(self):
+    def test_refuses_an_upsert_on_a_key_set_or_owned(self):
         entry = {'path': UPSERT_ENV, 'key': 'name', 'value': UPSERT_ENTRY}
         for field in ({'set': {'providerInstances': 1}},
-                      {'remove': ['providerInstances']},
                       {'own': {'providerInstances': {}}}):
             with self.subTest(field=field):
                 self.assert_refused(dict(field, upsertPaths=[entry]))
@@ -1160,18 +1098,6 @@ class PrefixEntryTests(unittest.TestCase):
         self.merge()
         self.assertEqual(self.read(), {'plugins': [PREFIX_VALUE]})
 
-    def test_null_value_retires_every_entry_under_the_prefix(self):
-        self.seed({'plugins': [PREFIX + 'v3.30.0', USER_PLUGIN, PREFIX_VALUE]})
-        self.declare(None)
-        self.merge()
-        self.assertEqual(self.read()['plugins'], [USER_PLUGIN])
-
-    def test_retiring_from_an_absent_list_adds_nothing(self):
-        self.seed({'model': 'x'})
-        self.declare(None)
-        self.merge()
-        self.assertEqual(self.read(), {'model': 'x'})
-
     def test_non_string_entries_stay(self):
         entry = ['tuple-plugin', {'option': True}]
         self.seed({'plugins': [entry, PREFIX + 'v3.30.0']})
@@ -1201,7 +1127,7 @@ class PrefixEntryTests(unittest.TestCase):
 
     def test_does_not_mutate_the_read_document(self):
         current = {'plugins': [PREFIX + 'v3.30.0']}
-        merger.apply(current, {}, [], [], prefixes=[(['plugins'], PREFIX, PREFIX_VALUE)])
+        merger.apply(current, {}, [], prefixes=[(['plugins'], PREFIX, PREFIX_VALUE)])
         self.assertEqual(current, {'plugins': [PREFIX + 'v3.30.0']})
 
     def assert_refused(self, document, seeded=None):
@@ -1239,7 +1165,6 @@ class PrefixEntryTests(unittest.TestCase):
     def test_refuses_a_path_another_declaration_touches(self):
         entry = {'path': ['plugins'], 'prefix': PREFIX, 'value': PREFIX_VALUE}
         for field in ({'set': {'plugins': 1}},
-                      {'remove': ['plugins']},
                       {'own': {'plugins': []}},
                       {'setPaths': [{'path': ['plugins', 'x'], 'value': 1}]},
                       {'upsertPaths': [{'path': ['plugins'], 'key': 'name', 'value': {'name': 'a'}}]},
@@ -1274,461 +1199,7 @@ class PrefixEntryTests(unittest.TestCase):
         self.assertEqual(self.read()['plugins'], [USER_PLUGIN, PREFIX_VALUE])
 
 
-REMOVE_EXISTING = {
-    'colorPalette': 'blue',
-    'scanner': {'bucketTimezone': 'Asia/Seoul', 'retired': 'stale', 'live': 'keep'},
-    'autosubmit': {'enabled': False},
-}
 
-
-class RemovePathTests(unittest.TestCase):
-    def setUp(self):
-        self.tmp = tempfile.TemporaryDirectory()
-        self.addCleanup(self.tmp.cleanup)
-        self.settings = Path(self.tmp.name) / 'home/.config/tokscale/settings.json'
-        self.declared = Path(self.tmp.name) / 'declared.json'
-        self.declare([{'path': ['scanner'], 'key': 'retired'}],
-                     assign={'colorPalette': 'blue'})
-
-    def declare(self, removes, assign=None, **fields):
-        document = {'set': assign or {}, 'remove': [], 'removePaths': removes}
-        document.update(fields)
-        self.declared.write_text(json.dumps(document))
-
-    def seed(self, data=None):
-        self.settings.parent.mkdir(parents=True, exist_ok=True)
-        self.settings.write_text(json.dumps(data if data is not None else REMOVE_EXISTING, indent=2))
-        self.settings.chmod(0o600)
-
-    def merge(self):
-        merger.merge(self.settings, self.declared)
-
-    def read(self):
-        return json.loads(self.settings.read_text())
-
-    def assert_refused(self, document):
-        self.declared.write_text(json.dumps(document))
-        before = self.settings.read_bytes()
-        with self.assertRaises(ValueError):
-            self.merge()
-        self.assertEqual(self.settings.read_bytes(), before)
-
-    def test_the_named_key_is_removed_and_its_siblings_survive(self):
-        self.seed()
-        self.merge()
-        result = self.read()
-        self.assertEqual(result['scanner'], {'bucketTimezone': 'Asia/Seoul', 'live': 'keep'})
-        self.assertEqual(result['colorPalette'], 'blue')
-        self.assertEqual(result['autosubmit'], REMOVE_EXISTING['autosubmit'])
-
-    def test_removing_an_absent_key_is_a_no_op(self):
-        self.seed()
-        self.declare([{'path': ['scanner'], 'key': 'elsewhere'}])
-        self.merge()
-        self.assertEqual(self.read()['scanner'], REMOVE_EXISTING['scanner'])
-
-    def test_an_absent_or_non_object_path_is_a_no_op(self):
-        # Mirrors top-level remove: a key that cannot be there is not an error.
-        self.seed(dict(REMOVE_EXISTING, scanner='flat'))
-        self.declare([{'path': ['scanner'], 'key': 'retired'},
-                      {'path': ['nope', 'deep'], 'key': 'gone'}])
-        self.merge()
-        result = self.read()
-        self.assertEqual(result['scanner'], 'flat')
-        self.assertNotIn('nope', result)
-
-    def test_deeper_removals_remove_only_the_named_leaf(self):
-        self.seed({'a': {'keep': 1, 'b': {'retired': 2, 'live': 3}}})
-        self.declare([{'path': ['a', 'b'], 'key': 'retired'}])
-        self.merge()
-        self.assertEqual(self.read(), {'a': {'keep': 1, 'b': {'live': 3}}})
-
-    def test_a_missing_file_creates_no_declared_keys(self):
-        self.declare([{'path': ['scanner'], 'key': 'retired'}])
-        self.merge()
-        self.assertEqual(self.read(), {})
-
-    def test_second_run_does_not_rewrite_the_file(self):
-        self.seed()
-        self.merge()
-        before = self.settings.stat()
-        self.merge()
-        after = self.settings.stat()
-        self.assertEqual(before.st_ino, after.st_ino)
-        self.assertEqual(before.st_mtime_ns, after.st_mtime_ns)
-
-    def test_a_segment_containing_a_dot_is_one_key(self):
-        self.seed({'a.b': {'retired': 1}})
-        self.declare([{'path': ['a.b'], 'key': 'retired'}])
-        self.merge()
-        self.assertEqual(self.read(), {'a.b': {}})
-
-    def test_refuses_malformed_remove_declarations(self):
-        self.seed()
-        entry = {'path': ['scanner'], 'key': 'retired'}
-        for document in (
-            {'removePaths': entry},
-            {'removePaths': [{'path': ['scanner']}]},
-            {'removePaths': [dict(entry, extra=1)]},
-            {'removePaths': [dict(entry, path=[])]},
-            {'removePaths': [dict(entry, path='scanner')]},
-            {'removePaths': [dict(entry, key=3)]},
-            {'removePaths': [dict(entry, value='stale', values=['stale'])]},
-            {'removePaths': [dict(entry, values='stale')]},
-            {'removePaths': [dict(entry, values=[['stale']])]},
-            {'removePaths': [dict(entry, migration='')]},
-            {'removePaths': [dict(entry, migration=3)]},
-        ):
-            with self.subTest(document=document):
-                self.assert_refused(document)
-
-    def test_refuses_a_removal_on_a_key_set_removed_or_owned(self):
-        self.seed()
-        entry = {'path': ['scanner'], 'key': 'retired'}
-        for field in ({'set': {'scanner': 1}},
-                      {'remove': ['scanner']},
-                      {'own': {'scanner': {}}}):
-            with self.subTest(field=field):
-                self.assert_refused(dict(field, removePaths=[entry]))
-
-    def test_refuses_a_removal_whose_leaf_another_declaration_claims(self):
-        # The removal's leaf is scanner.retired. A declaration that sets or
-        # manages that node, or an ancestor of it, would fight the removal
-        # with an outcome that depends on the order they run in.
-        self.seed()
-        entry = {'path': ['scanner'], 'key': 'retired'}
-        for field in ({'setPaths': [{'path': ['scanner', 'retired'], 'value': 1}]},
-                      {'setPaths': [{'path': ['scanner'], 'value': 1}]},
-                      {'upsertPaths': [{'path': ['scanner', 'retired'], 'key': 'name',
-                                        'value': {'name': 'a'}}]},
-                      {'prefixEntries': [{'path': ['scanner', 'retired'], 'prefix': 'p',
-                                          'value': 'pv'}]}):
-            with self.subTest(field=field):
-                self.assert_refused(dict(field, removePaths=[entry]))
-
-    def test_refuses_overlapping_or_repeated_removals(self):
-        self.seed()
-        entry = {'path': ['scanner'], 'key': 'retired'}
-        for second in (
-            entry,
-            dict(entry, path=['scanner', 'retired'], key='inner'),
-        ):
-            with self.subTest(second=second):
-                self.assert_refused({'removePaths': [entry, second]})
-
-    def test_two_removals_may_name_different_keys_of_one_object(self):
-        self.seed()
-        self.declare([{'path': ['scanner'], 'key': 'retired'},
-                      {'path': ['scanner'], 'key': 'live'}])
-        self.merge()
-        self.assertEqual(self.read()['scanner'], {'bucketTimezone': 'Asia/Seoul'})
-
-    def declare_pruned(self, **fields):
-        self.declare([{'path': ['modelSettings', 'claude-opus-5-5'], 'key': 'effortLevel', 'prune': True}],
-                     **fields)
-
-    def test_prune_removes_each_object_the_removal_empties(self):
-        self.seed({'modelSettings': {'claude-opus-5-5': {'effortLevel': 'medium'}}, 'colorPalette': 'blue'})
-        self.declare_pruned(assign={'colorPalette': 'blue'})
-        self.merge()
-        self.assertEqual(self.read(), {'colorPalette': 'blue'})
-
-    def test_prune_keeps_a_sibling_key_and_a_sibling_model(self):
-        self.seed({'modelSettings': {'claude-opus-5-5': {'effortLevel': 'medium', 'other': 1}}})
-        self.declare_pruned()
-        self.merge()
-        self.assertEqual(self.read(), {'modelSettings': {'claude-opus-5-5': {'other': 1}}})
-        self.seed({'modelSettings': {'claude-opus-5-5': {'effortLevel': 'medium'}, 'claude-sonnet-5-5': {'x': 1}}})
-        self.merge()
-        self.assertEqual(self.read(), {'modelSettings': {'claude-sonnet-5-5': {'x': 1}}})
-
-    def test_prune_leaves_a_file_without_the_path_untouched(self):
-        self.seed({'colorPalette': 'blue'})
-        self.declare_pruned(assign={'colorPalette': 'blue'})
-        before = self.settings.read_bytes()
-        self.merge()
-        self.assertEqual(self.settings.read_bytes(), before)
-
-    def test_a_removal_without_prune_leaves_the_emptied_parent(self):
-        self.seed({'modelSettings': {'claude-opus-5-5': {'effortLevel': 'medium'}}})
-        self.declare([{'path': ['modelSettings', 'claude-opus-5-5'], 'key': 'effortLevel'}])
-        self.merge()
-        self.assertEqual(self.read(), {'modelSettings': {'claude-opus-5-5': {}}})
-
-    def test_prune_leaves_an_existing_empty_parent_whose_key_is_absent(self):
-        # Nothing was removed, so nothing was emptied by this removal.
-        self.seed({'modelSettings': {'claude-opus-5-5': {}}})
-        self.declare_pruned()
-        before = self.settings.read_bytes()
-        self.merge()
-        self.assertEqual(self.read(), {'modelSettings': {'claude-opus-5-5': {}}})
-        self.assertEqual(self.settings.read_bytes(), before)
-
-    def test_prune_through_a_non_object_segment_is_a_no_op(self):
-        self.declare_pruned(assign={'colorPalette': 'blue'})
-        for middle in ('flat', 5, True, ['claude-opus-5-5']):
-            with self.subTest(middle=middle):
-                self.seed({'modelSettings': middle, 'colorPalette': 'blue'})
-                before = self.settings.read_bytes()
-                self.merge()
-                self.assertEqual(self.settings.read_bytes(), before)
-
-    def test_pruning_and_plain_removals_under_one_object_give_one_result_in_either_order(self):
-        seed = {'a': {'b': {'x': 1, 'y': 2}}, 'keep': True}
-        pruning = {'path': ['a', 'b'], 'key': 'x', 'prune': True}
-        plain = {'path': ['a', 'b'], 'key': 'y'}
-        results = []
-        for order in ([pruning, plain], [plain, pruning]):
-            self.seed(seed)
-            self.declare(order)
-            self.merge()
-            results.append(self.read())
-        self.assertEqual(results[0], results[1])
-        self.assertEqual(results[0], {'keep': True})
-
-    def test_a_removal_with_a_value_removes_the_key_only_when_it_holds_that_value(self):
-        entry = {'path': ['scanner'], 'key': 'retired', 'value': 'stale'}
-        self.seed()
-        self.declare([entry])
-        self.merge()
-        self.assertEqual(self.read()['scanner'], {'bucketTimezone': 'Asia/Seoul', 'live': 'keep'})
-        self.seed(dict(REMOVE_EXISTING, scanner={'retired': 'mine'}))
-        before = self.settings.read_bytes()
-        self.merge()
-        self.assertEqual(self.settings.read_bytes(), before)
-
-    def test_a_removal_with_values_removes_the_key_while_it_holds_any_of_them(self):
-        levels = ['modelThinkingLevels']
-        self.seed({'modelThinkingLevels': {'synthetic/a': 'low', 'synthetic/b': 'high', 'synthetic/c': 'max'}})
-        self.declare([{'path': levels, 'key': key, 'values': ['low', 'high']}
-                      for key in ('synthetic/a', 'synthetic/b', 'synthetic/c')])
-        self.merge()
-        self.assertEqual(self.read(), {'modelThinkingLevels': {'synthetic/c': 'max'}})
-
-    def test_a_removal_with_a_value_never_matches_across_bool_and_number(self):
-        self.seed({'scanner': {'retired': True}})
-        self.declare([{'path': ['scanner'], 'key': 'retired', 'value': 1}])
-        before = self.settings.read_bytes()
-        self.merge()
-        self.assertEqual(self.settings.read_bytes(), before)
-
-    def test_a_pruning_removal_whose_value_differs_prunes_nothing(self):
-        self.seed({'modelSettings': {'claude-opus-5-5': {'effortLevel': 'xhigh'}}})
-        self.declare([{'path': ['modelSettings', 'claude-opus-5-5'], 'key': 'effortLevel',
-                       'prune': True, 'value': 'medium'}])
-        before = self.settings.read_bytes()
-        self.merge()
-        self.assertEqual(self.settings.read_bytes(), before)
-
-    def test_a_pruning_removal_whose_value_matches_prunes_the_emptied_objects(self):
-        self.seed({'modelSettings': {'claude-opus-5-5': {'effortLevel': 'medium'}}})
-        self.declare([{'path': ['modelSettings', 'claude-opus-5-5'], 'key': 'effortLevel',
-                       'prune': True, 'value': 'medium'}])
-        self.merge()
-        self.assertEqual(self.read(), {})
-
-    def test_refuses_a_removal_value_that_is_not_a_scalar(self):
-        self.seed()
-        entry = {'path': ['scanner'], 'key': 'retired'}
-        for value in ({'a': 1}, ['stale']):
-            with self.subTest(value=value):
-                self.assert_refused({'removePaths': [dict(entry, value=value)]})
-
-    def test_refuses_a_prune_that_is_not_a_boolean(self):
-        self.seed()
-        entry = {'path': ['scanner'], 'key': 'retired'}
-        for prune in ('yes', 1, None, []):
-            with self.subTest(prune=prune):
-                self.assert_refused({'removePaths': [dict(entry, prune=prune)]})
-
-    def test_a_nested_leaf_is_assigned_beside_the_users_keys(self):
-        self.seed({'worktree': {'symlinkDirectories': ['node_modules']}})
-        self.declare([], setPaths=[{'path': ['worktree', 'baseRef'], 'value': 'head'}])
-        self.merge()
-        self.assertEqual(self.read()['worktree'],
-                         {'symlinkDirectories': ['node_modules'], 'baseRef': 'head'})
-
-    def test_process_removes_the_named_leaf(self):
-        self.seed()
-        result = subprocess.run(
-            [sys.executable, str(SCRIPT), '--settings', str(self.settings),
-             '--declared', str(self.declared), '--label', 'Tokscale'],
-            capture_output=True, text=True)
-        self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertEqual(self.read()['scanner'], {'bucketTimezone': 'Asia/Seoul', 'live': 'keep'})
-
-
-# A provider's model list as Pi keeps it: entries by `id`, one the
-# declaration retires, one it keeps, one the user added, and non-object
-# entries a removal must leave alone.
-DROP_EXISTING = {
-    'providers': {
-        'synthetic': {
-            'baseUrl': 'https://example.invalid/v1',
-            'models': [
-                {'id': 'hf:org/Retired-1', 'name': 'old build'},
-                {'id': 'hf:org/Current-2', 'name': 'current'},
-                {'id': 'hf:user/Hand-Added', 'name': 'mine'},
-                {'id': 'hf:org/Retired-1', 'name': 'a duplicate'},
-                'a bare string',
-                {'name': 'no id'},
-            ],
-        },
-        'other': {'models': [{'id': 'hf:org/Retired-1'}]},
-    },
-    'defaultProvider': 'synthetic',
-}
-DROP_PATH = ['providers', 'synthetic', 'models']
-
-
-class RemoveEntryTests(unittest.TestCase):
-    def setUp(self):
-        self.tmp = tempfile.TemporaryDirectory()
-        self.addCleanup(self.tmp.cleanup)
-        self.settings = Path(self.tmp.name) / 'home/.pi/agent/models.json'
-        self.declared = Path(self.tmp.name) / 'declared.json'
-        self.declare([{'path': DROP_PATH, 'key': 'id', 'values': ['hf:org/Retired-1']}])
-
-    def declare(self, drops, **fields):
-        document = {'removeEntries': drops}
-        document.update(fields)
-        self.declared.write_text(json.dumps(document))
-
-    def seed(self, data=None):
-        self.settings.parent.mkdir(parents=True, exist_ok=True)
-        self.settings.write_text(json.dumps(data if data is not None else DROP_EXISTING, indent=2))
-        self.settings.chmod(0o600)
-
-    def merge(self):
-        merger.merge(self.settings, self.declared)
-
-    def read(self):
-        return json.loads(self.settings.read_text())
-
-    def assert_refused(self, document):
-        self.declared.write_text(json.dumps(document))
-        before = self.settings.read_bytes()
-        with self.assertRaises(ValueError):
-            self.merge()
-        self.assertEqual(self.settings.read_bytes(), before)
-
-    def test_every_matching_entry_goes_and_the_rest_stay_in_order(self):
-        self.seed()
-        self.merge()
-        result = self.read()
-        self.assertEqual(result['providers']['synthetic']['models'], [
-            {'id': 'hf:org/Current-2', 'name': 'current'},
-            {'id': 'hf:user/Hand-Added', 'name': 'mine'},
-            'a bare string',
-            {'name': 'no id'},
-        ])
-        self.assertEqual(result['providers']['other'], DROP_EXISTING['providers']['other'])
-        self.assertEqual(result['providers']['synthetic']['baseUrl'], 'https://example.invalid/v1')
-        self.assertEqual(result['defaultProvider'], 'synthetic')
-
-    def test_several_values_and_an_empty_list(self):
-        self.seed()
-        self.declare([{'path': DROP_PATH, 'key': 'id', 'values': ['hf:org/Retired-1', 'hf:org/Current-2']}])
-        self.merge()
-        self.assertEqual([m['id'] for m in self.read()['providers']['synthetic']['models'] if isinstance(m, dict) and 'id' in m],
-                         ['hf:user/Hand-Added'])
-        self.seed()
-        self.declare([{'path': DROP_PATH, 'key': 'id', 'values': []}])
-        before = self.settings.read_bytes()
-        self.merge()
-        self.assertEqual(self.settings.read_bytes(), before)
-
-    def test_values_match_by_equality_not_by_prefix_or_type(self):
-        self.seed({'list': [{'id': 'hf:org/Retired-10'}, {'id': 1}, {'id': '1'}, {'id': True}]})
-        self.declare([{'path': ['list'], 'key': 'id', 'values': ['hf:org/Retired-1', '1']}])
-        self.merge()
-        self.assertEqual(self.read()['list'], [{'id': 'hf:org/Retired-10'}, {'id': 1}, {'id': True}])
-        self.declare([{'path': ['list'], 'key': 'id', 'values': [1]}])
-        self.merge()
-        self.assertEqual(self.read()['list'], [{'id': 'hf:org/Retired-10'}, {'id': True}])
-
-    def test_an_absent_or_non_list_path_is_a_no_op(self):
-        for data in ({'providers': {'synthetic': {'models': {'id': 'hf:org/Retired-1'}}}},
-                     {'providers': {'synthetic': 'flat'}},
-                     {'unrelated': 1}):
-            with self.subTest(data=data):
-                self.seed(data)
-                self.merge()
-                self.assertEqual(self.read(), data)
-
-    def test_a_missing_file_creates_nothing(self):
-        self.merge()
-        self.assertEqual(self.read(), {})
-
-    def test_second_run_does_not_rewrite_the_file(self):
-        self.seed()
-        self.merge()
-        before = self.settings.stat()
-        self.merge()
-        after = self.settings.stat()
-        self.assertEqual((before.st_ino, before.st_mtime_ns), (after.st_ino, after.st_mtime_ns))
-
-    def test_an_upsert_of_another_entry_in_the_same_list_runs_beside_it(self):
-        self.seed()
-        self.declare([{'path': DROP_PATH, 'key': 'id', 'values': ['hf:org/Retired-1']}],
-                     upsertPaths=[{'path': DROP_PATH, 'key': 'id', 'value': {'id': 'hf:org/New-3', 'name': 'new'}}])
-        self.merge()
-        ids = [m.get('id') for m in self.read()['providers']['synthetic']['models'] if isinstance(m, dict)]
-        self.assertEqual(ids, ['hf:org/Current-2', 'hf:user/Hand-Added', None, 'hf:org/New-3'])
-
-    def test_refuses_malformed_declarations(self):
-        self.seed()
-        entry = {'path': DROP_PATH, 'key': 'id', 'values': ['x']}
-        for document in (
-            {'removeEntries': entry},
-            {'removeEntries': [{'path': DROP_PATH, 'key': 'id'}]},
-            {'removeEntries': [dict(entry, extra=1)]},
-            {'removeEntries': [dict(entry, path=[])]},
-            {'removeEntries': [dict(entry, path='providers')]},
-            {'removeEntries': [dict(entry, key=3)]},
-            {'removeEntries': [dict(entry, values='x')]},
-            {'removeEntries': [dict(entry, values=[{'id': 'x'}])]},
-            {'removeEntries': [dict(entry, values=[['x']])]},
-        ):
-            with self.subTest(document=document):
-                self.assert_refused(document)
-
-    def test_refuses_a_removal_another_declaration_would_fight(self):
-        self.seed()
-        entry = {'path': DROP_PATH, 'key': 'id', 'values': ['hf:org/Retired-1']}
-        for field in (
-            {'set': {'providers': 1}},
-            {'remove': ['providers']},
-            {'own': {'providers': {}}},
-            {'setPaths': [{'path': ['providers', 'synthetic', 'models'], 'value': 1}]},
-            {'setPaths': [{'path': ['providers', 'synthetic'], 'value': 1}]},
-            {'removePaths': [{'path': ['providers', 'synthetic'], 'key': 'models'}]},
-            {'prefixEntries': [{'path': DROP_PATH, 'prefix': 'p', 'value': None}]},
-            # An upsert of the entry the removal drops, or one keyed by
-            # another field, would undo it or race it.
-            {'upsertPaths': [{'path': DROP_PATH, 'key': 'id', 'value': {'id': 'hf:org/Retired-1'}}]},
-            {'upsertPaths': [{'path': DROP_PATH, 'key': 'name', 'value': {'name': 'x'}}]},
-            {'removeEntries': [entry, dict(entry, values=['other'])]},
-        ):
-            with self.subTest(field=field):
-                document = {'removeEntries': [entry]}
-                document.update(field)
-                self.assert_refused(document)
-
-    def test_process_drops_the_named_entries(self):
-        self.seed()
-        result = subprocess.run(
-            [sys.executable, str(SCRIPT), '--settings', str(self.settings),
-             '--declared', str(self.declared), '--label', 'Pi'],
-            capture_output=True, text=True)
-        self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertNotIn('hf:org/Retired-1', json.dumps(self.read()['providers']['synthetic']))
-
-
-# Pi's models.json with no ledger record: two models its `preLedgerIds` name,
-# one the user added, and siblings no declaration names.  The stale
-# name on Current-2 makes a run that skips the upsert differ from one that
-# applies it.
 OWN_PATH = ['providers', 'synthetic', 'models']
 OVERRIDE_PATH = ['providers', 'openrouter', 'modelOverrides']
 PRE_LEDGER = ['hf:org/Retired-1', 'hf:org/Current-2']
@@ -1895,25 +1366,6 @@ scope['merge'](settings, Path(sys.argv[3]), ledger=Path(sys.argv[4]))
         self.declare(['hf:org/Current-2'])
         self.merge()
         self.assertEqual(self.models(), [model('hf:org/Current-2'), HAND_ADDED])
-
-    def test_interrupted_migration_runs_only_if_its_settings_swap_did_not_land(self):
-        self.declared.write_text(json.dumps({'removePaths': [
-            {'path': ['modelThinkingLevels'], 'key': 'synthetic/a', 'value': 'max',
-             'migration': 'startup-levels'},
-        ]}))
-        for landed in (False, True):
-            with self.subTest(landed=landed):
-                self.ledger.unlink(missing_ok=True)
-                self.seed({'modelThinkingLevels': {'synthetic/a': 'max'}})
-                self.merge_failing_the_settings_replace(landed=landed)
-                self.assertEqual(self.read()['modelThinkingLevels'], {} if landed else {'synthetic/a': 'max'})
-                # A user restores the old level after a successful swap.
-                self.seed({'modelThinkingLevels': {'synthetic/a': 'max'}, 'userPreference': 'keep me'})
-                self.merge()
-                self.assertEqual(self.read(), {
-                    'modelThinkingLevels': {'synthetic/a': 'max'} if landed else {},
-                    'userPreference': 'keep me',
-                })
 
     def test_overlapping_applies_keep_both_paths_owned_until_the_next_prune(self):
         self.seed()
@@ -2083,29 +1535,15 @@ merge(Path(sys.argv[2]), Path(sys.argv[3]), ledger=Path(sys.argv[4]))
         self.merge()
         self.assertEqual([state(self.settings), state(self.ledger)], before)
 
-    def test_a_one_time_migration_runs_on_the_first_apply_only(self):
-        levels = ['modelThinkingLevels']
-        self.declared.write_text(json.dumps({'removePaths': [
-            {'path': levels, 'key': 'synthetic/a', 'value': 'max', 'migration': 'startup-levels'},
-            {'path': levels, 'key': 'synthetic/b', 'values': ['low', 'high'], 'migration': 'startup-levels'},
-        ]}))
-        # The first apply either removes the declared values or,
-        # on a host that never held those values, finds nothing; it counts as
-        # run either way.
-        for first, migrated in (
-            ({'synthetic/a': 'max', 'synthetic/b': 'high', 'synthetic/c': 'medium'}, {'synthetic/c': 'medium'}),
-            ({'synthetic/c': 'medium'}, {'synthetic/c': 'medium'}),
-        ):
-            with self.subTest(first=first):
-                self.ledger.unlink(missing_ok=True)
-                self.seed({'modelThinkingLevels': first})
-                self.merge()
-                self.assertEqual(self.read(), {'modelThinkingLevels': migrated})
-                # The user saves levels equal to the migrated ones through /thinking.
-                self.seed({'modelThinkingLevels': {'synthetic/a': 'max', 'synthetic/b': 'low', 'synthetic/c': 'medium'}})
-                before = self.settings.read_bytes()
-                self.merge()
-                self.assertEqual(self.settings.read_bytes(), before)
+    def test_a_ledger_from_before_migrations_were_dropped_is_read_and_rewritten_without_them(self):
+        self.seed()
+        self.ledger.parent.mkdir(parents=True)
+        self.ledger.write_text(json.dumps({
+            'owned': [{'path': OWN_PATH, 'ids': ['hf:org/Current-2']}],
+            'migrations': ['startup-levels'],
+        }))
+        self.merge()
+        self.assertEqual(sorted(json.loads(self.ledger.read_text())), ['owned'])
 
     def test_refuses_malformed_or_conflicting_declarations(self):
         self.seed()
@@ -2123,7 +1561,6 @@ merge(Path(sys.argv[2]), Path(sys.argv[3]), ledger=Path(sys.argv[4]))
             {'ownEntries': [entry, entry]},
             {'ownEntries': [entry], 'set': {'providers': 1}},
             {'ownEntries': [entry], 'upsertPaths': [{'path': OWN_PATH, 'key': 'id', 'value': model('b')}]},
-            {'ownEntries': [entry], 'removePaths': [{'path': ['providers', 'synthetic'], 'key': 'models'}]},
         ):
             with self.subTest(document=document):
                 self.declared.write_text(json.dumps(document))
@@ -2132,78 +1569,11 @@ merge(Path(sys.argv[2]), Path(sys.argv[3]), ledger=Path(sys.argv[4]))
                     self.merge()
                 self.assertEqual(self.settings.read_bytes(), before)
                 self.assertFalse(self.ledger.exists())
-        # Owned entries and migrations need somewhere to record what they did.
-        for document in ({'ownEntries': [entry]},
-                         {'removePaths': [{'path': ['a'], 'key': 'b', 'migration': 'm'}]}):
-            with self.subTest(document=document):
-                self.declared.write_text(json.dumps(document))
-                with self.assertRaises(ValueError):
-                    merger.merge(self.settings, self.declared)
-                self.assertEqual(self.read(), OWN_EXISTING)
-
-
-
-RETIRED_HOOKS = {
-    'identity': {
-        'statusMessage': 'Dotfiles agent quality',
-        'commandPrefix': '/nix/store/',
-        'commandSuffix': '-agent-quality-hook/bin/agent-quality-hook',
-    },
-    'events': {'PreToolUse': {}, 'PostToolUse': {}, 'Stop': {}},
-}
-MANAGED_HANDLER = {
-    'type': 'command',
-    'command': '/nix/store/0000-agent-quality-hook/bin/agent-quality-hook policy claude pre',
-    'statusMessage': 'Dotfiles agent quality',
-}
-OWNER_HANDLER = {'type': 'command', 'command': '/home/owner/bin/my-hook'}
-
-
-class RetiredHookGroupTests(unittest.TestCase):
-    def test_empty_events_remove_the_managed_group_and_keep_the_owner_group(self):
-        current = {'hooks': {'PreToolUse': [
-            {'matcher': '^(Edit|Write|MultiEdit|Bash)$', 'hooks': [MANAGED_HANDLER]},
-            {'matcher': 'Bash', 'hooks': [OWNER_HANDLER]},
-        ]}}
-        merged = merger.apply(current, {}, [], [], hook_groups=RETIRED_HOOKS)
-        self.assertEqual(merged['hooks'], {'PreToolUse': [
-            {'matcher': 'Bash', 'hooks': [OWNER_HANDLER]},
-        ]})
-
-    def test_empty_events_keep_an_owner_handler_added_to_the_managed_group(self):
-        current = {'hooks': {'PreToolUse': [
-            {'matcher': 'Bash', 'hooks': [MANAGED_HANDLER, OWNER_HANDLER]},
-        ]}}
-        merged = merger.apply(current, {}, [], [], hook_groups=RETIRED_HOOKS)
-        self.assertEqual(merged['hooks'], {'PreToolUse': [
-            {'matcher': 'Bash', 'hooks': [OWNER_HANDLER]},
-        ]})
-
-    def test_empty_events_add_no_hooks_to_settings_without_hooks(self):
-        merged = merger.apply({'theme': 'auto'}, {}, [], [], hook_groups=RETIRED_HOOKS)
-        self.assertEqual(merged, {'theme': 'auto'})
-
-
-
-class EmptyEntrySetTests(unittest.TestCase):
-    PATH = ['providers', 'synthetic', 'models']
-
-    def test_an_empty_set_leaves_a_missing_path_absent(self):
-        current = {'theme': 'auto', 'providers': {'opencode-go': {'models': {'kept': {}}}}}
-        merged = merger.apply(current, {}, [], [], entry_sets=[(self.PATH, None, {}, [])])
-        self.assertEqual(merged, current)
-
-    def test_an_empty_set_removes_only_previously_owned_entries(self):
-        current = {'providers': {'synthetic': {'models': {
-            'hf:owned': {'name': 'Owned'},
-            'hf:hidden': {'disabled': True},
-            'my-own-model': {'name': 'Mine'},
-        }}}}
-        merged = merger.apply(current, {}, [], [],
-                              entry_sets=[(self.PATH, None, {}, ['hf:owned', 'hf:hidden'])])
-        self.assertEqual(merged, {'providers': {'synthetic': {'models': {
-            'my-own-model': {'name': 'Mine'},
-        }}}})
+        # Owned entries need somewhere to record what they did.
+        self.declared.write_text(json.dumps({'ownEntries': [entry]}))
+        with self.assertRaises(ValueError):
+            merger.merge(self.settings, self.declared)
+        self.assertEqual(self.read(), OWN_EXISTING)
 
 
 if __name__ == '__main__':

@@ -183,7 +183,7 @@ The flake builds two outputs for each macOS host, `darwinConfigurations.<host>` 
 
 - `/etc/nix/nix.conf` with the shared Nix settings and `auto-optimise-store = false` (`modules/darwin/nix.nix`).
 - `/etc/nix-config-host` recording `host=<host>` and `variant=bootstrap|production` (`modules/darwin/host-marker.nix`).
-- Homebrew via `nix-homebrew`, the `aria2` and `container` formulae, and the casks from `modules/shared/darwin-apps.nix` with cleanup `"none"` (`modules/darwin/homebrew.nix`), plus retired-cask uninstalls (`modules/darwin/retired-casks.nix`).
+- Homebrew via `nix-homebrew`, the `aria2` and `container` formulae, and the casks from `modules/shared/darwin-apps.nix` with cleanup `"none"` (`modules/darwin/homebrew.nix`).
 - Xcode provisioning via `xcodes` on production switches (`!config.my.bootstrap`), reading the store copy of `secrets/hosts/<host>/apple-account.yaml` (`my.xcode.appleAccountFile`, `modules/darwin/xcode.nix`).
 - KakaoTalk and Flighty via `mas` (`modules/darwin/app-store.nix`).
 - Apple's `container` runtime setup (`modules/darwin/container.nix`).

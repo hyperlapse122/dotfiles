@@ -85,8 +85,6 @@ if os.environ['ACTIVATION_MODE'] == 'settings':
             for key in row['path'][:-1]:
                 parent = parent.setdefault(key, {})
             parent[row['path'][-1]] = not row['value'] if isinstance(row['value'], bool) else 'divergent'
-        for key in declared.get('remove', []):
-            seed[key] = 'retired'
         seed = contract.get('seed', seed)
         toml = contract.get('format') == 'toml'
         if toml:
@@ -138,15 +136,10 @@ if os.environ['ACTIVATION_MODE'] == 'settings':
             assert_types(value, row['value'])
             assert value == row['value'], 'activation did not reassert nested setting'
         for row in expected_entries:
-            if not row['entries']:
-                # An empty owned set only clears earlier rows; it reasserts nothing.
-                continue
             entries = value_at(actual, row['path'])
             for key, value in row['entries'].items():
                 assert_types(entries[key], value)
                 assert entries[key] == value, 'activation did not reassert owned entry: ' + key
-        for key in declared.get('remove', []):
-            assert key not in actual, 'activation did not retire ' + key
         for path in contract.get('preservePaths', []):
             value, want = value_at(actual, path), value_at(seed, path)
             assert_types(value, want)

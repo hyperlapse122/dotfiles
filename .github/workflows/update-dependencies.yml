@@ -240,6 +240,14 @@ jobs:
             git checkout -- packages/orca-release.json
           fi
 
+          # 12b. Update T3 Code. A release can be listed before its AppImage
+          # and macOS zip and their digests are, so a failure keeps the current
+          # pin and lets the other updates through.
+          if ! nix run .#t3code-release -- --output packages/t3code-release.json; then
+            echo "::warning title=T3 Code update skipped::t3code-release failed; keeping the current pin in packages/t3code-release.json."
+            git checkout -- packages/t3code-release.json
+          fi
+
           # 13. Refresh Prezto and every recursively pinned submodule.
           nix run .#prezto-release -- --output packages/prezto-pin.json
 
@@ -292,6 +300,7 @@ jobs:
           fi
           commit_if_pin_changed opencode packages/opencode-release.json
           commit_if_pin_changed orca packages/orca-release.json
+          commit_if_pin_changed t3code packages/t3code-release.json
           commit_if_pin_changed ant packages/ant-release.json
           commit_if_pin_changed mise packages/mise-release.json
 

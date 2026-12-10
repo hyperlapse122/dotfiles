@@ -36,6 +36,7 @@ in
     ++ [ "/Applications/Ghostty.app" ]
     ++ [
       "${home}/Applications/Home Manager Apps/Orca.app"
+      "${home}/Applications/Home Manager Apps/${import ../../packages/t3code-app-bundle.nix}"
       "/Applications/Claude.app"
     ];
     persistent-others = [

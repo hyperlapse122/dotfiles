@@ -5,9 +5,6 @@ Creates a version-keyed symlink to the pinned source, drives the agent's own
 plugin commands against that path, and removes superseded versions only after
 the registration is observed pointing at the current one. --harness picks the
 agent (claude), whose adapter supplies commands, listings and manifest paths.
-
-With --retire it does the reverse for a plugin the repository no longer
-declares: unregister it and delete its version-keyed base directory.
 """
 
 import argparse
@@ -164,18 +161,13 @@ def registrations(harness, dry_run):
     return harness.marketplaces()
 
 
-def installed(harness):
-    return listing(harness, ['plugin', 'list', '--json'], 'plugin list', 'installed')
-
-
 class Harness:
     """What every agent adapter shares: its CLI and the marketplace removal.
 
-    sync and retire default to the marketplace flow; an adapter for an agent
-    without marketplaces overrides both.
+    sync defaults to the marketplace flow; an adapter for an agent without
+    marketplaces overrides it.
     """
 
-    plugin_key = 'id'
     scope = 'user'
 
     def __init__(self, cli):
@@ -183,9 +175,6 @@ class Harness:
 
     def sync(self, args):
         return marketplace_sync(args, self)
-
-    def retire(self, args):
-        return marketplace_retire(args, self)
 
     def remove_marketplace(self, name, dry_run):
         require([self.cli, 'plugin', 'marketplace', 'remove', name], dry_run, 'marketplace remove')
@@ -221,9 +210,6 @@ class Claude(Harness):
             dry_run,
             'marketplace add',
         )
-
-    def remove_plugin(self, plugin_id, dry_run):
-        self.plugin_command('uninstall', plugin_id, dry_run)
 
     def unregister(self, marketplace, plugin_id, dry_run):
         self.remove_marketplace(marketplace, dry_run)
@@ -280,17 +266,6 @@ def remove_entry(path):
         path.unlink()
 
 
-def remove_base(base, dry_run):
-    """Delete a retired plugin's base directory, which may already be gone."""
-    if dry_run:
-        print('would remove {}'.format(base))
-        return
-    try:
-        remove_entry(base)
-    except FileNotFoundError:
-        pass
-
-
 def prune(base, segment, dry_run):
     """Remove superseded version entries, leaving anything this script did not create."""
     if dry_run or not base.is_dir():
@@ -306,41 +281,14 @@ def prune(base, segment, dry_run):
     return removed
 
 
-def marketplace_retire(args, harness):
-    """Remove a plugin an earlier generation registered, and its base directory.
-
-    Each removal runs only when the agent still lists what it removes, so a
-    converged run changes nothing and every other CLI failure stops activation
-    instead of being mistaken for an already-retired plugin.
-    """
-    plugin_id = '{}@{}'.format(args.plugin, args.marketplace)
-    try:
-        if args.dry_run:
-            print('would remove plugin {} and marketplace {} if listed'.format(
-                plugin_id, args.marketplace))
-            print('would remove {}'.format(args.base))
-            return 0
-        if find(installed(harness), plugin_id, key=harness.plugin_key) is not None:
-            harness.remove_plugin(plugin_id, False)
-        if find(registrations(harness, False), args.marketplace) is not None:
-            harness.remove_marketplace(args.marketplace, False)
-        remove_base(args.base, False)
-        return 0
-    except (Failure, OSError) as exc:
-        print('agent-plugin-sync: {}'.format(exc), file=sys.stderr)
-        return 1
-
-
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--retire', action='store_true',
-                        help='unregister the plugin and delete its base directory')
     parser.add_argument('--harness', required=True, choices=sorted(HARNESSES),
                         help='which agent the CLI is')
     parser.add_argument('--cli', required=True, help='path to the agent CLI')
-    parser.add_argument('--source', type=Path, help='pinned plugin source (sync only)')
+    parser.add_argument('--source', type=Path, help='pinned plugin source')
     parser.add_argument('--base', required=True, type=Path, help='version-keyed base directory')
-    parser.add_argument('--segment', help='version segment, e.g. v3.28.0 (sync only)')
+    parser.add_argument('--segment', help='version segment, e.g. v3.28.0')
     parser.add_argument('--plugin', required=True, help='plugin name from plugin.json')
     parser.add_argument('--marketplace', required=True, help='marketplace name from marketplace.json')
     parser.add_argument('--dry-run', action='store_true')
@@ -349,10 +297,6 @@ def main(argv=None):
 
     if os.geteuid() == 0:
         parser.error('must run as the destination user, not root')
-    if args.retire:
-        if args.source is not None or args.segment is not None:
-            parser.error('--retire takes no --source or --segment')
-        return harness.retire(args)
     if args.source is None or args.segment is None:
         parser.error('sync requires --source and --segment')
     if not SEGMENT.match(args.segment):

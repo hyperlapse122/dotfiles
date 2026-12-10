@@ -30,15 +30,6 @@ let
     ".config/opencode/AGENTS.md"
     ".pi/agent/AGENTS.md"
   ];
-  retiredPaths = [
-    ".local/share/nix-config/claude-code-agents.json"
-    ".local/share/nix-config/agent-instructions/task-guide.md"
-    ".local/share/nix-config/agent-instructions/t3-guide.md"
-    ".codex/AGENTS.md"
-    ".gemini/config/rules"
-    ".grok/AGENTS.md"
-    ".grok/rules/instructions.md"
-  ];
   homeFile =
     label: user: target: want:
     let
@@ -58,15 +49,8 @@ let
     let
       inherit (entry) name user;
     in
-    lib.concatMapStrings (target: homeFile name user target 0) (deliveryPaths ++ retiredPaths)
+    lib.concatMapStrings (target: homeFile name user target 0) deliveryPaths
     + homeFile name user ".local/share/nix-config/refresh-agent-instructions" 1
-    +
-      lib.optionalString
-        (!(lib.elem "linkGeneration" (user.home.activation.legacyInstructionGuides.after or [ ])))
-        ''
-          echo ${esc "legacyInstructionGuides on ${name} must run after linkGeneration"} >&2
-          failed=1
-        ''
     + lib.optionalString ((user.my.user.gpgKey or null) == null) ''
       echo ${esc "my.user.gpgKey is unset on ${name}"} >&2
       failed=1
@@ -86,7 +70,6 @@ let
         kind = entry.user.my.kind;
         delivery_paths = deliveryPaths;
         activation = entry.user.home.activation.agentInstructions.data or "";
-        cleanup = entry.user.home.activation.legacyInstructionGuides.data or "";
         git = "${entry.user.home-files}/.config/git/config";
       }) presentEntries
     )

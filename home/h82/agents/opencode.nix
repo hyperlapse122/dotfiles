@@ -110,28 +110,8 @@ let
             prefix = pstackSheetPath;
             value = pstackSheetPath;
           }
-        ]
-        # A null value only drops the entry an earlier generation added for
-        # the retired Compound Engineering plugin.
-        ++ [
-          {
-            path = [ "plugins" ];
-            prefix = "compound-engineering@";
-            value = null;
-          }
         ];
       ownEntries = [
-        # The empty sets remove the Synthetic and Anthropic rows earlier
-        # generations declared, including the disabled rows that hid catalog
-        # models; delete them once every host has applied them.
-        {
-          path = [
-            "providers"
-            "synthetic"
-            "models"
-          ];
-          entries = { };
-        }
         {
           path = [
             "providers"
@@ -139,14 +119,6 @@ let
             "models"
           ];
           entries = goModels;
-        }
-        {
-          path = [
-            "providers"
-            "anthropic"
-            "models"
-          ];
-          entries = { };
         }
         {
           path = [

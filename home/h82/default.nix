@@ -28,7 +28,6 @@ in
     ./orca.nix
     ./security
     ./shell
-    ./t3-retirement.nix
   ];
 
   home.username = config.my.user.name;
@@ -68,6 +67,7 @@ in
     ++ [
       (import ../../packages/claude-code.nix { inherit pkgs; })
       (import ../../packages/acpx.nix { inherit pkgs; })
+      (import ../../packages/t3code.nix { inherit pkgs; })
       (
         let
           nixTools = import ../../packages/nix-tools.nix { inherit pkgs; };
