@@ -75,6 +75,18 @@
           default = "auto";
           description = "What T3 Code runs the speech models on: automatic detection, the CPU, or the GPU named after `gpu:`.";
         };
+        models = lib.mkOption {
+          type = lib.types.listOf lib.types.str;
+          default = [ ];
+          example = [ "handy-computer/Qwen3-ASR-0.6B-gguf" ];
+          description = "Further speech models this host keeps downloaded, named by catalog id from packages/t3code-speech.nix, so switching to one in T3 Code needs no download. The selected model and the voice-activity and alignment models are always installed.";
+        };
+      };
+      readAloud.model = lib.mkOption {
+        type = lib.types.str;
+        default = "qwen3-tts-1.7b";
+        example = "kokoro-82m";
+        description = "The text-to-speech model this host reads aloud with, named by catalog id from packages/t3code-speech.nix.";
       };
       voice.microphone = lib.mkOption {
         type = lib.types.str;

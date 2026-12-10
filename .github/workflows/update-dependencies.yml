@@ -248,6 +248,17 @@ jobs:
             git checkout -- packages/t3code-release.json
           fi
 
+          # 12c. Refresh the speech catalog the pinned T3 Code release carries.
+          # The tables live inside the bundle, so this reads the AppImage the
+          # new pin names, and only runs when the version moved: the catalog
+          # cannot change while the version stands.
+          if [ -n "$(git status --porcelain -- packages/t3code-release.json)" ]; then
+            if ! nix run .#t3code-speech-catalog -- --output packages/t3code-speech-release.json; then
+              echo "::warning title=T3 Code speech catalog skipped::t3code-speech-catalog failed; keeping the current catalog in packages/t3code-speech-release.json."
+              git checkout -- packages/t3code-speech-release.json
+            fi
+          fi
+
           # 13. Refresh Prezto and every recursively pinned submodule.
           nix run .#prezto-release -- --output packages/prezto-pin.json
 
@@ -301,6 +312,10 @@ jobs:
           commit_if_pin_changed opencode packages/opencode-release.json
           commit_if_pin_changed orca packages/orca-release.json
           commit_if_pin_changed t3code packages/t3code-release.json
+          if [ -n "$(git status --porcelain -- packages/t3code-speech-release.json)" ]; then
+            git add -- packages/t3code-speech-release.json
+            git commit -m "chore(packages): refresh the t3 code speech catalog"
+          fi
           commit_if_pin_changed ant packages/ant-release.json
           commit_if_pin_changed mise packages/mise-release.json
 

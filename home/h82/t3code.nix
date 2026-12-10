@@ -51,8 +51,43 @@ let
     '';
 
   render = name: document: pkgs.writeText name (builtins.toJSON document);
+
+  speech = import ../../packages/t3code-speech.nix { inherit pkgs; };
+
+  # Every speech model the app must find already present, so its Settings page
+  # offers no download: the recognizer this host runs, the synthesizer it reads
+  # aloud with, the two the pipeline loads beside them, and any this host keeps
+  # on hand for a quick switch. Duplicates collapse, because a host that names
+  # the same model twice needs one file.
+  speechModels = lib.unique (
+    [
+      config.my.t3code.speech.modelId
+      config.my.t3code.readAloud.model
+      # Dictation loads the voice-activity detector in every session, and
+      # read-aloud loads the forced aligner for word timings.
+      "handy-computer/silero-vad-v6.2-gguf"
+      "yashsingh1/mms-forced-aligner-gguf"
+    ]
+    ++ config.my.t3code.speech.models
+  );
+
+  speechDirectory = ".t3/userdata/speech";
+  runtimeDirectory = "${config.home.homeDirectory}/${speechDirectory}/runtime";
+  runtimeTarget = "${runtimeDirectory}/${speech.runtimeName}";
 in
 {
+  # The models are files the app only reads from this directory: it records a
+  # digest beside each one and never rewrites it, so a store link is safe, and
+  # Home Manager replaces a download that is already sitting there.
+  home.file = lib.listToAttrs (
+    map (
+      id:
+      lib.nameValuePair "${speechDirectory}/models/${speech.modelFileName id}" {
+        source = speech.model id;
+      }
+    ) speechModels
+  );
+
   # The environment's settings carry two keyed maps the app also writes, so
   # their merge owns named entries and needs the ledger that records which ones
   # an earlier switch wrote. The other two documents declare only values the
@@ -74,5 +109,18 @@ in
       file = "desktop-settings.json";
       document = render "t3code-desktop-settings.json" documents.desktop;
     };
+
+    # The runtime is a directory the app would extract itself, and one is
+    # already there on a machine that pressed its download button once. Home
+    # Manager refuses to replace a real directory with a link, so the switch
+    # stages the link here instead, and the app's own check -- the marker file
+    # beside the library -- finds the store copy installed.
+    t3codeSpeechRuntime = lib.hm.dag.entryAfter [ "installPackages" ] ''
+      if [[ ! -v DRY_RUN ]]; then
+        ${pkgs.coreutils}/bin/mkdir -p ${lib.escapeShellArg runtimeDirectory}
+        ${pkgs.coreutils}/bin/rm -rf ${lib.escapeShellArg runtimeTarget}
+        ${pkgs.coreutils}/bin/ln -sfn ${speech.runtime} ${lib.escapeShellArg runtimeTarget}
+      fi
+    '';
   };
 }

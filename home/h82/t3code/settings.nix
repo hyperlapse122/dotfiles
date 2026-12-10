@@ -277,7 +277,7 @@
           "readAloud"
           "model"
         ];
-        value = "qwen3-tts-1.7b";
+        value = t3code.readAloud.model;
       }
       {
         path = [

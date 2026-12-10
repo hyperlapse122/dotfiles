@@ -29,13 +29,26 @@
     and leaves nothing for a second run to change. A merger refusal fails the
     activation.
   - an absent file is created 0600, which the merger owns.
+  - every speech model the declarations need has a Home Manager link at the
+    flat name the application stores it under, pointing into the store, and one
+    store path per link. The expected set is derived here rather than read from
+    the module, so dropping the voice-activity or alignment model that "no
+    download button" also needs fails here.
+  - `home.activation.t3codeSpeechRuntime` runs after installPackages, writes
+    nothing on a dry run, and on a real run replaces a directory the
+    application extracted itself with a link to the store copy, then does the
+    same again over its own link. Home Manager cannot do this, because it
+    refuses to replace a real directory with a link.
 
   The values themselves are not copied here. `settings.nix` is the one place
   they live, and copying them would compare a literal against itself. What the
   host-specific values depend on is checked where it can be: tests/host-options.nix
   compares every option `modules/shared/host.nix` declares between the system
   and the Home Manager user, so a `my.t3code` value that fails to reach the user
-  side fails there.
+  side fails there. The catalog's digests are checked where they can be too:
+  `nix run .#t3code-speech-catalog` regenerates
+  `packages/t3code-speech-release.json` from the pinned release, and a model
+  whose digest moved fails its own fetch at build time.
 */
 {
   pkgs,
@@ -189,12 +202,42 @@ let
       }
     ];
 
+  # The models a host must find installed, derived here rather than read from
+  # the module: the two the pipeline loads beside the chosen ones are this
+  # check's claim about what "no download button" takes, not a detail the
+  # module may drop silently.
+  neededModels =
+    t3code:
+    lib.unique (
+      [
+        t3code.speech.modelId
+        t3code.readAloud.model
+        "handy-computer/silero-vad-v6.2-gguf"
+        "yashsingh1/mms-forced-aligner-gguf"
+      ]
+      ++ t3code.speech.models
+    );
+
   assertUser =
     entry:
     let
       hostName = entry.name;
       userConfig = entry.user;
+      home = userConfig.home.homeDirectory or "";
       documents = documentsOf userConfig.my.t3code;
+      models = import ../packages/t3code-speech.nix { inherit pkgs; };
+      speechDirectory = ".t3/userdata/speech";
+      expectedModelLinks = lib.sort builtins.lessThan (
+        map (id: "${speechDirectory}/models/${models.modelFileName id}") (neededModels userConfig.my.t3code)
+      );
+      actualModelLinks = lib.sort builtins.lessThan (
+        lib.filter (name: lib.hasPrefix "${speechDirectory}/models/" name) (
+          lib.attrNames (userConfig.home.file or { })
+        )
+      );
+      linkedSources = map (name: toString (userConfig.home.file.${name}.source or "")) actualModelLinks;
+      runtimeActivation = userConfig.home.activation.t3codeSpeechRuntime or null;
+      runtimeScript = if runtimeActivation == null then "" else (runtimeActivation.data or "");
 
       # Home Manager resolves each entry's destination from `target`, which
       # only defaults to the attribute name, so the lookup compares resolved
@@ -281,8 +324,88 @@ let
             }}
           ''}
         '';
+
+      speechChecks = ''
+        expected_links='${lib.concatStringsSep " " expectedModelLinks}'
+        actual_links='${lib.concatStringsSep " " actualModelLinks}'
+        if [ "$expected_links" != "$actual_links" ]; then
+          echo 'the speech model links on ${hostName} are not the ones the declarations need, expected "'"$expected_links"'" and found "'"$actual_links"'"' >&2
+          failed=1
+        fi
+        if [ ${
+          esc (lib.boolToString (lib.all (source: lib.hasPrefix "/nix/store/" source) linkedSources))
+        } != "true" ]; then
+          echo 'a speech model link on ${hostName} does not point into the store' >&2
+          failed=1
+        fi
+        if [ ${
+          esc (lib.boolToString (lib.length (lib.unique linkedSources) == lib.length linkedSources))
+        } != "true" ]; then
+          echo 'two speech model links on ${hostName} share one store path' >&2
+          failed=1
+        fi
+      '';
+
+      # The runtime is a directory the application extracts itself, so the
+      # switch replaces it rather than linking through Home Manager. That means
+      # the block itself carries the behaviour worth pinning: a dry run writes
+      # nothing, and a real run replaces a directory the application already
+      # extracted with a link to the store copy.
+      runtimeChecks = ''
+        ${lib.optionalString (runtimeActivation == null) ''
+          echo 'missing home.activation.t3codeSpeechRuntime on ${hostName}' >&2
+          failed=1
+        ''}
+        ${lib.optionalString (runtimeActivation != null) ''
+          if [ ${
+            esc (lib.boolToString (lib.elem "installPackages" (runtimeActivation.after or [ ])))
+          } != "true" ]; then
+            echo 'home.activation.t3codeSpeechRuntime must run after installPackages on ${hostName}' >&2
+            failed=1
+          fi
+          speech_dry=$(mktemp -d)
+          speech_run=$(mktemp -d)
+          printf '%s' ${esc runtimeScript} | sed "s|${home}|$speech_dry|g" >speech-dry.sh
+          printf '%s' ${esc runtimeScript} | sed "s|${home}|$speech_run|g" >speech-run.sh
+          DRY_RUN=1 bash speech-dry.sh
+          if [ -e "$speech_dry/.t3" ]; then
+            echo 'the T3 Code speech runtime activation must write nothing on a dry run on ${hostName}' >&2
+            failed=1
+          fi
+          link=$(grep -oE 'ln -sfn [^ ]+ [^ ]+' speech-run.sh | sed -n '1p')
+          if [ -z "$link" ]; then
+            echo 'the T3 Code speech runtime activation on ${hostName} places no link' >&2
+            failed=1
+          else
+            runtime_source=$(awk '{print $3}' <<<"$link")
+            runtime_target=$(awk '{print $4}' <<<"$link")
+            if [[ $runtime_target != "$speech_run/${speechDirectory}/runtime/audio-cpp-"* ]]; then
+              echo 'the T3 Code speech runtime activation on ${hostName} targets "'"$runtime_target"'"' >&2
+              failed=1
+            fi
+            mkdir -p "$runtime_target"
+            touch "$runtime_target/libaudiocpp"
+            bash speech-run.sh
+            if [ ! -L "$runtime_target" ]; then
+              echo 'the T3 Code speech runtime activation did not replace the extracted directory with a link on ${hostName}' >&2
+              failed=1
+            elif [ "$(readlink "$runtime_target")" != "$runtime_source" ]; then
+              echo 'the T3 Code speech runtime link on ${hostName} points at "'"$(readlink "$runtime_target")"'"' >&2
+              failed=1
+            fi
+            bash speech-run.sh
+            if [ "$(readlink "$runtime_target")" != "$runtime_source" ]; then
+              echo 'the T3 Code speech runtime activation is not idempotent on ${hostName}' >&2
+              failed=1
+            fi
+          fi
+          rm -rf "$speech_dry" "$speech_run" speech-dry.sh speech-run.sh
+        ''}
+      '';
     in
     ''
+      ${speechChecks}
+      ${runtimeChecks}
       ${lib.concatMapStringsSep "\n" mergeChecks (merges documents)}
       ${lib.concatMapStringsSep "\n" (
         merge:

@@ -1,0 +1,427 @@
+{
+  "runtimeVersion": "t3-2026.11.30",
+  "runtimes": {
+    "darwin-arm64": {
+      "asset": "macos-arm64-metal.tar.gz",
+      "hash": "sha256-CVGRPZSRa3S64dGSv9Glq/iM/2vyjuwA/SARbB4mrgg=",
+      "library": "libs/libaudiocpp.0.1.0.dylib"
+    },
+    "darwin-x64": {
+      "asset": "macos-x64-cpu.tar.gz",
+      "hash": "sha256-kKLODL0S/Fvur0GKAgtqeqlxZfeAxAUkhLEKE5wPQ/M=",
+      "library": "libs/libaudiocpp.0.1.0.dylib"
+    },
+    "linux-arm64": {
+      "asset": "linux-arm64-vulkan.tar.gz",
+      "hash": "sha256-Cr1iaBfvC/7RSW8n0FRAU0J+kWjcUx0damgTES+voSw=",
+      "library": "libs/libaudiocpp.so.0.1.0"
+    },
+    "linux-x64": {
+      "asset": "linux-x64-vulkan.tar.gz",
+      "hash": "sha256-nWkrWxkNx9pst/vAG76d6hyHTiiHUakdOSrrsR49EJo=",
+      "library": "libs/libaudiocpp.so.0.1.0"
+    },
+    "win32-arm64": {
+      "asset": "windows-arm64-vulkan.zip",
+      "hash": "sha256-RXhsWRJjWPo9dTnyeFdYXd5da6H5QznnfmdCq+moPB4=",
+      "library": "libs/audiocpp.dll"
+    },
+    "win32-x64": {
+      "asset": "windows-x64-vulkan.zip",
+      "hash": "sha256-xvfgI9hp1NNTu39Ctwhs7ad47VJZrbHKzLcjqgOik/8=",
+      "library": "libs/audiocpp.dll"
+    }
+  },
+  "models": {
+    "handy-computer/Breeze-ASR-25-gguf": {
+      "repository": "handy-computer/Breeze-ASR-25-gguf",
+      "revision": "1e5e8d7295110e1e14e305e9cf7411d82711beaa",
+      "filename": "Breeze-ASR-25-Q8_0.gguf",
+      "hash": "sha256-FlDBY80WI9E7WFNo/9h9fmacX/IwFFEeD6kbtM6ZR1Y="
+    },
+    "handy-computer/Fun-ASR-MLT-Nano-2512-gguf": {
+      "repository": "handy-computer/Fun-ASR-MLT-Nano-2512-gguf",
+      "revision": "0b8f9c7bc545a219658aeb1dd4eeaa55d1cf89f3",
+      "filename": "Fun-ASR-MLT-Nano-2512-Q8_0.gguf",
+      "hash": "sha256-0SR22NnyuqDr9zj6lV+gXtM6ZU8VZyiQM6gQxF2dkAI="
+    },
+    "handy-computer/Fun-ASR-Nano-2512-gguf": {
+      "repository": "handy-computer/Fun-ASR-Nano-2512-gguf",
+      "revision": "30360f003f99929c1e25c3f6222d02eccb04663c",
+      "filename": "Fun-ASR-Nano-2512-Q8_0.gguf",
+      "hash": "sha256-aByu9t8VosDhU7QMp/5Ah/32V1H6Xm/mBdinXf+WnmE="
+    },
+    "handy-computer/Qwen3-ASR-0.6B-gguf": {
+      "repository": "handy-computer/Qwen3-ASR-0.6B-gguf",
+      "revision": "e4e16599b900eb0cb36e524514756bb92eb092b7",
+      "filename": "Qwen3-ASR-0.6B-Q8_0.gguf",
+      "hash": "sha256-8IGy1eI71mnZLMMx1yKooGgZQ7jm80tImW/Vwxm1rNg="
+    },
+    "handy-computer/Qwen3-ASR-1.7B-gguf": {
+      "repository": "handy-computer/Qwen3-ASR-1.7B-gguf",
+      "revision": "92282af1610a2db19d66f2bef1e260f5deca782d",
+      "filename": "Qwen3-ASR-1.7B-Q8_0.gguf",
+      "hash": "sha256-mg2BeS3+otXyeLimPes+puAhOc5CwjAfMuoZxPd1Jrc="
+    },
+    "handy-computer/SenseVoiceSmall-gguf": {
+      "repository": "handy-computer/SenseVoiceSmall-gguf",
+      "revision": "4a08b8e900b38a977e32eb08d5d0697d6e72ba04",
+      "filename": "SenseVoiceSmall-Q8_0.gguf",
+      "hash": "sha256-bHWe5Ml0jJs/elpgynTw9+aF+51F0TePznz9YvWa3yk="
+    },
+    "handy-computer/Voxtral-Mini-3B-2507-gguf": {
+      "repository": "handy-computer/Voxtral-Mini-3B-2507-gguf",
+      "revision": "5690205813042c07cbaa86d2a9dcc585fcd31304",
+      "filename": "Voxtral-Mini-3B-2507-Q8_0.gguf",
+      "hash": "sha256-BrTdBOMpU8yrDUFxJb3XKOwDFDFZbtXoASPDxm8p3cI="
+    },
+    "handy-computer/Voxtral-Mini-4B-Realtime-2602-gguf": {
+      "repository": "handy-computer/Voxtral-Mini-4B-Realtime-2602-gguf",
+      "revision": "b3e1c979e3775cbd0a49a65878a0ec7f06789ed7",
+      "filename": "Voxtral-Mini-4B-Realtime-2602-Q8_0.gguf",
+      "hash": "sha256-b7IiSUY8HnpgDZIK1zLi3QojFRDp21n7gGHT0dSNDGc="
+    },
+    "handy-computer/Voxtral-Small-24B-2507-gguf": {
+      "repository": "handy-computer/Voxtral-Small-24B-2507-gguf",
+      "revision": "3b85044238d7d73b0063c54ee6d0754b5f061795",
+      "filename": "Voxtral-Small-24B-2507-Q8_0.gguf",
+      "hash": "sha256-qwlkNQExmQo2TcpT48rF9NnMF23OLycwZr4+9x4lL7I="
+    },
+    "handy-computer/canary-180m-flash-gguf": {
+      "repository": "handy-computer/canary-180m-flash-gguf",
+      "revision": "46b86384d1db59108d6e060a0fc00924cb58499f",
+      "filename": "canary-180m-flash-Q8_0.gguf",
+      "hash": "sha256-+UKrdGBAtTGimreMo6/I3JVk79jkyUK1VB5TZEvpxAg="
+    },
+    "handy-computer/canary-1b-flash-gguf": {
+      "repository": "handy-computer/canary-1b-flash-gguf",
+      "revision": "bd27c7ef67ca6347ae2f729a130658466beecc85",
+      "filename": "canary-1b-flash-Q8_0.gguf",
+      "hash": "sha256-sjICqZbXFsjZDCwNpwjvcsnTQO2g6QyeSkQ2Bk3pgOo="
+    },
+    "handy-computer/canary-1b-v2-gguf": {
+      "repository": "handy-computer/canary-1b-v2-gguf",
+      "revision": "58d13c2c0102229aad45f7e19a77ddc42b41dd9a",
+      "filename": "canary-1b-v2-Q8_0.gguf",
+      "hash": "sha256-Ik+D0bxIezMDtJWn1odJEv3s6T3hnRoEtVCCnDCl0ok="
+    },
+    "handy-computer/canary-qwen-2.5b-gguf": {
+      "repository": "handy-computer/canary-qwen-2.5b-gguf",
+      "revision": "3370d4e2f28cc70eea79dfc9f2f43fb91eef3163",
+      "filename": "canary-qwen-2.5b-Q8_0.gguf",
+      "hash": "sha256-2JqtEoXVvVqkQcRk06TPN71UdPcHBUCOcVWNhidBWzQ="
+    },
+    "handy-computer/cohere-transcribe-03-2026-gguf": {
+      "repository": "handy-computer/cohere-transcribe-03-2026-gguf",
+      "revision": "dfa4adebb64f3076b7b6b90b721275cc069cb421",
+      "filename": "cohere-transcribe-03-2026-Q8_0.gguf",
+      "hash": "sha256-kxkWZjQy/YlUI6QpGoQAIhgCsoiWfKLUNfxeMUHJ5x4="
+    },
+    "handy-computer/cohere-transcribe-arabic-07-2026-gguf": {
+      "repository": "handy-computer/cohere-transcribe-arabic-07-2026-gguf",
+      "revision": "715cbe09ca9b60fc1e497db1e4478fa9fcf4ac21",
+      "filename": "cohere-transcribe-arabic-07-2026-Q8_0.gguf",
+      "hash": "sha256-kQ3lycV/n9iigOFwH5zZb2N2iHjByp5OzyNjil4P7xY="
+    },
+    "handy-computer/gigaam-v3-ctc-gguf": {
+      "repository": "handy-computer/gigaam-v3-ctc-gguf",
+      "revision": "c3c611444004820c21c3b68312a41c83c1e4813b",
+      "filename": "gigaam-v3-ctc-Q8_0.gguf",
+      "hash": "sha256-ceXIKJDp4kOmvXV18Sn10b0sPKOueaq3XPsaaTTGpis="
+    },
+    "handy-computer/gigaam-v3-e2e-ctc-gguf": {
+      "repository": "handy-computer/gigaam-v3-e2e-ctc-gguf",
+      "revision": "075dff81f843cf23d22b4ce943ffdc4dd8650cd7",
+      "filename": "gigaam-v3-e2e-ctc-Q8_0.gguf",
+      "hash": "sha256-nMzkdQ3IE6ST2WyhXuJRcSvt7BWsmgL6PSvXMvCK5es="
+    },
+    "handy-computer/gigaam-v3-e2e-rnnt-gguf": {
+      "repository": "handy-computer/gigaam-v3-e2e-rnnt-gguf",
+      "revision": "f719d70812344f4d0fb8c11c0887b190501a7465",
+      "filename": "gigaam-v3-e2e-rnnt-Q8_0.gguf",
+      "hash": "sha256-eNY7R3I7f414xhE6bvmDtahuKob2wnPh9ctpZ7HERno="
+    },
+    "handy-computer/gigaam-v3-rnnt-gguf": {
+      "repository": "handy-computer/gigaam-v3-rnnt-gguf",
+      "revision": "8f30356b4607ae2d79353ab7dc9e5eea6dc46b48",
+      "filename": "gigaam-v3-rnnt-Q8_0.gguf",
+      "hash": "sha256-Ew1URQvikiFEsmXZDUU7eB/Cta2u5SoWlUsA82hiAfc="
+    },
+    "handy-computer/granite-4.0-1b-speech-gguf": {
+      "repository": "handy-computer/granite-4.0-1b-speech-gguf",
+      "revision": "5899f364fb5bc4bae48c54dec8489aff40b70253",
+      "filename": "granite-4.0-1b-speech-Q8_0.gguf",
+      "hash": "sha256-GkhxbvzpRovJnzNhnhWUKuaiYvfvUYg8PDm1GTAqUz8="
+    },
+    "handy-computer/granite-speech-4.1-2b-gguf": {
+      "repository": "handy-computer/granite-speech-4.1-2b-gguf",
+      "revision": "58e7710fd7039ded5a185668eef5f71ca5d9d919",
+      "filename": "granite-speech-4.1-2b-Q8_0.gguf",
+      "hash": "sha256-jAstzihh/rHbqR6dWfKrSpwjrYCL/4ZGUVFXbglux6Y="
+    },
+    "handy-computer/granite-speech-4.1-2b-nar-gguf": {
+      "repository": "handy-computer/granite-speech-4.1-2b-nar-gguf",
+      "revision": "ca53e8273416eb7e888f19bcebbcb9b6ab3edc17",
+      "filename": "granite-speech-4.1-2b-nar-Q8_0.gguf",
+      "hash": "sha256-R2LfeXue+hzg1z0vUShRfIb9/bounQDNXMqX5iR2CyE="
+    },
+    "handy-computer/granite-speech-4.1-2b-plus-gguf": {
+      "repository": "handy-computer/granite-speech-4.1-2b-plus-gguf",
+      "revision": "f73a59df77fef89ac0a34bc539d09d756793b065",
+      "filename": "granite-speech-4.1-2b-plus-Q8_0.gguf",
+      "hash": "sha256-ov/myNtzDz6zcZrQrCcBbK0wyHsYzTPiFMeyCD44zhA="
+    },
+    "handy-computer/granite-speech-5.0-470m-turboctc-gguf": {
+      "repository": "handy-computer/granite-speech-5.0-470m-turboctc-gguf",
+      "revision": "2b0b44d0d6c8b94a2e4f04a2cf3ec6a5c054463b",
+      "filename": "granite-speech-5.0-470m-turboctc-Q8_0.gguf",
+      "hash": "sha256-BAj+CzO+Ga9b5CPYumtDdoYItvBl4ayXt4yEtVwUBzg="
+    },
+    "handy-computer/medasr-gguf": {
+      "repository": "handy-computer/medasr-gguf",
+      "revision": "6f481df085bb50ae922cea918fb578e664237126",
+      "filename": "medasr-Q8_0.gguf",
+      "hash": "sha256-WjkaIVRBa5YkG4Kawsfu2LZNGX8ANyUSybv2P0hJyXg="
+    },
+    "handy-computer/moonshine-base-gguf": {
+      "repository": "handy-computer/moonshine-base-gguf",
+      "revision": "3ef112378a8cf46ac8b278d9bfa2d15c846704b8",
+      "filename": "moonshine-base-Q8_0.gguf",
+      "hash": "sha256-fwAn39hX0xC2OoXvV8rfGD2nEsw3T4WmSPi8GKqi78g="
+    },
+    "handy-computer/moonshine-streaming-medium-gguf": {
+      "repository": "handy-computer/moonshine-streaming-medium-gguf",
+      "revision": "c722a9455a40a1844c3d25267dc84eff61d8dd84",
+      "filename": "moonshine-streaming-medium-Q8_0.gguf",
+      "hash": "sha256-98lWQkm1CPYBKSfsT55TYIfaU6cEf4WMqZdb6l91KZ4="
+    },
+    "handy-computer/moonshine-streaming-small-gguf": {
+      "repository": "handy-computer/moonshine-streaming-small-gguf",
+      "revision": "41444173ed8210852a883e046fadcfba3e7bfbae",
+      "filename": "moonshine-streaming-small-Q8_0.gguf",
+      "hash": "sha256-0DZw9pYptkkIXQ9Epj2XZotBGRF8yWEaTkrZQ0FxPfw="
+    },
+    "handy-computer/moonshine-streaming-tiny-gguf": {
+      "repository": "handy-computer/moonshine-streaming-tiny-gguf",
+      "revision": "85ddff612fa3a2cf40b2f745abcfa90ef82f293b",
+      "filename": "moonshine-streaming-tiny-Q8_0.gguf",
+      "hash": "sha256-kw5GIq06JBWLkUBsMMl3+moms0yzLWrD5Xz7Izg6hp4="
+    },
+    "handy-computer/moonshine-tiny-gguf": {
+      "repository": "handy-computer/moonshine-tiny-gguf",
+      "revision": "f5c11906eba3f44cf305eed30feb9cbfb0b4b9d0",
+      "filename": "moonshine-tiny-Q8_0.gguf",
+      "hash": "sha256-L9NI17OPl9MJzD7GhI8/V/U3uAJElQ8H0mN+Rj+Vo6E="
+    },
+    "handy-computer/moss-transcribe-diarize-gguf": {
+      "repository": "handy-computer/moss-transcribe-diarize-gguf",
+      "revision": "6fdfa33aed776bbb0ac11a1a9835634fe6d75dd7",
+      "filename": "MOSS-Transcribe-Diarize-Q8_0.gguf",
+      "hash": "sha256-ZOxlTcb/z9/hgEIt/84dM0IrDDCVm37f0TG6137jUDk="
+    },
+    "handy-computer/multitalker-parakeet-streaming-0.6b-v1-gguf": {
+      "repository": "handy-computer/multitalker-parakeet-streaming-0.6b-v1-gguf",
+      "revision": "d9ed2931bc10058f79809bd88139a27c2ef09a53",
+      "filename": "multitalker-parakeet-streaming-0.6b-v1-Q8_0.gguf",
+      "hash": "sha256-z4PO3Gd30lKKTSqKS/R2F0735cZbhrxslV9MyfWVGsU="
+    },
+    "handy-computer/nemotron-3.5-asr-streaming-0.6b-gguf": {
+      "repository": "handy-computer/nemotron-3.5-asr-streaming-0.6b-gguf",
+      "revision": "6d44e540bc31b0de1dbe174a3cea87f53a7f22fb",
+      "filename": "nemotron-3.5-asr-streaming-0.6b-Q8_0.gguf",
+      "hash": "sha256-uUVFsxOzIj/aeyhXpSaB2oE5NcISdkPR6f8MI9mICJw="
+    },
+    "handy-computer/nemotron-speech-streaming-en-0.6b-gguf": {
+      "repository": "handy-computer/nemotron-speech-streaming-en-0.6b-gguf",
+      "revision": "7d9b719206789e4068d87c6398262ab4dfd4e45d",
+      "filename": "nemotron-speech-streaming-en-0.6b-Q8_0.gguf",
+      "hash": "sha256-kNjIlxTNMe/Ii+YqQMayvqV+DMIGOvH/4sKPGiKMoRA="
+    },
+    "handy-computer/orukeet-gguf": {
+      "repository": "handy-computer/orukeet-gguf",
+      "revision": "ab8536716c3aa03d49c4c36c0dae6a3da71210b8",
+      "filename": "orukeet-Q8_0.gguf",
+      "hash": "sha256-aM1ksqbDx0fwqfEJiE7XWyd8JmwPuOWIjFqfTYJPufc="
+    },
+    "handy-computer/parakeet-ctc-0.6b-gguf": {
+      "repository": "handy-computer/parakeet-ctc-0.6b-gguf",
+      "revision": "cdc56f0467ec675a9509a46ef2e83f4c9e49af94",
+      "filename": "parakeet-ctc-0.6b-Q8_0.gguf",
+      "hash": "sha256-5HrobBs0268FQzRZJXXCmu5941RuddHwzO4FkExcSa4="
+    },
+    "handy-computer/parakeet-ctc-1.1b-gguf": {
+      "repository": "handy-computer/parakeet-ctc-1.1b-gguf",
+      "revision": "a9607fbeb480b4a66a3e8bd77efc490e8410cdd4",
+      "filename": "parakeet-ctc-1.1b-Q8_0.gguf",
+      "hash": "sha256-T2bGa97yxpAThKIYoB2KYUaYAQ6IC73+RPO88LEa4PI="
+    },
+    "handy-computer/parakeet-primeline-gguf": {
+      "repository": "handy-computer/parakeet-primeline-gguf",
+      "revision": "90880dc372f8cc0025ae7a08d2c887278124a538",
+      "filename": "parakeet-primeline-Q8_0.gguf",
+      "hash": "sha256-29HsKYWupk0WVQoAaOqRU8C8AZVb8qXBi3TKITVG080="
+    },
+    "handy-computer/parakeet-rnnt-0.6b-gguf": {
+      "repository": "handy-computer/parakeet-rnnt-0.6b-gguf",
+      "revision": "6001ebcc1c64dd821cf70b7b4ffdd4d18097760a",
+      "filename": "parakeet-rnnt-0.6b-Q8_0.gguf",
+      "hash": "sha256-Btpbp3NzaYTgUTA3sn/5MA6VxV6qK3nbxojvw0sl31E="
+    },
+    "handy-computer/parakeet-rnnt-1.1b-gguf": {
+      "repository": "handy-computer/parakeet-rnnt-1.1b-gguf",
+      "revision": "58c3f5108699a6aba6d6dbb21f8fa153fe7d3f62",
+      "filename": "parakeet-rnnt-1.1b-Q8_0.gguf",
+      "hash": "sha256-4ZGFVqoOK4V8Ess2XP9PM7Dxy8wOB2lJnsOJSMg2N3U="
+    },
+    "handy-computer/parakeet-tdt-0.6b-v2-gguf": {
+      "repository": "handy-computer/parakeet-tdt-0.6b-v2-gguf",
+      "revision": "07cee0616125a08ef619729bb47f40ef747e4bc4",
+      "filename": "parakeet-tdt-0.6b-v2-Q8_0.gguf",
+      "hash": "sha256-8NDpnOu207g/H3BpuCtdPC45pUVFsNoDnLS6/ZxOXKo="
+    },
+    "handy-computer/parakeet-tdt-0.6b-v3-gguf": {
+      "repository": "handy-computer/parakeet-tdt-0.6b-v3-gguf",
+      "revision": "85ac09ea12fc4b1112fa76810059364bc6adc9de",
+      "filename": "parakeet-tdt-0.6b-v3-Q8_0.gguf",
+      "hash": "sha256-WFn3eUTvzY6vojpjUHMZYLK1WyID31HzGWZcgH2ALMc="
+    },
+    "handy-computer/parakeet-tdt-1.1b-gguf": {
+      "repository": "handy-computer/parakeet-tdt-1.1b-gguf",
+      "revision": "8c21810615694c53a4f4745996190fcca880f8e5",
+      "filename": "parakeet-tdt-1.1b-Q8_0.gguf",
+      "hash": "sha256-hHnh7QtyROKT7YH1R8aQdKOMAOF1Edjsri0nO8eyzto="
+    },
+    "handy-computer/parakeet-tdt_ctc-1.1b-gguf": {
+      "repository": "handy-computer/parakeet-tdt_ctc-1.1b-gguf",
+      "revision": "f1ea20171bfb7a1741e8b695d02e0a9bb2855996",
+      "filename": "parakeet-tdt_ctc-1.1b-Q8_0.gguf",
+      "hash": "sha256-VugmuW0KYl60HxjY9R2GAOjsWVm/Unj+OSnl7+/nh9Y="
+    },
+    "handy-computer/parakeet-tdt_ctc-110m-gguf": {
+      "repository": "handy-computer/parakeet-tdt_ctc-110m-gguf",
+      "revision": "9d66d34f9e1594075c5dd72c90c0f4c321b29f21",
+      "filename": "parakeet-tdt_ctc-110m-Q8_0.gguf",
+      "hash": "sha256-fdRMdKMx14ik5fixaROz/rKc7SLPVhOq0OD2zTBRYpY="
+    },
+    "handy-computer/parakeet-ultra-gguf": {
+      "repository": "handy-computer/parakeet-ultra-gguf",
+      "revision": "39eeb55181f0d354fd934f06e92fd8d5037fed8e",
+      "filename": "parakeet-ultra-Q8_0.gguf",
+      "hash": "sha256-AHpZdh6SWHefGJ3zlrUNErg7tbeeZt9LlVwjDS8qClk="
+    },
+    "handy-computer/parakeet-unified-en-0.6b-gguf": {
+      "repository": "handy-computer/parakeet-unified-en-0.6b-gguf",
+      "revision": "7e948f21b7bdbac698d3318db9d350f1096f3b6c",
+      "filename": "parakeet-unified-en-0.6b-Q8_0.gguf",
+      "hash": "sha256-S1C23YYr9uNGkpqvT16qzsADv6P1ZGLWyHS0HvLzh5U="
+    },
+    "handy-computer/silero-vad-v6.2-gguf": {
+      "repository": "handy-computer/silero-vad-v6.2-gguf",
+      "revision": "97bbd75179f535e4708bccdf61e9278b8b60dfc7",
+      "filename": "silero-vad-v6.2-F32.gguf",
+      "hash": "sha256-DYcagAxCD91dGxejrqQpbRw5YI8P9KkpXrdkV+sciOY="
+    },
+    "handy-computer/whisper-base-gguf": {
+      "repository": "handy-computer/whisper-base-gguf",
+      "revision": "e0f69524f648720eca44c024d1d0dbb7027d1fa0",
+      "filename": "whisper-base-Q8_0.gguf",
+      "hash": "sha256-gcBpQovIokVRqBac8xzwm8/Z1M9QOJrigTI8mqlkjIE="
+    },
+    "handy-computer/whisper-base.en-gguf": {
+      "repository": "handy-computer/whisper-base.en-gguf",
+      "revision": "cf0804db15fb341d00c9274b90da9cbb4fe2e5c6",
+      "filename": "whisper-base.en-Q8_0.gguf",
+      "hash": "sha256-O0bKQLzL92CcaNiKNtlgd6BMp8h/IGDt4G8Sn6w+dlI="
+    },
+    "handy-computer/whisper-large-gguf": {
+      "repository": "handy-computer/whisper-large-gguf",
+      "revision": "1b99acc257d1a605153c9e4d818a065569a3fdcd",
+      "filename": "whisper-large-Q8_0.gguf",
+      "hash": "sha256-C5xj9zxoMn1rojhuQMSk3Eap5xFKeMk6RktItywAFUc="
+    },
+    "handy-computer/whisper-large-v2-gguf": {
+      "repository": "handy-computer/whisper-large-v2-gguf",
+      "revision": "b64d145562182428ef04ca992b182aec8c61e578",
+      "filename": "whisper-large-v2-Q8_0.gguf",
+      "hash": "sha256-cEYDz/D4Ld1/f1EEXhLlyPhaN6nt7HKrEP2O3jIiBwI="
+    },
+    "handy-computer/whisper-large-v3-gguf": {
+      "repository": "handy-computer/whisper-large-v3-gguf",
+      "revision": "e3e29bee6389c7da4a141406f07bb80ddac5337c",
+      "filename": "whisper-large-v3-Q8_0.gguf",
+      "hash": "sha256-L6Gl8Xn4pRGlPiEI2ycKpK884IzZdq9BgOKFRma7S6M="
+    },
+    "handy-computer/whisper-large-v3-turbo-gguf": {
+      "repository": "handy-computer/whisper-large-v3-turbo-gguf",
+      "revision": "5eaf945c7978e564bae5b28a5b1639dd93c2bfb1",
+      "filename": "whisper-large-v3-turbo-Q8_0.gguf",
+      "hash": "sha256-suMMwoa8nzq6TbkJn8dANUNJfAXOcQDQ2DCR3f0loYM="
+    },
+    "handy-computer/whisper-medium-gguf": {
+      "repository": "handy-computer/whisper-medium-gguf",
+      "revision": "ec78f06fded51aa82cde751678b78f76f78c8b7f",
+      "filename": "whisper-medium-Q8_0.gguf",
+      "hash": "sha256-CeamXn3jd6pbELriRgi8b4yi7QSzmT7xDUoCvNmoKt8="
+    },
+    "handy-computer/whisper-medium.en-gguf": {
+      "repository": "handy-computer/whisper-medium.en-gguf",
+      "revision": "f25c70d9095dcfdad187ebb3b113d157b414aee8",
+      "filename": "whisper-medium.en-Q8_0.gguf",
+      "hash": "sha256-A9clf+9Jh1DOJyYxvGo03jIvwrQ4qrXCaP9J39G2TEk="
+    },
+    "handy-computer/whisper-small-gguf": {
+      "repository": "handy-computer/whisper-small-gguf",
+      "revision": "c0214bd34be9296695486f838e0142f900803159",
+      "filename": "whisper-small-Q8_0.gguf",
+      "hash": "sha256-m5yIEbvMgqd2bw+wklYUvaywkjssxjDa6sFxCLZVuGA="
+    },
+    "handy-computer/whisper-small.en-gguf": {
+      "repository": "handy-computer/whisper-small.en-gguf",
+      "revision": "41b0f75fd44415ba127a5356c5ba9ed450c1debd",
+      "filename": "whisper-small.en-Q8_0.gguf",
+      "hash": "sha256-lhTmt/2i0mAY5PJors6MolqDKW6gtTQWmlhbdAv9ce8="
+    },
+    "handy-computer/whisper-tiny-gguf": {
+      "repository": "handy-computer/whisper-tiny-gguf",
+      "revision": "6687f30c99641ee265df421e582354adbc8848fc",
+      "filename": "whisper-tiny-Q8_0.gguf",
+      "hash": "sha256-MluceZfNHv+B73CdVXZlZecb5pYTDMOj1ERxN5hwaDQ="
+    },
+    "handy-computer/whisper-tiny.en-gguf": {
+      "repository": "handy-computer/whisper-tiny.en-gguf",
+      "revision": "becb8bcb804405dc97b380a523d9975888820986",
+      "filename": "whisper-tiny.en-Q8_0.gguf",
+      "hash": "sha256-6Mm3PAY0QwfYs0bgf76T3YjYlGJ4VLz/MVI/HORDlPo="
+    },
+    "kokoro-82m": {
+      "repository": "audio-cpp/audio.cpp-gguf",
+      "revision": "dac3915042a8ddfbb79f87b108214fda57e4b753",
+      "filename": "Kokoro-82M-GGUF/kokoro-82m-q8_0.gguf",
+      "hash": "sha256-mkymF2RgzcjHhFuATAu+haR5HuP//1aKP9rbtwjGP0c="
+    },
+    "m5-tts-50m": {
+      "repository": "audio-cpp/audio.cpp-gguf",
+      "revision": "dac3915042a8ddfbb79f87b108214fda57e4b753",
+      "filename": "M5-TTS-GGUF/m5-tts-50m-customvoice-q8_0.gguf",
+      "hash": "sha256-5zZisib/yzST5tYn/NxrU+5D2WXkjlSQ+Zt91sH9gqo="
+    },
+    "qwen3-tts-1.7b": {
+      "repository": "audio-cpp/audio.cpp-gguf",
+      "revision": "dac3915042a8ddfbb79f87b108214fda57e4b753",
+      "filename": "Qwen3-TTS-12Hz-1.7B-CustomVoice-GGUF/qwen3-tts-12hz-1.7b-customvoice-q8_0.gguf",
+      "hash": "sha256-yKw/lLbnPxN8Dn7MknC8j67HpHb/eZuH5IhE0dCYesM="
+    },
+    "supertonic-3": {
+      "repository": "audio-cpp/audio.cpp-gguf",
+      "revision": "dac3915042a8ddfbb79f87b108214fda57e4b753",
+      "filename": "Supertonic-3-GGUF/supertonic-3-f16.gguf",
+      "hash": "sha256-ekTEfR84fk+xY+Lu2WFbWEcMd+JqyLKxpr5J37hnCJk="
+    },
+    "yashsingh1/mms-forced-aligner-gguf": {
+      "repository": "yashsingh1/mms-forced-aligner-gguf",
+      "revision": "27a009eb567352da0f88adc3e4c02184dd8fe9fe",
+      "filename": "mms-forced-aligner-q4_k.gguf",
+      "hash": "sha256-/p/d9wQKmOPtXYeSZjVWsdNdWPgnkJF+1gA2em7B6cM="
+    }
+  }
+}

@@ -1,0 +1,143 @@
+#!/usr/bin/env python3
+"""Print T3 Code's speech catalog from an app bundle's app.asar.
+
+T3 Code's Settings page downloads speech models and an audio runtime that a
+release pins by repository, revision, filename, and sha256 digest. The catalog
+lives in the bundle rather than in a file beside it, so
+packages/t3code-speech.nix holds a copy of the entries this repository uses,
+and this script prints the catalog of the release now pinned so a bump can
+refresh them.
+
+usage: t3code-speech-catalog APP_ASAR
+
+APP_ASAR is Contents/Resources/app.asar inside the desktop bundle on macOS, or
+inside the extracted AppImage on Linux.
+
+The output is the JSON file packages/t3code-speech-release.json holds, so a
+release bump is one redirect:
+
+  t3code-speech-catalog APP_ASAR >packages/t3code-speech-release.json
+
+It has three keys:
+
+  runtimeVersion  the tag the runtime archives are published under
+  runtimes        platform key -> the archive the release ships, its digest,
+                  and the library the application looks for when deciding the
+                  runtime is installed
+  models          catalog id -> the repository, revision, filename, and digest
+
+Digests print in Nix's SRI form, which is what packages/t3code-speech.nix
+passes to a fetch, converted from the hexadecimal form the catalog publishes.
+
+Every model record is found by its `filename`, `size`, and `sha256` fields, so
+a record the release reshapes simply does not appear: an empty section warns
+that the bundle's tables changed, where a looser scan would print a wrong
+digest that fails at download time.
+"""
+import base64
+import json
+import re
+import sys
+
+# A record's repository and revision are either literals or names bound to
+# literals above the table, so a name is resolved to the literal it holds.
+BINDING = re.compile(r"\b([A-Za-z_$][\w$]*)`?\s*=\s*`([^`]+)`")
+IDENTIFIER = re.compile(r"^[A-Za-z_$][\w$.]*$")
+
+# The runtime descriptor names the release tag; the platform table beside it
+# names only version-free archive names.
+RUNTIME_VERSION = re.compile(r"id:`pingdotgg/audio\.cpp`,revision:`(t3-[^`]+)`")
+
+RUNTIMES = re.compile(
+    r'"([a-z0-9-]+)":runtime\(`([^`]+)`,\s*\d+,\s*`([0-9a-f]{64})`,\s*`([^`]+)`')
+
+FILE = re.compile(r"filename:`([^`]+)`,size:[^,]+,sha256:`([0-9a-f]{64})`")
+FIELD = {
+    name: re.compile(r"\b{}\s*:\s*(?:`([^`]+)`|([A-Za-z_$][\w$.]*))".format(name))
+    for name in ("id", "revision")
+}
+
+# How far before a filename its own record can start.
+REACH = 400
+
+
+def bindings(text):
+    return {name: literal for name, literal in BINDING.findall(text)}
+
+
+def value_of(field, text, start, end, bound):
+    match = FIELD[field].search(text, start, end)
+    if match is None:
+        return None
+    literal, identifier = match.group(1), match.group(2)
+    if literal is not None:
+        return literal
+    return bound.get(identifier, identifier)
+
+
+def enclosing_id(text, position):
+    """Return the id of the catalog row whose object holds `position`."""
+    found = None
+    for match in re.finditer(r"\{id\s*:\s*`([^`]+)`", text[:position]):
+        found = match.group(1)
+    return found
+
+
+def model_records(text, bound):
+    records = {}
+    for match in FILE.finditer(text):
+        filename, digest = match.group(1), match.group(2)
+        start = text.rfind("{", max(0, match.start() - REACH), match.start())
+        if start == -1:
+            continue
+        repository = value_of("id", text, start, match.start(), bound)
+        revision = value_of("revision", text, start, match.start(), bound)
+        if repository is None or revision is None:
+            continue
+        # A text-to-speech row nests its file under `file:`, so the catalog id
+        # is the enclosing row's; every other record is the row itself.
+        nested = text[:start].endswith("file:")
+        name = enclosing_id(text, start) if nested else repository
+        if name is None:
+            continue
+        records[name] = {
+            "repository": repository,
+            "revision": revision,
+            "filename": filename,
+            "hash": sri(digest),
+        }
+    return records
+
+
+def sri(digest):
+    """Return a hexadecimal sha256 digest in SRI form, as a Nix fetch wants."""
+    return "sha256-" + base64.b64encode(bytes.fromhex(digest)).decode("ascii")
+
+
+def catalog(text):
+    bound = bindings(text)
+    version = RUNTIME_VERSION.search(text)
+    runtimes = {}
+    for key, asset, digest, library in RUNTIMES.findall(text):
+        runtimes[key] = {"asset": asset, "hash": sri(digest), "library": library}
+    return {
+        "runtimeVersion": version.group(1) if version else None,
+        "runtimes": dict(sorted(runtimes.items())),
+        "models": dict(sorted(model_records(text, bound).items())),
+    }
+
+
+def main(argv):
+    if len(argv) != 2:
+        print(__doc__, file=sys.stderr)
+        return 2
+    with open(argv[1], "rb") as stream:
+        # The bundle is a binary archive whose sources are UTF-8; latin-1
+        # round-trips every byte, so a stray one cannot break the scan.
+        text = stream.read().decode("latin-1")
+    print(json.dumps(catalog(text), indent=2, ensure_ascii=False))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv))
