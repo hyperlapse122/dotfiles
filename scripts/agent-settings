@@ -3,9 +3,8 @@
 
 Claude Code owns its settings file and
 rewrites it whenever a setting changes at runtime, so Home Manager cannot place a read-only
-store symlink there.  Activation assigns the declared top-level keys, drops the
-ones this repository has retired, and leaves every other key exactly as the
-agent wrote it.  Tokscale does the same with a settings file whose preferences
+store symlink there.  Activation assigns the declared top-level keys and leaves
+every other key exactly as the agent wrote it.  Tokscale does the same with a settings file whose preferences
 sit inside objects beside its own runtime state, so a declaration may also
 assign scalars at explicit nested paths.
 
@@ -22,42 +21,17 @@ refused before anything is touched.
 The declared document is a JSON object with these fields:
 
   set       {name: scalar}          top-level keys to assign
-  remove    [name]                  top-level keys to drop
   setPaths  [{path: [key, ...], value: scalar}]
                                     leaves to assign inside nested objects
-  removePaths [{path: [key, ...], key: name, prune: bool, value: scalar,
-                values: [scalar], migration: name}]
-                                    the named key in the object at path:
-                                    removes it when present; a missing path,
-                                    a non-object segment, or an absent key is
-                                    a no-op.  `value` is optional; when given,
-                                    the key goes only while it holds exactly
-                                    that value, so a value the user chose
-                                    stays.  `values` replaces `value` to match
-                                    any of several.  `prune` is optional; true
-                                    also removes each object on the path that
-                                    the removals leave empty, innermost first,
-                                    after every removal has run, so the
-                                    result never depends on declaration order.
-                                    `migration` is optional; entries naming
-                                    one run on the first apply the ledger has
-                                    not recorded it for, and never again, so
-                                    a value the user saves later survives
-                                    even when it equals the one removed
-  removeEntries [{path: [key, ...], key: name, values: [scalar]}]
-                                    the list at path: drops every object entry
-                                    whose `key` field equals one of values;
-                                    a missing path, a non-list, or no match is
-                                    a no-op
   upsertPaths [{path: [key, ...], key: name, value: object}]
                                     one entry in the list at path: replaces the
                                     entry whose `key` field equals value[key],
                                     else appends value; other entries stay
-  prefixEntries [{path: [key, ...], prefix: string, value: string | null}]
+  prefixEntries [{path: [key, ...], prefix: string, value: string}]
                                     one string entry in the list at path:
                                     drops every string entry starting with
-                                    prefix, then appends value unless it is
-                                    null; other entries stay. Several may
+                                    prefix, then appends value; other entries
+                                    stay. Several may
                                     share a list when no prefix starts
                                     another
   own       {name: any JSON}        top-level keys whose whole value is
@@ -73,23 +47,18 @@ The declared document is a JSON object with these fields:
                                     every entry an earlier apply wrote that
                                     the declaration no longer names is
                                     removed; entries no apply wrote stay
-  hookGroups {identity: {statusMessage, commandPrefix, commandSuffix},
-              events: {event: group | {}}}
-                                    Reconcile managed native JSON hook groups.
-
 `own` is for a top-level key nobody else writes -- a named entry beside the
 ones the agent or another tool maintains -- so replacing its whole value
 cannot discard another writer's data, which is the reason `set` refuses
 objects.
 
-`ownEntries` and `migration` need --ledger, a JSON file that records, for
-this settings file, the IDs each owned path last wrote and the migrations
-already run. Applies hold a per-settings interprocess lock from the ledger
+`ownEntries` needs --ledger, a JSON file that records, for
+this settings file, the IDs each owned path last wrote. Applies hold a per-settings interprocess lock from the ledger
 read through its final write. Before the settings swap, the ledger keeps its
 committed state and a separate pending state with the staged settings digest
 and filename. The rename consumes that file, so recovery knows whether the
 swap landed even if the agent saved another preference afterwards. Only a
-landed swap commits pending ownership and completed migrations. A path the
+landed swap commits pending ownership. A path the
 ledger has no record of, such as on the first apply, owns its `preLedgerIds`.
 A ledger that cannot be read or parsed fails before settings or ownership
 change, because guessing its contents would prune the user's entries.
@@ -122,7 +91,6 @@ ATTEMPTS = 3
 # Syntaxes the settings file may be in. The declaration is always JSON.
 FORMATS = ('json', 'toml')
 
-Removal = collections.namedtuple('Removal', 'path key prune values migration')
 EntrySet = collections.namedtuple('EntrySet', 'path key entries pre_ledger')
 
 
@@ -147,11 +115,7 @@ def private_directory(path):
     path.chmod(0o700)
 
 
-# A removal that names no value removes its key whatever it holds.
-ANY_VALUE = object()
-
-FIELDS = {'set', 'remove', 'setPaths', 'removePaths', 'removeEntries', 'upsertPaths', 'prefixEntries', 'own',
-          'ownEntries', 'hookGroups'}
+FIELDS = {'set', 'setPaths', 'upsertPaths', 'prefixEntries', 'own', 'ownEntries'}
 
 
 def describe(path):
@@ -173,12 +137,7 @@ def strings(value):
 
 
 def declaration(declared, fmt='json'):
-    """Parse the rendered declaration into its tables.
-
-    `remove` is how a key leaves the declared set.  Dropping it from `set`
-    alone would leave its last written value on every machine forever, because
-    the merge only ever assigns.
-    """
+    """Parse the rendered declaration into its tables."""
     document = json.loads(declared.read_text())
     if not isinstance(document, dict):
         raise ValueError('declared settings are not a JSON object: {}'.format(declared))
@@ -188,64 +147,37 @@ def declaration(declared, fmt='json'):
     if unknown:
         raise ValueError('declared settings carry unknown fields: {}'.format(', '.join(unknown)))
     assign = document.get('set', {})
-    retire = document.get('remove', [])
     if not isinstance(assign, dict):
         raise ValueError('declared "set" is not a JSON object: {}'.format(declared))
-    if not isinstance(retire, list) or any(not isinstance(name, str) for name in retire):
-        raise ValueError('declared "remove" is not a list of names: {}'.format(declared))
     # Assignment is one level deep, so an object-valued declaration would
     # replace the user's whole object -- their permission allowlist, hooks, or
     # env map -- rather than merging into it.  Fail closed instead.
     nested = sorted(name for name, value in assign.items() if isinstance(value, (dict, list)))
     if nested:
         raise ValueError('declared settings must be scalars; these are not: {}'.format(', '.join(nested)))
-    contradictory = sorted(set(assign) & set(retire))
-    if contradictory:
-        raise ValueError('declared as both set and removed: {}'.format(', '.join(contradictory)))
     owned = document.get('own', {})
     if not isinstance(owned, dict):
         raise ValueError('declared "own" is not a JSON object: {}'.format(declared))
     # An owned key is replaced whole, so any other declaration touching it
     # would fight that replacement with an outcome that depends on order.
-    shared = sorted(set(owned) & (set(assign) | set(retire)))
+    shared = sorted(set(owned) & set(assign))
     if shared:
-        raise ValueError('declared as owned and also set or removed: {}'.format(', '.join(shared)))
-    paths = nested_paths(document.get('setPaths', []), assign, retire, declared)
+        raise ValueError('declared as owned and also set: {}'.format(', '.join(shared)))
+    paths = nested_paths(document.get('setPaths', []), assign, declared)
     through = sorted({path[0] for path, _ in paths if path[0] in owned})
     if through:
         raise ValueError('declared path starts at an owned key: {}'.format(', '.join(through)))
-    upserts = upsert_entries(document.get('upsertPaths', []), assign, retire, owned, paths, declared)
-    prefixes = prefix_entries(document.get('prefixEntries', []), assign, retire, owned, paths, upserts, declared)
-    removals = removal_paths(document.get('removePaths', []), assign, retire, owned, paths, upserts, prefixes, declared)
-    drops = removal_entries(document.get('removeEntries', []), assign, retire, owned, paths, upserts, prefixes,
-                            removals, declared)
-    entry_sets = owned_entry_sets(document.get('ownEntries', []), assign, retire, owned, paths, upserts, prefixes,
-                                  removals, drops, declared)
-    hook_groups = document.get('hookGroups')
-    if hook_groups is not None:
-        if (fmt != 'json' or not isinstance(hook_groups, dict)
-                or set(hook_groups) != {'identity', 'events'}):
-            raise ValueError('declared hookGroups needs identity and events in JSON settings')
-        if not isinstance(hook_groups['events'], dict):
-            raise ValueError('invalid hookGroups declaration')
-        identity = hook_groups['identity']
-        if (not isinstance(identity, dict)
-                or set(identity) != {'statusMessage', 'commandPrefix', 'commandSuffix'}
-                or not all(isinstance(value, str) and value for value in identity.values())):
-            raise ValueError('invalid hookGroups identity')
-        check_top_level(['hooks'], assign, retire, owned)
-        check_disjoint(['hooks'], assigned_paths(paths, upserts, prefixes))
+    upserts = upsert_entries(document.get('upsertPaths', []), assign, owned, paths, declared)
+    prefixes = prefix_entries(document.get('prefixEntries', []), assign, owned, paths, upserts, declared)
+    entry_sets = owned_entry_sets(document.get('ownEntries', []), assign, owned, paths, upserts, prefixes, declared)
     if fmt == 'toml':
-        # A prefix entry's null means "append nothing", and a removal's values
-        # only match; neither is written, so only the assigned values are held
-        # to TOML's no-null rule.
         nulls = sorted({describe([name]) for name, value in {**assign, **owned}.items() if holds_null(value)}
                        | {describe(path) for path, value in paths if value is None}
                        | {describe(path) for path, _, value in upserts if holds_null(value)}
                        | {describe(entry_set.path) for entry_set in entry_sets if holds_null(entry_set.entries)})
         if nulls:
             raise ValueError('TOML cannot hold a declared null: {}'.format(', '.join(nulls)))
-    return assign, retire, paths, removals, owned, upserts, prefixes, drops, entry_sets, hook_groups
+    return assign, paths, owned, upserts, prefixes, entry_sets
 
 
 def check_path(path, declared):
@@ -261,7 +193,7 @@ def check_disjoint(path, others):
             raise ValueError('declared paths overlap: {} and {}'.format(describe(path), describe(other)))
 
 
-def nested_paths(entries, assign, retire, declared):
+def nested_paths(entries, assign, declared):
     if not isinstance(entries, list):
         raise ValueError('declared "setPaths" is not a list: {}'.format(declared))
     paths = []
@@ -274,10 +206,10 @@ def nested_paths(entries, assign, retire, declared):
         # replace whatever the owner keeps beside the declared keys.
         if isinstance(value, (dict, list)):
             raise ValueError('declared path value must be a scalar: {}'.format(describe(path)))
-        # A top-level key owned by `set` or `remove` as well would have two
+        # A top-level key owned by `set` as well would have two
         # declarations fighting over it, with the outcome depending on order.
-        if path[0] in assign or path[0] in retire:
-            raise ValueError('declared path starts at a key that set or remove also declares: {}'.format(describe(path)))
+        if path[0] in assign:
+            raise ValueError('declared path starts at a key that set also declares: {}'.format(describe(path)))
         paths.append((path, value))
     # Likewise when one path runs through another's leaf, or repeats it.
     for index, (path, _) in enumerate(paths):
@@ -285,9 +217,9 @@ def nested_paths(entries, assign, retire, declared):
     return paths
 
 
-def check_top_level(path, assign, retire, owned):
-    if path[0] in assign or path[0] in retire or path[0] in owned:
-        raise ValueError('declared path starts at a key that set, remove, or own also declares: {}'.format(describe(path)))
+def check_top_level(path, assign, owned):
+    if path[0] in assign or path[0] in owned:
+        raise ValueError('declared path starts at a key that set or own also declares: {}'.format(describe(path)))
 
 
 def assigned_paths(paths, upserts, prefixes):
@@ -297,7 +229,7 @@ def assigned_paths(paths, upserts, prefixes):
             + [other for other, _, _ in prefixes])
 
 
-def upsert_entries(entries, assign, retire, owned, paths, declared):
+def upsert_entries(entries, assign, owned, paths, declared):
     if not isinstance(entries, list):
         raise ValueError('declared "upsertPaths" is not a list: {}'.format(declared))
     upserts = []
@@ -310,7 +242,7 @@ def upsert_entries(entries, assign, retire, owned, paths, declared):
             raise ValueError('declared upsert value must be an object holding its key field: {}'.format(describe(path)))
         # Same reasoning as setPaths: another declaration on the top-level key
         # would fight this one, with the outcome depending on order.
-        check_top_level(path, assign, retire, owned)
+        check_top_level(path, assign, owned)
         check_disjoint(path, [other for other, _ in paths])
         # Two upserts on one list are fine when they name different entries;
         # anything else would have the later one undo the earlier.
@@ -322,7 +254,7 @@ def upsert_entries(entries, assign, retire, owned, paths, declared):
     return upserts
 
 
-def prefix_entries(entries, assign, retire, owned, paths, upserts, declared):
+def prefix_entries(entries, assign, owned, paths, upserts, declared):
     if not isinstance(entries, list):
         raise ValueError('declared "prefixEntries" is not a list: {}'.format(declared))
     prefixes = []
@@ -333,9 +265,9 @@ def prefix_entries(entries, assign, retire, owned, paths, upserts, declared):
         check_path(path, declared)
         if not isinstance(prefix, str) or not prefix:
             raise ValueError('declared prefix must be a non-empty string: {}'.format(describe(path)))
-        if value is not None and (not isinstance(value, str) or not value.startswith(prefix)):
-            raise ValueError('declared prefix entry must be null or a string under its prefix: {}'.format(describe(path)))
-        check_top_level(path, assign, retire, owned)
+        if not isinstance(value, str) or not value.startswith(prefix):
+            raise ValueError('declared prefix entry must be a string under its prefix: {}'.format(describe(path)))
+        check_top_level(path, assign, owned)
         check_disjoint(path, assigned_paths(paths, upserts, []))
         # Two prefix entries on one list are fine when neither prefix starts
         # the other; otherwise one's drop would remove the other's value.
@@ -347,76 +279,7 @@ def prefix_entries(entries, assign, retire, owned, paths, upserts, declared):
     return prefixes
 
 
-def removal_paths(entries, assign, retire, owned, paths, upserts, prefixes, declared):
-    if not isinstance(entries, list):
-        raise ValueError('declared "removePaths" is not a list: {}'.format(declared))
-    removals = []
-    for entry in entries:
-        if (not isinstance(entry, dict)
-                or not {'path', 'key'} <= set(entry) <= {'path', 'key', 'prune', 'value', 'values', 'migration'}
-                or {'value', 'values'} <= set(entry)):
-            raise ValueError('declared "removePaths" entry is not {{path, key[, prune][, value | values][, migration]}}: {}'
-                             .format(declared))
-        path, key, prune = entry['path'], entry['key'], entry.get('prune', False)
-        values = [entry['value']] if 'value' in entry else entry.get('values', ANY_VALUE)
-        migration = entry.get('migration')
-        check_path(path, declared)
-        if not isinstance(key, str):
-            raise ValueError('declared removePaths key must be a name: {}'.format(describe(path)))
-        if not isinstance(prune, bool):
-            raise ValueError('declared removePaths prune must be a boolean: {}'.format(describe(path)))
-        if values is not ANY_VALUE and (not isinstance(values, list)
-                                        or any(isinstance(value, (dict, list)) for value in values)):
-            raise ValueError('declared removePaths value or values must be scalars: {}'.format(describe(path)))
-        if migration is not None and (not isinstance(migration, str) or not migration):
-            raise ValueError('declared removePaths migration must be a non-empty name: {}'.format(describe(path)))
-        # Same reasoning as setPaths: another declaration on the top-level key
-        # would fight this one, with the outcome depending on order.
-        check_top_level(path, assign, retire, owned)
-        # The removal's leaf is the node it pops.  A declaration that sets or
-        # manages that node, or an ancestor of it, would fight the removal
-        # with an outcome that depends on the order they run in.  Two removals
-        # under one object name different leaves, so they do not conflict.
-        leaf = path + [key]
-        check_disjoint(leaf, assigned_paths(paths, upserts, prefixes))
-        removals.append(Removal(path, key, prune, values, migration))
-    for index, removal in enumerate(removals):
-        check_disjoint(removal.path + [removal.key],
-                       [other.path + [other.key] for other in removals[index + 1:]])
-    return removals
-
-
-def removal_entries(entries, assign, retire, owned, paths, upserts, prefixes, removals, declared):
-    if not isinstance(entries, list):
-        raise ValueError('declared "removeEntries" is not a list: {}'.format(declared))
-    drops = []
-    for entry in entries:
-        if not isinstance(entry, dict) or set(entry) != {'path', 'key', 'values'}:
-            raise ValueError('declared "removeEntries" entry is not {{path, key, values}}: {}'.format(declared))
-        path, key, values = entry['path'], entry['key'], entry['values']
-        check_path(path, declared)
-        if not isinstance(key, str):
-            raise ValueError('declared removeEntries key must be a name: {}'.format(describe(path)))
-        if not isinstance(values, list) or any(isinstance(value, (dict, list)) for value in values):
-            raise ValueError('declared removeEntries values must be a list of scalars: {}'.format(describe(path)))
-        check_top_level(path, assign, retire, owned)
-        # An upsert on the same list may stay beside the removal only when it
-        # names its entry by the same field and keeps an entry the removal
-        # drops; otherwise the two would fight with an order-dependent result.
-        for other, other_key, value in upserts:
-            if other == path and other_key == key and value[key] not in values:
-                continue
-            check_disjoint(path, [other])
-        check_disjoint(path, [other for other, _ in paths]
-                       + [other for other, _, _ in prefixes]
-                       + [other.path + [other.key] for other in removals])
-        for other, _, _ in drops:
-            check_disjoint(path, [other])
-        drops.append((path, key, values))
-    return drops
-
-
-def owned_entry_sets(entries, assign, retire, owned, paths, upserts, prefixes, removals, drops, declared):
+def owned_entry_sets(entries, assign, owned, paths, upserts, prefixes, declared):
     if not isinstance(entries, list):
         raise ValueError('declared "ownEntries" is not a list: {}'.format(declared))
     entry_sets = []
@@ -445,11 +308,8 @@ def owned_entry_sets(entries, assign, retire, owned, paths, upserts, prefixes, r
             raise ValueError('declared preLedgerIds is not a list of strings: {}'.format(describe(path)))
         # The owned path is managed whole, so any other declaration on it, an
         # ancestor, or a descendant would fight the prune or the upsert.
-        check_top_level(path, assign, retire, owned)
-        check_disjoint(path, assigned_paths(paths, upserts, prefixes)
-                       + [other.path + [other.key] for other in removals]
-                       + [other for other, _, _ in drops]
-                       + [other.path for other in entry_sets])
+        check_top_level(path, assign, owned)
+        check_disjoint(path, assigned_paths(paths, upserts, prefixes) + [other.path for other in entry_sets])
         entry_sets.append(EntrySet(path, key, values, pre_ledger))
     return entry_sets
 
@@ -475,60 +335,7 @@ def upsert(entries, key, value):
         entries.append(copy.deepcopy(value))
 
 
-def is_managed_hook(handler, identity):
-    if not isinstance(handler, dict) or handler.get('statusMessage') != identity['statusMessage']:
-        return False
-    command = handler.get('command')
-    if not isinstance(command, str):
-        return False
-    executable, separator, _ = command.partition(' ')
-    return command == ':' or (
-        bool(separator) and executable.startswith(identity['commandPrefix'])
-        and executable.endswith(identity['commandSuffix'])
-    )
-
-
-def reconcile_hook_groups(settings, specification):
-    hooks = settings.get('hooks', {})
-    if not isinstance(hooks, dict):
-        raise ValueError('native hooks must be an object')
-    identity = specification['identity']
-    for event, desired in specification['events'].items():
-        groups = hooks.get(event, [])
-        if not isinstance(groups, list):
-            raise ValueError(f'native hook event {event} must be a list')
-        desired = copy.deepcopy(desired)
-        for index, group in enumerate(groups):
-            if not isinstance(group, dict) or not isinstance(group.get('hooks'), list):
-                continue
-            handlers = group['hooks']
-            managed = [i for i, handler in enumerate(handlers) if is_managed_hook(handler, identity)]
-            if not managed:
-                continue
-            if len(handlers) == len(managed):
-                if desired:
-                    groups[index] = desired
-                else:
-                    del groups[index]
-                    if not groups:
-                        del hooks[event]
-                break
-            # An owner can add a handler to a managed matcher group. Keep
-            # their matcher and delete only the handlers this repository owns.
-            for slot in reversed(managed):
-                del handlers[slot]
-        else:
-            if desired:
-                groups.append(desired)
-        if groups:
-            hooks[event] = groups
-
-    if hooks:
-        settings['hooks'] = hooks
-
-
-def apply(current, assign, retire, paths, owned=None, upserts=None, prefixes=None,
-          removals=None, drops=None, entry_sets=None, hook_groups=None):
+def apply(current, assign, paths, owned=None, upserts=None, prefixes=None, entry_sets=None):
     """Return `current` with the declaration applied, leaving `current` alone.
 
     The whole document is deep-copied and the copy edited in place.  The
@@ -545,8 +352,6 @@ def apply(current, assign, retire, paths, owned=None, upserts=None, prefixes=Non
     merged.update(assign)
     # A copy, so a later edit to the result never reaches the declaration.
     merged.update(copy.deepcopy(owned or {}))
-    for name in retire:
-        merged.pop(name, None)
     for path, value in paths:
         node = parent_of(merged, path)
         node[path[-1]] = value
@@ -559,10 +364,6 @@ def apply(current, assign, retire, paths, owned=None, upserts=None, prefixes=Non
             raise ValueError('{} is not a list, so {} cannot be upserted'.format(describe(path), describe(value)))
         upsert(entries, key, value)
     for path, key, declared, previous in entry_sets or []:
-        # A set declared empty only clears what an earlier apply wrote, so it
-        # must not create its path where nothing was ever written.
-        if not declared and not has_path(merged, path):
-            continue
         node = parent_of(merged, path)
         if path[-1] not in node:
             node[path[-1]] = {} if key is None else []
@@ -588,8 +389,6 @@ def apply(current, assign, retire, paths, owned=None, upserts=None, prefixes=Non
     for path, prefix, value in prefixes or []:
         node = parent_of(merged, path)
         if path[-1] not in node:
-            if value is None:
-                continue
             node[path[-1]] = []
         entries = node[path[-1]]
         if not isinstance(entries, list):
@@ -597,71 +396,8 @@ def apply(current, assign, retire, paths, owned=None, upserts=None, prefixes=Non
                 describe(path), json.dumps(prefix, ensure_ascii=False)))
         entries[:] = [entry for entry in entries
                       if not (isinstance(entry, str) and entry.startswith(prefix))]
-        if value is not None:
-            entries.append(value)
-    pruned = []
-    for removal in removals or []:
-        # A walk that stops early is the no-op case: a missing path, a
-        # non-object segment, or an absent key has nothing to remove, the way
-        # top-level remove treats an absent key.  No parent is created.
-        node = merged
-        for segment in removal.path:
-            if not isinstance(node, dict) or segment not in node:
-                break
-            node = node[segment]
-        else:
-            # A declared value keeps what the user chose since: the key goes
-            # only while it still holds what this repository wrote.  Compared
-            # with the type too, so 1 never matches a true.
-            if (isinstance(node, dict) and removal.key in node
-                    and (removal.values is ANY_VALUE
-                         or any(isinstance(node[removal.key], bool) == isinstance(value, bool)
-                                and node[removal.key] == value
-                                for value in removal.values))):
-                del node[removal.key]
-                if removal.prune:
-                    pruned.append(removal.path)
-    # Only after every removal, so a plain removal beside a pruning one under
-    # the same object empties it whichever is declared first.  Only an object
-    # a removal emptied goes, so a path that was already empty or never held
-    # the key stays as the user left it.
-    for path in pruned:
-        for depth in range(len(path), 0, -1):
-            node = merged
-            for segment in path[:depth]:
-                node = node.get(segment) if isinstance(node, dict) else None
-            if not isinstance(node, dict) or node:
-                break
-            parent = merged
-            for segment in path[:depth - 1]:
-                parent = parent[segment]
-            del parent[path[depth - 1]]
-    for path, key, values in drops or []:
-        # The same no-op walk as removePaths, ending at a list.
-        node = merged
-        for segment in path:
-            if not isinstance(node, dict) or segment not in node:
-                break
-            node = node[segment]
-        else:
-            if isinstance(node, list):
-                # Compared with the type too, so 1 never drops a true.
-                node[:] = [entry for entry in node
-                           if not (isinstance(entry, dict) and key in entry
-                                   and any(type(entry[key]) is type(value) and entry[key] == value
-                                           for value in values))]
-    if hook_groups is not None:
-        reconcile_hook_groups(merged, hook_groups)
+        entries.append(value)
     return merged
-
-
-def has_path(merged, path):
-    node = merged
-    for key in path:
-        if not isinstance(node, dict) or key not in node:
-            return False
-        node = node[key]
-    return True
 
 
 def parent_of(merged, path):
@@ -790,7 +526,7 @@ def swap(settings, text, before, ledger=None, committed=None, final=None):
             journaled = True
             pending = dict(final, settings=str(settings.absolute()), temporary=Path(temporary).name,
                            digest=digest(text))
-            record(ledger, ledger_text(*committed, pending=pending))
+            record(ledger, ledger_text(committed, pending=pending))
             if snapshot(settings) != before:
                 return False
         os.replace(temporary, settings)
@@ -803,11 +539,11 @@ def swap(settings, text, before, ledger=None, committed=None, final=None):
 
 
 def read_ledger(ledger):
-    """Read committed ownership, migrations and an optional interrupted transaction."""
+    """Read committed ownership and an optional interrupted transaction."""
     try:
         raw = ledger.read_bytes()
     except FileNotFoundError:
-        return {}, [], None
+        return {}, None
     try:
         document = json.loads(raw.decode('utf-8'))
     except ValueError:
@@ -816,57 +552,55 @@ def read_ledger(ledger):
         return (isinstance(state, dict) and isinstance(state.get('owned'), list)
                 and all(isinstance(record, dict) and set(record) == {'path', 'ids'}
                         and strings(record['path']) and record['path'] and strings(record['ids'])
-                        for record in state['owned'])
-                and strings(state.get('migrations')))
+                        for record in state['owned']))
 
-    if (not valid_state(document) or set(document) not in ({'owned', 'migrations'}, {'owned', 'migrations', 'pending'})):
+    # Ledgers written before migrations were dropped carry a `migrations`
+    # list; it is read past and not written back.
+    if not valid_state(document) or not set(document) <= {'owned', 'migrations', 'pending'}:
         raise ValueError('ledger is malformed: {}'.format(ledger))
     pending = document.get('pending')
     if 'pending' in document and (
-            not valid_state(pending) or set(pending) != {'owned', 'migrations', 'settings', 'temporary', 'digest'}
+            not valid_state(pending)
+            or not {'owned', 'settings', 'temporary', 'digest'} <= set(pending) <= {
+                'owned', 'migrations', 'settings', 'temporary', 'digest'}
             or not isinstance(pending['settings'], str) or not Path(pending['settings']).is_absolute()
             or not isinstance(pending['temporary'], str) or not pending['temporary'].startswith('.settings-')
             or Path(pending['temporary']).name != pending['temporary']
             or not isinstance(pending['digest'], str) or len(pending['digest']) != 64
             or any(char not in '0123456789abcdef' for char in pending['digest'])):
         raise ValueError('ledger is malformed: {}'.format(ledger))
-    return ({tuple(record['path']): record['ids'] for record in document['owned']}, document['migrations'], pending)
+    return {tuple(record['path']): record['ids'] for record in document['owned']}, pending
 
 
-def ledger_state(owned, migrations):
-    return {
-        'owned': [{'path': list(path), 'ids': sorted(ids)} for path, ids in sorted(owned.items())],
-        'migrations': sorted(migrations),
-    }
+def ledger_state(owned):
+    return {'owned': [{'path': list(path), 'ids': sorted(ids)} for path, ids in sorted(owned.items())]}
 
 
-def ledger_text(owned, migrations, pending=None):
-    state = ledger_state(owned, migrations)
+def ledger_text(owned, pending=None):
+    state = ledger_state(owned)
     if pending is not None:
         state['pending'] = pending
     return json.dumps(state, indent=2, ensure_ascii=False) + '\n'
 
 
 def recover_ledger(ledger, settings):
-    owned, migrations, pending = read_ledger(ledger)
+    owned, pending = read_ledger(ledger)
     if pending is not None:
         if pending['settings'] != str(settings.absolute()):
             raise ValueError('ledger pending settings path does not match: {}'.format(ledger))
         temporary = settings.parent / pending['temporary']
         staged = read_text(temporary)
         if staged is None:
-            # Only the rename removes a journaled stage. A user's later save
-            # must not cause a completed migration to run for a second time.
+            # Only the rename removes a journaled stage.
             owned = {tuple(record['path']): record['ids'] for record in pending['owned']}
-            migrations = pending['migrations']
         elif digest(staged) != pending['digest']:
             raise ValueError('ledger pending settings digest does not match: {}'.format(ledger))
         # Clear the journal before deleting a stage whose rename never ran;
         # interruption during cleanup must never look like a landed swap.
-        record(ledger, ledger_text(owned, migrations))
+        record(ledger, ledger_text(owned))
         temporary.unlink(missing_ok=True)
         sync_directory(settings.parent)
-    return owned, migrations
+    return owned
 
 
 def record(ledger, text):
@@ -892,12 +626,10 @@ def record(ledger, text):
 
 
 def merge(settings, declared, fmt='json', ledger=None):
-    (assign, retire, paths, removals, owned, upserts, prefixes, drops,
-     entry_sets, hook_groups) = declaration(declared, fmt)
-    migrations = {removal.migration for removal in removals if removal.migration is not None}
-    keeps_ledger = bool(entry_sets or migrations)
+    assign, paths, owned, upserts, prefixes, entry_sets = declaration(declared, fmt)
+    keeps_ledger = bool(entry_sets)
     if keeps_ledger and ledger is None:
-        raise ValueError('declared ownEntries and migrations need --ledger: {}'.format(declared))
+        raise ValueError('declared ownEntries need --ledger: {}'.format(declared))
     # Looked up per call rather than bound at import, so a test that patches
     # either reader reaches this merge.
     read = read_toml_settings if fmt == 'toml' else read_settings
@@ -908,26 +640,22 @@ def merge(settings, declared, fmt='json', ledger=None):
     # deliberately discarded: each attempt below pairs its own read with its
     # own snapshot, and reusing this one would break that pairing and let a
     # concurrent write be overwritten.
-    apply(read(settings), assign=assign, retire=retire, paths=paths, owned=owned,
-          upserts=upserts, prefixes=prefixes, removals=removals, drops=drops,
-          entry_sets=entry_sets, hook_groups=hook_groups)
+    apply(read(settings), assign=assign, paths=paths, owned=owned,
+          upserts=upserts, prefixes=prefixes, entry_sets=entry_sets)
     private_directory(settings.parent)
     with settings_lock(settings):
-        recorded, completed = recover_ledger(ledger, settings) if keeps_ledger else ({}, [])
-        removals = [removal for removal in removals if removal.migration not in completed]
+        recorded = recover_ledger(ledger, settings) if keeps_ledger else {}
         entry_sets = [entry_set._replace(pre_ledger=recorded.get(tuple(entry_set.path), entry_set.pre_ledger))
                       for entry_set in entry_sets]
         final_owned = dict(recorded)
         for path, key, entries, _ in entry_sets:
             final_owned[tuple(path)] = entry_ids(key, entries)
-        final_migrations = set(completed) | migrations
-        final = ledger_text(final_owned, final_migrations)
+        final = ledger_text(final_owned)
         for _ in range(ATTEMPTS):
             before = snapshot(settings)
             current = read(settings)
-            merged = apply(current, assign=assign, retire=retire, paths=paths, owned=owned,
-                           upserts=upserts, prefixes=prefixes, removals=removals,
-                           drops=drops, entry_sets=entry_sets, hook_groups=hook_groups)
+            merged = apply(current, assign=assign, paths=paths, owned=owned,
+                           upserts=upserts, prefixes=prefixes, entry_sets=entry_sets)
             if merged == current and before is not None:
                 try:
                     os.chmod(settings, 0o600)
@@ -939,8 +667,8 @@ def merge(settings, declared, fmt='json', ledger=None):
                     record(ledger, final)
                 return
             if swap(settings, serialize(merged, fmt), before,
-                    ledger=ledger if keeps_ledger else None, committed=(recorded, completed),
-                    final=ledger_state(final_owned, final_migrations)):
+                    ledger=ledger if keeps_ledger else None, committed=recorded,
+                    final=ledger_state(final_owned)):
                 if keeps_ledger:
                     record(ledger, final)
                 return
@@ -957,7 +685,7 @@ def main(argv=None):
     parser.add_argument('--format', default='json', choices=FORMATS, dest='fmt',
                         help='syntax of the settings file; the declaration is always JSON')
     parser.add_argument('--ledger', type=Path,
-                        help='the record of owned entries and migrations, needed by ownEntries and migration')
+                        help='the record of owned entries, needed by ownEntries')
     args = parser.parse_args(argv)
     if os.geteuid() == 0:
         parser.error('must run as the destination user, not root')

@@ -34,10 +34,6 @@ in
         (import ../packages/gpg-tools.nix { inherit pkgs; }).restoreAgeIdentity
       }/bin/restore-age-identity"
       ./restore-age-identity.py;
-  retire-t3 = pythonScriptCheckWith {
-    python = (import ../packages/agent-tools.nix { inherit pkgs; }).agentSettingsPython;
-    modules = [ ../scripts/agent-settings ];
-  } "retire-t3" ../scripts/retire-t3 ./test_retire_t3.py;
   overlay-release =
     pythonScriptCheck "overlay-release" ../scripts/overlay-release
       ./test_overlay_release.py;

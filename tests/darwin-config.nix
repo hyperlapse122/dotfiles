@@ -272,8 +272,6 @@ let
         lib.any (wrapper: lib.hasInfix "${wrapper} " line && !lib.hasPrefix "${wrapper}()" line) masWrappers
       ) rootLines;
       lineIndex = line: lib.lists.findFirstIndex (l: l == line) null rootLines;
-      brewExe = "${config.homebrew.prefix}/bin/brew";
-      brewLines = lib.filter (lib.hasInfix brewExe) rootLines;
       kakaoInstall = "if ! appStoreMas install ${kakaoTalkId} && ! appStoreMas get ${kakaoTalkId}; then";
       flightyInstall = "if ! appStoreMas install ${flightyId} && ! appStoreMas get ${flightyId}; then";
       # Where the Android device hub looks when ANDROID_HOME is unset.
@@ -639,24 +637,9 @@ let
         ) rootLines)
         "${entry.name}: unresolved ids must print a Flighty message naming system.primaryUser, not the App Store"
       )
-      (check
-        (
-          brewLines == [
-            ''PATH="${config.homebrew.prefix}/bin:$PATH" /usr/bin/sudo --preserve-env=PATH --user=${primaryUser} --set-home /usr/bin/env NONINTERACTIVE=1 ${brewExe} "$@"''
-          ]
-          && lib.elem "retiredBrew() {" rootLines
-        )
-        "${entry.name}: every brew call of the retired-cask step must run through /usr/bin/sudo --preserve-env=PATH --user=${primaryUser} with brew's prefix on PATH and the absolute brew path, since Homebrew refuses to run as root"
-      )
       (check (
         !hasInfixInLines "zap" activationWithoutStorePaths
       ) "${entry.name}: no activation step may zap a cask, since --zap deletes the app's user data")
-      (check (!lib.elem "grok-bot" mapping.casks)
-        "${entry.name}: modules/shared/darwin-apps.nix must map no grok-bot, or an apply would install the cask it removes"
-      )
-      (check (!lib.elem "chatgpt" mapping.casks)
-        "${entry.name}: modules/shared/darwin-apps.nix must map no chatgpt, or an apply would install the cask it removes"
-      )
       (check (config.homebrew.masApps == { } && !(config.programs.mas.enable or false))
         "${entry.name}: homebrew.masApps must stay empty and programs.mas off; both can abort or end activation"
       )

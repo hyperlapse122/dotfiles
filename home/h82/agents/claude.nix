@@ -66,8 +66,7 @@ let
   # by one entry of enabledPlugins, an object that also holds the plugins
   # agent-plugins.nix registers, so declaring the whole object in settingsTier
   # would drop theirs. To turn a plugin off, set its value to false rather than
-  # deleting the entry: the merge only assigns, and retiredKeys can only remove
-  # enabledPlugins as a whole.
+  # deleting the entry: the merge only assigns and never removes a key.
   marketplaceEntries = [
     {
       path = [
@@ -137,52 +136,16 @@ let
     leftArrowOpensAgents = false;
   };
 
-  # Keys this repository used to declare and has since retired. The merge only
-  # assigns, so dropping a key from settingsTier alone would leave its last
-  # written value on every machine forever. Move it here instead, and delete
-  # the entry once every host has rebuilt past it.
-  retiredKeys = [ "advisorModel" ];
-
-  # Nested entries of plugins this repository dropped, removed the same way.
-  retiredPaths = [
-    {
-      path = [ "enabledPlugins" ];
-      key = "compound-engineering@compound-engineering-plugin";
-    }
-    {
-      path = [ "extraKnownMarketplaces" ];
-      key = "compound-engineering-plugin";
-    }
-  ];
-
-  # The retired edit and shell guard hook. The merger reconciles hooks only
-  # while a group is declared, so this identity stays with every event empty
-  # until each host has removed the handler it wrote; then delete it.
-  retiredHookGroups = {
-    identity = {
-      statusMessage = "Dotfiles agent quality";
-      commandPrefix = "/nix/store/";
-      commandSuffix = "-agent-quality-hook/bin/agent-quality-hook";
-    };
-    events = {
-      PreToolUse = { };
-      PostToolUse = { };
-      Stop = { };
-    };
-  };
-
   renderDeclared =
-    name: set: remove: setPaths:
+    name: set: setPaths:
     pkgs.writeText name (
       builtins.toJSON {
-        inherit set remove setPaths;
-        removePaths = retiredPaths;
+        inherit set setPaths;
         ownEntries = marketplaceEntries;
-        hookGroups = retiredHookGroups;
       }
     );
 
-  declared = renderDeclared "claude-declared-settings.json" settingsTier retiredKeys settingsPaths;
+  declared = renderDeclared "claude-declared-settings.json" settingsTier settingsPaths;
   # User-scope MCP servers live in the global config's top-level mcpServers.
   # ownEntries upserts only the servers named here and leaves the ones the
   # user adds with `claude mcp add -s user`.

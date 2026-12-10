@@ -96,33 +96,6 @@ let
         --plugin ${lib.escapeShellArg spec.plugin} \
         --marketplace ${lib.escapeShellArg spec.marketplace}'';
 
-  # Plugins this repository used to install and has since dropped. Removing a
-  # row from `sources` alone leaves the plugin registered with its agent, and
-  # its hooks keep firing, on every machine that ran an earlier generation.
-  # Move it here instead, and delete the entry once every host has rebuilt
-  # past it, keeping the `base` its membership row named, if any.
-  retired = [
-    {
-      name = "compound-engineering";
-      harness = "claude";
-      plugin = "compound-engineering";
-      marketplace = "compound-engineering-plugin";
-    }
-  ];
-
-  retireInvocation =
-    row:
-    let
-      harness = harnesses.${row.harness};
-    in
-    ''
-      env ${harness.env} ${syncTool} --retire \
-        --harness ${row.harness} \
-        --cli ${harness.cli} \
-        --base ${lib.escapeShellArg (baseOf row)} \
-        --plugin ${lib.escapeShellArg row.plugin} \
-        --marketplace ${lib.escapeShellArg row.marketplace}'';
-
   withDryRun = invocation: ''
     if [[ -v DRY_RUN ]]; then
       ${invocation} --dry-run
@@ -130,14 +103,6 @@ let
       ${invocation}
     fi
   '';
-
-  # Each retire deletes its whole base after the membership rows ran, so
-  # retiring a row whose base a membership row still uses would delete that
-  # row's live link on every activation. Retire such rows together, or give
-  # the remaining row its own base.
-  stillMember = lib.filter (
-    row: lib.any (member: baseOf member == baseOf row) checkedMembership
-  ) retired;
 
   sharedBase = lib.filter (
     row: lib.length (lib.filter (member: baseOf member == baseOf row) checkedMembership) > 1
@@ -148,16 +113,7 @@ let
   syncScript =
     lib.throwIf (sharedBase != [ ])
       "agent-plugins: membership rows share a base, so each would prune the other's rollback target: ${describe sharedBase}"
-      (
-        lib.throwIf (stillMember != [ ])
-          "agent-plugins: retired row(s) share a base with a membership row, whose link retiring them would delete: ${describe stillMember}"
-          (
-            lib.concatStringsSep "\n" (
-              map (row: withDryRun (syncInvocation row)) checkedMembership
-              ++ map (row: withDryRun (retireInvocation row)) retired
-            )
-          )
-      );
+      (lib.concatStringsSep "\n" (map (row: withDryRun (syncInvocation row)) checkedMembership));
 in
 {
   # Run after installPackages so a sync failure cannot prevent package

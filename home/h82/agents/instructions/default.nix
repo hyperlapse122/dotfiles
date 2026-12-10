@@ -40,13 +40,6 @@ let
     ''}
     ${command} --home "$HOME"
   '';
-  legacyGuideDirectory = ".local/share/nix-config/agent-instructions";
-  legacyGuides = [
-    "${legacyGuideDirectory}/task-guide.md"
-    "${legacyGuideDirectory}/t3-guide.md"
-  ];
-  homeManagerFilePattern = "${builtins.storeDir}/*-home-manager-files/*";
-
 in
 {
   home.file = {
@@ -62,15 +55,4 @@ in
         fi
       ''
   );
-
-  home.activation.legacyInstructionGuides = lib.hm.dag.entryAfter [ "linkGeneration" ] ''
-    if [[ ! -v DRY_RUN ]]; then
-      ${lib.concatMapStrings (path: ''
-        if [[ -L "$HOME/${path}" && "$(readlink "$HOME/${path}")" == ${homeManagerFilePattern} ]]; then
-          rm -f "$HOME/${path}"
-        fi
-      '') legacyGuides}
-      rmdir "$HOME/${legacyGuideDirectory}" 2>/dev/null || :
-    fi
-  '';
 }

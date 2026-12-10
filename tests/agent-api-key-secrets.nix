@@ -1,4 +1,4 @@
-# Shared API key provisioning, retained from the retired Pi settings check.
+# Shared API key provisioning.
 # Covers production configurations only: a bootstrap output decrypts no sops
 # secret at all, which tests/bootstrap-secrets.nix asserts.
 {

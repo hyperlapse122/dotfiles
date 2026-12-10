@@ -30,8 +30,7 @@
     exit status, so a symlinked or malformed file fails the rebuild instead of
     passing silently.
   - the JSON this repository renders for each merge carries every declared key
-    and nested path at its declared value and lists every retired key for
-    removal. It declares a top-level effort level, but not a per-model one, so
+    and nested path at its declared value. It declares a top-level effort level, but not a per-model one, so
     an effort level stored per model survives the merge.
     Asserting the rendered file rather than the Nix attribute set keeps the
     check on what activation actually feeds the merger.
@@ -93,19 +92,6 @@ let
     model = "opus[1m]";
     effortLevel = "medium";
   };
-
-  retiredKeys = [ "advisorModel" ];
-
-  retiredPaths = [
-    {
-      path = [ "enabledPlugins" ];
-      key = "compound-engineering@compound-engineering-plugin";
-    }
-    {
-      path = [ "extraKnownMarketplaces" ];
-      key = "compound-engineering-plugin";
-    }
-  ];
 
   marketplaceEntries = [
     {
@@ -212,31 +198,13 @@ let
     }
   ];
 
-  # The retired guard hook's identity, declared with every event empty so the
-  # merger deletes the handler earlier generations wrote.
-  hookGroups = {
-    identity = {
-      statusMessage = "Dotfiles agent quality";
-      commandPrefix = "/nix/store/";
-      commandSuffix = "-agent-quality-hook/bin/agent-quality-hook";
-    };
-    events = {
-      PreToolUse = { };
-      PostToolUse = { };
-      Stop = { };
-    };
-  };
-
   merges = servers: [
     (rec {
       attr = "claudeSettings";
       file = ".claude/settings.json";
       declared = {
-        inherit hookGroups;
         set = settingsTier;
-        remove = retiredKeys;
         setPaths = settingsPaths;
-        removePaths = retiredPaths;
         ownEntries = marketplaceEntries;
       };
       expected = pkgs.writeText "claude-expected-settings.json" (builtins.toJSON declared);
@@ -355,27 +323,6 @@ let
             }
             // lib.optionalAttrs (merge.attr == "claudeSettings") {
               seed = {
-                hooks.PreToolUse = [
-                  {
-                    matcher = "^(Edit|Write|MultiEdit|Bash)$";
-                    hooks = [
-                      {
-                        type = "command";
-                        command = "/nix/store/0000000000000000000000000000000-agent-quality-hook/bin/agent-quality-hook policy claude pre";
-                        statusMessage = "Dotfiles agent quality";
-                      }
-                    ];
-                  }
-                  {
-                    matcher = "Bash";
-                    hooks = [
-                      {
-                        type = "command";
-                        command = "/home/owner/bin/my-hook";
-                      }
-                    ];
-                  }
-                ];
                 activationUnmanaged = "keep";
                 language = "english";
                 autoMemoryEnabled = true;
@@ -392,22 +339,12 @@ let
                     source = "directory";
                     path = "/keep";
                   };
-                  compound-engineering-plugin = {
-                    autoUpdate = true;
-                    ownerExtra = "keep";
-                    source = {
-                      source = "github";
-                      repo = "stale/repo";
-                    };
-                  };
                 };
-                advisorModel = "retired";
                 autoCompactWindow = "retired";
                 effortLevel = "retired";
                 model = "divergent";
                 enabledPlugins = {
                   custom = false;
-                  "compound-engineering@compound-engineering-plugin" = true;
                 };
                 worktree.custom = "keep";
                 modelSettings = {
@@ -416,17 +353,6 @@ let
                 };
               };
               expected = {
-                hooks.PreToolUse = [
-                  {
-                    matcher = "Bash";
-                    hooks = [
-                      {
-                        type = "command";
-                        command = "/home/owner/bin/my-hook";
-                      }
-                    ];
-                  }
-                ];
                 activationUnmanaged = "keep";
                 autoCompactWindow = "retired";
                 language = "korean";

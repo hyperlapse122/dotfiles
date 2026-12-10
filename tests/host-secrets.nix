@@ -145,23 +145,6 @@ pkgs.runCommand "host-secrets-tests"
     done
     pass 'stage then publish install every secret privately, twice in a row'
 
-    # --- a retired token leaves the state directory ---------------------------
-    fresh_home retired
-    install_key ${secrets}/key.txt
-    mkdir -p "$HOME/.local/state/cli-auth"
-    for token in opencode_api_key anthropic_api_key; do
-      printf 'FAKE-CANARY retired\n' >"$HOME/.local/state/cli-auth/$token"
-    done
-    hs stage 2>err || fail "retired: stage failed: $(cat err)"
-    hs publish 2>err || fail "retired: publish failed: $(cat err)"
-    for token in opencode_api_key anthropic_api_key; do
-      [ ! -e "$HOME/.local/state/cli-auth/$token" ] || fail "publish left the retired $token behind"
-    done
-    for token in exa_api_key context7_api_key synthetic_api_key opencode_go_api_key; do
-      [ -f "$HOME/.local/state/cli-auth/$token" ] || fail "publish did not publish $token"
-    done
-    pass 'publish deletes a retired token and publishes its replacement'
-
     # --- publish never writes through a symlink -----------------------------
     fresh_home planted
     install_key ${secrets}/key.txt

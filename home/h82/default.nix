@@ -28,7 +28,6 @@ in
     ./orca.nix
     ./security
     ./shell
-    ./t3-retirement.nix
   ];
 
   home.username = config.my.user.name;

@@ -45,7 +45,6 @@ let
         ]
       }
       [ "$(readlink ${esc "${toString units}/default.target.wants/ollama.service"})" = "../ollama.service" ] || { echo ${esc "${name}: default.target does not want the Ollama server"} >&2; exit 1; }
-      [ ! -e ${esc "${toString units}/ollama-provision.service"} ] || { echo ${esc "${name}: the retired model provisioning unit is still declared"} >&2; exit 1; }
     '';
   assertBootstrap =
     entry:
