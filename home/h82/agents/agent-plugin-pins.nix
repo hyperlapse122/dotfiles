@@ -10,8 +10,8 @@
     upstream = "michael-denyer/pstack-claude";
     # Upstream tags only its releases, as v<version>.
     tagPrefix = "v";
-    tag = "v0.9.184";
-    expectedRev = "d0e68312e0af1a94162d91f1377d58d0e0447157";
+    tag = "v0.9.185";
+    expectedRev = "9f54600a9446925935fd23ce4454272769a2b9d2";
     plugin = "pstack";
     marketplace = "pstack-claude";
   };

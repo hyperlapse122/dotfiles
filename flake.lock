@@ -20,11 +20,11 @@
     "brew-src": {
       "flake": false,
       "locked": {
-        "lastModified": 1796832425,
-        "narHash": "sha256-MACtXQvO3E/so8TMAnumIXDiVsrrfVta59E6AfhsUHQ=",
+        "lastModified": 1796898993,
+        "narHash": "sha256-9NhhqNPJwK5nD+Zz5Nt+spXbqrUtKOL/osPmItsXJ7s=",
         "owner": "Homebrew",
         "repo": "brew",
-        "rev": "747e68a2fce807fed8674b1f43245f44df8064a1",
+        "rev": "b13d4fba3baf33ad4ed211c7c84bc7216eae64ed",
         "type": "github"
       },
       "original": {
@@ -277,11 +277,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1796818278,
-        "narHash": "sha256-UDbZeGnNNjHPmTHEBTT4+g99kAHvrhlDXXa0uiOWQ3w=",
+        "lastModified": 1796864769,
+        "narHash": "sha256-XcOK2DSuA0mAGNEpVyW9cffzc0SqEN7YtWn+FU0zV3A=",
         "owner": "nix-darwin",
         "repo": "nix-darwin",
-        "rev": "e87288a41938a084dc87b761627fcff734fe8eb1",
+        "rev": "6aeca6d08f214472307be8f701f398307e2d0567",
         "type": "github"
       },
       "original": {
@@ -349,11 +349,11 @@
         "nixpkgs-darwin-x64": "nixpkgs-darwin-x64"
       },
       "locked": {
-        "lastModified": 1796857167,
-        "narHash": "sha256-t4dy/Ub6Jmk0PRWA6VzQ1bCQMhC1bwxJYRvvF4Zg+1M=",
+        "lastModified": 1796902283,
+        "narHash": "sha256-Ss8GN/qN33wc2fH1hNKYf5TVmseiivPj2++xZmHq3nE=",
         "owner": "earendil-works",
         "repo": "pi",
-        "rev": "cf4351b2c220fdddc95cb2f3ab23f7dda68bfd8f",
+        "rev": "4da7a7e6688aa64e753ad8199f11ef8fa52f5495",
         "type": "github"
       },
       "original": {
@@ -405,16 +405,16 @@
     "pstack-plugin": {
       "flake": false,
       "locked": {
-        "lastModified": 1796842714,
-        "narHash": "sha256-4u8b+QMcZW1bdIq3uBO+BNHSLoAB+UPlN2sYFj0Lx4w=",
+        "lastModified": 1796875904,
+        "narHash": "sha256-DBG6dvyijsnCbGovNIA7fgU0B0zB+OJSFnJT0UGXqC4=",
         "owner": "michael-denyer",
         "repo": "pstack-claude",
-        "rev": "d0e68312e0af1a94162d91f1377d58d0e0447157",
+        "rev": "9f54600a9446925935fd23ce4454272769a2b9d2",
         "type": "github"
       },
       "original": {
         "owner": "michael-denyer",
-        "ref": "v0.9.184",
+        "ref": "v0.9.185",
         "repo": "pstack-claude",
         "type": "github"
       }
