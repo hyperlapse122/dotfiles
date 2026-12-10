@@ -11,6 +11,7 @@ let
     "preferred://browser"
     "preferred://filemanager"
     "applications:com.mitchellh.ghostty.desktop"
+    "applications:t3code.desktop"
   ];
 in
 {

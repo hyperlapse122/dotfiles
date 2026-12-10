@@ -1039,6 +1039,7 @@ let
       ++ [ "/Applications/Ghostty.app" ]
       ++ [
         "${home}/Applications/Home Manager Apps/Orca.app"
+        "${home}/Applications/Home Manager Apps/T3 Code (Beta).app"
         "/Applications/Claude.app"
       ];
       appsOf =

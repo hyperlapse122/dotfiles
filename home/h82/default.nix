@@ -57,6 +57,7 @@ in
       ++ [
         nodejs
         python3
+        t3code
       ]
       ++ gui [ telegram-desktop ]
       ++ [ uv ]
