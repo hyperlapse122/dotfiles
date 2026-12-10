@@ -160,10 +160,18 @@ else
 
       # The GUI launcher. The CLI must reach the unwrapped binary, because it
       # runs it in Node mode, where the ozone flags are not valid arguments.
+      # Orca reaches the Secret Service keyring by running gdbus and
+      # secret-tool.
       makeWrapper $out/opt/Orca/orca-ide $out/libexec/orca-ide \
         --prefix XDG_DATA_DIRS : "${pkgs.gsettings-desktop-schemas}/share/gsettings-schemas/${pkgs.gsettings-desktop-schemas.name}" \
         --prefix XDG_DATA_DIRS : "${pkgs.gtk3}/share/gsettings-schemas/${pkgs.gtk3.name}" \
-        --suffix PATH : "${lib.makeBinPath [ pkgs.xdg-utils ]}" \
+        --suffix PATH : "${
+          lib.makeBinPath [
+            pkgs.xdg-utils
+            pkgs.glib.bin
+            pkgs.libsecret
+          ]
+        }" \
         --add-flags "\''${NIXOS_OZONE_WL:+\''${WAYLAND_DISPLAY:+--ozone-platform-hint=auto --enable-features=WaylandWindowDecorations --enable-wayland-ime=true}}"
 
       substituteInPlace $out/share/applications/orca-ide.desktop \
