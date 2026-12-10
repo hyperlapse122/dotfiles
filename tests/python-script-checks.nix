@@ -57,6 +57,9 @@ in
     releaseScriptCheck "opencode-release" ../scripts/opencode-release
       ./test_opencode_release.py;
   orca-release = releaseScriptCheck "orca-release" ../scripts/orca-release ./test_orca_release.py;
+  t3code-release =
+    releaseScriptCheck "t3code-release" ../scripts/t3code-release
+      ./test_t3code_release.py;
   opencode-auth-sync =
     pythonScriptCheck "opencode-auth-sync" ../scripts/opencode-auth-sync
       ./test_opencode_auth_sync.py;

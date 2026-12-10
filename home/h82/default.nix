@@ -56,7 +56,6 @@ in
       ++ [
         nodejs
         python3
-        t3code
       ]
       ++ gui [ telegram-desktop ]
       ++ [ uv ]
@@ -68,6 +67,7 @@ in
     ++ [
       (import ../../packages/claude-code.nix { inherit pkgs; })
       (import ../../packages/acpx.nix { inherit pkgs; })
+      (import ../../packages/t3code.nix { inherit pkgs; })
       (
         let
           nixTools = import ../../packages/nix-tools.nix { inherit pkgs; };

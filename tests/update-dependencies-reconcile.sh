@@ -86,6 +86,7 @@ EOF
   printf '{"zshLock":{"archives":[{"commit":"1111111111111111111111111111111111111111"}]}}\n' >"$clone/packages/prezto-pin.json"
   printf '{"version": "2.3.1", "platforms": {}}\n' >"$clone/packages/opencode-release.json"
   printf '{"version": "1.4.284", "platforms": {}}\n' >"$clone/packages/orca-release.json"
+  printf '{"version": "0.1.14", "platforms": {}}\n' >"$clone/packages/t3code-release.json"
   printf '{"version": "0.20.0"}\n' >"$clone/packages/acpx-release.json"
   printf '{"lockfileVersion": 3, "name": "acpx"}\n' >"$clone/packages/acpx/package-lock.json"
   printf '{"version": "3.0.0"}\n' >"$clone/packages/firecrawl-mcp-release.json"
@@ -166,6 +167,14 @@ case "\$*" in
       exit 1
     fi
     printf '{"version": "1.4.285", "platforms": {}}\n' >packages/orca-release.json
+    ;;
+  "run .#t3code-release -- --output packages/t3code-release.json")
+    if [[ " \${FAIL_SOFT:-} " == *" t3code "* ]]; then
+      printf '{"version": "partial' >packages/t3code-release.json
+      echo "t3code-release: release v0.1.16 lists 0 T3-Code-0.1.16-arm64.zip assets" >&2
+      exit 1
+    fi
+    printf '{"version": "0.1.15", "platforms": {}}\n' >packages/t3code-release.json
     ;;
   "run .#overlay-release -- --output packages/bun-pin.json"|"run .#overlay-release -- --output packages/overlay-fonts.json")
     echo "\$*" >>"$clone/overlay-calls.log"
@@ -254,6 +263,8 @@ grep -q '"2.3.2"' "$clone/packages/opencode-release.json" ||
   fail "update step did not update packages/opencode-release.json"
 [[ $(jq -r .version "$clone/packages/orca-release.json") == 1.4.285 ]] ||
   fail "update step did not update packages/orca-release.json"
+[[ $(jq -r .version "$clone/packages/t3code-release.json") == 0.1.15 ]] ||
+  fail "update step did not update packages/t3code-release.json"
 grep -q '"9.9.9"' "$clone/packages/acpx-release.json" &&
   grep -q '"new": true' "$clone/packages/acpx/package-lock.json" ||
   fail "update step did not update acpx pin and lock file"
@@ -268,9 +279,9 @@ grep -q '"9.9.9"' "$clone/packages/acpx-release.json" &&
 [[ $(wc -l <"$clone/overlay-calls.log") == 2 ]] || fail 'missing imported pin updater'
 pass 'the update step runs flake update, each agent plugin pin/lock update, and all release updaters'
 
-read -r status clone <<<"$(run_update_step update-soft-fail "FAIL_SOFT=opencode orca acpx ollama firecrawl-mcp firecrawl-local")"
+read -r status clone <<<"$(run_update_step update-soft-fail "FAIL_SOFT=opencode orca t3code acpx ollama firecrawl-mcp firecrawl-local")"
 ((status == 0)) || fail "soft-failing updaters aborted the update step: $(cat "$scratch/update-soft-fail-step.log")"
-for title in "OpenCode update skipped" "Orca update skipped" "acpx update skipped" "Ollama update skipped" \
+for title in "OpenCode update skipped" "Orca update skipped" "T3 Code update skipped" "acpx update skipped" "Ollama update skipped" \
   "firecrawl-mcp update skipped" "firecrawl-local update skipped"; do
   grep -q "^::warning title=$title::" "$scratch/update-soft-fail-step.log" ||
     fail "missing warning for '$title': $(cat "$scratch/update-soft-fail-step.log")"
@@ -278,6 +289,7 @@ done
 [[ -z $("$git_bin" -C "$clone" status --porcelain \
   packages/opencode-release.json \
   packages/orca-release.json \
+  packages/t3code-release.json \
   packages/ollama-release.json \
   packages/acpx-release.json \
   packages/acpx/package-lock.json \
@@ -286,7 +298,7 @@ done
   packages/firecrawl-local-release.json \
   packages/firecrawl-local/Cargo.lock) ]] ||
   fail "soft-failing updaters left partial changes in their pin or lock files"
-pass 'soft-failing updaters (opencode, orca, acpx, ollama, firecrawl-mcp, firecrawl-local) warn, restore their files, and let the step continue'
+pass 'soft-failing updaters (opencode, orca, t3code, acpx, ollama, firecrawl-mcp, firecrawl-local) warn, restore their files, and let the step continue'
 
 read -r status clone <<<"$(run_update_step update-claude-code-failure "FAIL_SOFT=claude-code")"
 ((status == 0)) || fail "a failing Claude Code release aborted the update step"
@@ -325,6 +337,7 @@ printf '{"zshLock":{"archives":[{"commit":"2222222222222222222222222222222222222
 printf '{"version": "0.21.0"}\n' >"$clone/packages/acpx-release.json"
 printf '{"version": "2.3.2", "platforms": {}}\n' >"$clone/packages/opencode-release.json"
 printf '{"version": "1.4.285", "platforms": {}}\n' >"$clone/packages/orca-release.json"
+printf '{"version": "0.1.15", "platforms": {}}\n' >"$clone/packages/t3code-release.json"
 printf '{"version": "2.1.0"}\n' >"$clone/packages/claude-code-manifest.json"
 printf '{"lockfileVersion": 3, "name": "acpx", "new": true}\n' >"$clone/packages/acpx/package-lock.json"
 printf '{"version": "3.1.0"}\n' >"$clone/packages/firecrawl-mcp-release.json"
@@ -338,7 +351,7 @@ sed -i 's/5555555555555555555555555555555555555555/66666666666666666666666666666
 (cd "$clone" && bash -e -c "$push_script") >"$scratch/pin-bumps-step.log" 2>&1 ||
   fail "the push step failed on the per-pin updates: $(tail -n 5 "$scratch/pin-bumps-step.log")"
 commits=$("$git_bin" -C "$clone" log --reverse --format='%H %s' "$base_sha..HEAD")
-[[ $(wc -l <<<"$commits") == 10 ]] || fail "expected 10 per-pin commits, found: $commits"
+[[ $(wc -l <<<"$commits") == 11 ]] || fail "expected 11 per-pin commits, found: $commits"
 for expected in \
   'chore(packages): bump ant to 2.0.0|packages/ant-release.json' \
   'chore(packages): refresh ollama-release|packages/ollama-release.json' \
@@ -349,6 +362,7 @@ for expected in \
   'chore(packages): bump firecrawl-local to 0.2.0|packages/firecrawl-local-release.json packages/firecrawl-local/Cargo.lock' \
   'chore(packages): bump opencode to 2.3.2|packages/opencode-release.json' \
   'chore(packages): bump orca to 1.4.285|packages/orca-release.json' \
+  'chore(packages): bump t3code to 0.1.15|packages/t3code-release.json' \
   'chore(agents): bump pstack to v0.9.177|flake.lock flake.nix home/h82/agents/agent-plugin-pins.nix'; do
   subject=${expected%%|*} want=${expected#*|}
   sha=$(awk -v s="$subject" '{ sha = $1; sub(/^[^ ]+ /, "") } $0 == s { print sha }' <<<"$commits")
@@ -356,6 +370,6 @@ for expected in \
   files=$("$git_bin" -C "$clone" show --format= --name-only "$sha" | sort | paste -sd ' ')
   [[ $files == "$want" ]] || fail "'$subject' carries $files, want $want"
 done
-pass 'the Prezto, claude-code, opencode, orca, ollama, acpx, firecrawl-mcp, firecrawl-local, and pstack changes each land as their own commit with only their files'
+pass 'the Prezto, claude-code, opencode, orca, t3code, ollama, acpx, firecrawl-mcp, firecrawl-local, and pstack changes each land as their own commit with only their files'
 
 python3 "$runner" "$workflow" "$publisher" "$verifier"
