@@ -48,6 +48,7 @@ The flake builds two outputs for each macOS host, `darwinConfigurations.<host>` 
 - **Containers.** Apple's `container` CLI (`modules/darwin/container.nix`), with no Podman machine and no automatic minikube cluster; see [Containers](#containers).
 - **Fonts.** The shared font list (`modules/shared/font-packages.nix` and `packages/overlay-fonts.nix`, including Pretendard, Jetendard, D2Coding, Monoplex KR, Noto CJK, and Twemoji) is installed system-wide.
 - **Dock and system defaults.** `modules/darwin/defaults.nix` enables automatic light/dark appearance (`AppleInterfaceStyleSwitchesAutomatically = true`). `modules/darwin/dock.nix` sets tile size `32`, hides recent applications (`show-recents = false`), pins `~/Downloads` on the right side of the Dock, and replaces `persistent-apps` on each apply. The Dock starts with the system-owned Finder, Apps, Google Chrome, and App Store. Its personal apps include Messages, KakaoTalk, Telegram Desktop, FaceTime, and Phone in that order. The host's `my.dock.hostApps` follow the personal apps and precede Ghostty, followed by Orca, T3 Code, and Claude. The module defines the complete ordered list.
+- **Spotlight exclusions.** `modules/darwin/spotlight.nix` keeps the directories Spotlight indexes for nothing out of the index; see [Spotlight exclusions](#spotlight-exclusions).
 - **User environment.** zsh (Prezto modules and completions), Ghostty (`Jetendard`), Git with YubiKey OpenPGP signing via `gpg-git` and `dotfiles-pinentry`, `.NET` 8 and 10, Rust (`rustup`), C++/CMake/Ninja/`vcpkg`, Bun, `mise`, `gh`, `glab`, `tokscale`, and the managed coding agents (Claude Code and OpenCode `2.4.2`). See [App notes](#app-notes).
 
 ## First setup on the Mac
@@ -299,6 +300,32 @@ printf '%s\n' 'mac: <MAC>' 'ipv4_address: <address>' 'ipv4_subnet_mask: <mask>' 
   > secrets/hosts/<host>/wired-network.yaml
 ```
 
+## Spotlight exclusions
+
+Spotlight indexes these directories for nothing: they hold generated agent state, not anything searched by hand. `my.spotlight.excludePaths` in `modules/darwin/spotlight.nix` declares the paths this Mac keeps out of the index, and activation adds the missing ones to the boot volume's Search Privacy list (`/System/Volumes/Data/.Spotlight-V100/VolumeConfiguration.plist`):
+
+| Path | Why |
+| --- | --- |
+| `~/src` | the `ghq` root, with every clone, worktree, and `node_modules` |
+| `~/orca` | Orca's per-project workspaces |
+| `~/Library/Application Support/orca` | Orca's app data |
+| `~/Library/Application Support/t3code-v2` | T3 Code's app data |
+| `~/Library/Application Support/Claude` | Claude's app data |
+| `~/Library/Application Support/Codex` | Codex's app data |
+
+A directory whose name starts with a dot is already out of the index, so `~/.claude`, `~/.t3`, `~/.pi`, and `~/.orca` need no entry. Measured on macOS 27: a file created in a fresh hidden directory under `~` never reaches the index, while the same file one level down in a visible directory does.
+
+The run merges, never replaces, so an entry added in System Settings > Spotlight > Search Privacy stays, and a path dropped from `excludePaths` stays excluded until it is removed there. When the list changes, activation restarts `mds` once, which applies the new list and drops the entries already indexed under those paths, without waiting for a reboot. A missing or unreadable plist, a write macOS refuses, or a failed restart prints one warning and the switch goes on.
+
+Check the list and the effect:
+
+```sh
+sudo mdutil -P / | sed -n '/Exclusions/,/^}/p'
+mdfind -onlyin ~/src -name package.json | wc -l
+```
+
+The second command reports `0` once the path is excluded.
+
 ## Containers
 
 macOS hosts use Apple's `container` CLI (`modules/darwin/container.nix`), installed via Homebrew's `container` formula. No Podman machine is configured, and no automatic `minikube` cluster runs at login.
@@ -356,6 +383,7 @@ avdmanager delete avd -n <name>
 | The apply stops with `Existing file '…/Library/Android/sdk' would be clobbered` | Move the existing directory aside with `mv ~/Library/Android/sdk ~/Library/Android/sdk.before-nix-config` and apply again. |
 | Xcode provisioning fails | Check that the checkout contains `secrets/hosts/<host>/apple-account.yaml`, verify `~/.config/nix-config/age/key.txt` ownership and mode `0600`, confirm network access and interactive 2FA approval, and run `nr switch` again. |
 | `kakaotalk: App Store install failed; …` or `flighty: App Store install failed; …` | Sign in to the Mac App Store app and run `nr switch` again. |
+| A directory in `my.spotlight.excludePaths` is still searchable | The apply printed the reason: a missing plist, a write macOS refused, or a failed `mds` restart. Fix that and run `nr switch` again; the step is silent when the list already holds the paths. |
 
 ## Verification
 

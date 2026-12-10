@@ -119,6 +119,7 @@ let
       pi = import ./pi.nix { inherit pkgs self; };
       plasma-taskbar = import ./plasma-taskbar.nix { inherit pkgs self; };
       sops-recipients = import ./sops-recipients.nix { inherit pkgs self; };
+      spotlight-exclusions = import ./spotlight-exclusions.nix { inherit pkgs; };
       tailscale-single-router = import ./tailscale-single-router.nix { inherit pkgs configurations; };
       text-template = import ./text-template.nix { inherit pkgs; };
       tls-inspection-ca = import ./tls-inspection-ca.nix { inherit pkgs; };
