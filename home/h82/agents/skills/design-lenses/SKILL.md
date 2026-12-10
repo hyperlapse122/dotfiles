@@ -5,7 +5,7 @@ description: "Design or review interfaces and user flows, including screens, CLI
 
 # Design Lenses
 
-The UX flow guide is maintained here. The other references come from impeccable
+The UX flow guide and the AI interaction rubric are maintained here. The other references come from impeccable
 (Apache-2.0, see `LICENSE` and `NOTICE.md`) and are installed unchanged. Read the lens that matches the
 work, apply it, then check the result against it before calling the work done.
 
@@ -14,6 +14,7 @@ work, apply it, then check the result against it before calling the work done.
 | Work | Read |
 | --- | --- |
 | User flows, navigation, and states for screens, CLIs, prompts, or notifications | `references/ux-flows.md` |
+| Chat, generative UI, agent approvals and asks, co-creation, or comparing AI interface prototypes | `references/ai-interaction.md` |
 | Any UI edit, however small: the quality floor and absolute bans | `references/craft-floor.md` |
 | Surface whose visitor is doing a task (app UI, dashboard, settings, tools) | `references/mode-operate.md`, `references/operate.md` |
 | Surface that must persuade (landing, pricing, marketing) | `references/mode-persuade.md` |

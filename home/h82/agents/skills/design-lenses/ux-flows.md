@@ -70,5 +70,6 @@ The same rules apply to a CLI, an interactive prompt, or a notification:
 
 - Wording of labels, errors, empty states, and onboarding: `ux-writing`.
 - Visual treatment of states and screens: `design-lenses`.
+- AI features, agent asks, and approvals: `references/ai-interaction.md`.
 - CLI flags, help, and output conventions: `cli-design`.
 - The project's existing patterns and design system win over this skill.
