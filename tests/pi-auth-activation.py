@@ -1,11 +1,12 @@
 """Execute the piAuth activation block in a scratch HOME.
 
-  pi-auth-activation.py SCRIPT HOME KEY_FILE BASH
+  pi-auth-activation.py SCRIPT HOME KEY_DIRECTORY BASH
 
-SCRIPT is the block, HOME the home directory it was rendered for, and KEY_FILE
-the synthetic_api_key path the host publishes. The block must replace
-~/.pi/agent/auth.json whole with one read-only `synthetic` API-key entry whose
-`!command` prints the published key, drop every other entry, replace a planted
+SCRIPT is the block, HOME the home directory it was rendered for, and
+KEY_DIRECTORY the directory the host publishes API keys to. The block must
+replace ~/.pi/agent/auth.json whole with read-only `synthetic` and
+`opencode-go` API-key entries whose `!command`s print the published
+synthetic_api_key and opencode_go_api_key, drop every other entry, replace a planted
 symlink instead of writing through it, leave no staged file, rerun over its own
 read-only file, and do nothing on a dry run.
 """
@@ -17,7 +18,8 @@ import sys
 import tempfile
 from pathlib import Path
 
-script_path, original_home, key_file, bash = sys.argv[1:]
+script_path, original_home, key_directory, bash = sys.argv[1:]
+key_files = {'synthetic': 'synthetic_api_key', 'opencode-go': 'opencode_go_api_key'}
 script = Path(script_path).read_text()
 assert original_home.startswith('/') and original_home != '/', 'unsafe home replacement'
 assert original_home in script, 'the block does not write under the home directory'
@@ -42,17 +44,19 @@ with tempfile.TemporaryDirectory() as directory:
         assert stat.S_IMODE(auth.stat().st_mode) == 0o400, 'auth.json is not read-only'
         assert sorted(p.name for p in agent.iterdir()) == ['auth.json'], 'a staged file was left behind'
         document = json.loads(auth.read_text())
-        assert list(document) == ['synthetic'], f'auth.json holds more than synthetic: {list(document)}'
-        entry = document['synthetic']
-        assert entry['type'] == 'api_key', entry
-        command = entry['key']
-        assert command.startswith('!') and key_file in command, 'the key is not a command reading the key file'
+        assert sorted(document) == sorted(key_files), f'auth.json entries: {list(document)}'
         assert 'FAKE-CANARY' not in auth.read_text()
-        fake = root / 'synthetic_api_key'
-        fake.write_text('FAKE-CANARY synthetic\n')
-        printed = subprocess.run(command[1:].replace(key_file, str(fake)), shell=True,
-                                 capture_output=True, text=True)
-        assert printed.returncode == 0 and printed.stdout.strip() == 'FAKE-CANARY synthetic', printed
+        for provider, field in key_files.items():
+            entry = document[provider]
+            assert entry['type'] == 'api_key', entry
+            command = entry['key']
+            key_file = f'{key_directory}/{field}'
+            assert command.startswith('!') and key_file in command, f'{provider} is not a command reading {field}'
+            fake = root / field
+            fake.write_text(f'FAKE-CANARY {provider}\n')
+            printed = subprocess.run(command[1:].replace(key_file, str(fake)), shell=True,
+                                     capture_output=True, text=True)
+            assert printed.returncode == 0 and printed.stdout.strip() == f'FAKE-CANARY {provider}', printed
 
     agent.mkdir(parents=True)
     auth.write_text(json.dumps({'anthropic': {'type': 'oauth', 'access': 'stale'},
