@@ -1,6 +1,28 @@
 {
   "data": [
     {
+      "id": "hf:Amazon-FMR/Ergo",
+      "name": "Amazon Ergo",
+      "input": [
+        "text"
+      ],
+      "contextLength": 524288,
+      "maxOutput": 65536,
+      "cost": {
+        "input": 1,
+        "output": 3,
+        "cacheRead": 0.03,
+        "cacheWrite": 0
+      },
+      "efforts": [
+        "low",
+        "medium",
+        "high",
+        "xhigh",
+        "max"
+      ]
+    },
+    {
       "id": "hf:Qwen/Qwen3.8-27B",
       "name": "Qwen 3.8 27B",
       "input": [
