@@ -805,6 +805,13 @@
         "context": 1000000,
         "output": 65536
       },
+      "effort": [
+        "low",
+        "medium",
+        "high",
+        "xhigh",
+        "max"
+      ],
       "cost": {
         "text": {
           "input": {
