@@ -70,7 +70,7 @@ file is a flat YAML map of strings.
 | `provider-services.yaml` | `context7_api_key` | Context7 MCP server, sent as a Bearer token, optional at run time |
 | `provider-services.yaml` | `synthetic_api_key` | pi, read at run time by a command in `~/.pi/agent/auth.json` |
 | `provider-services.yaml` | `openrouter_api_key` | decide |
-| `provider-services.yaml` | `opencode_go_api_key` | OpenCode |
+| `provider-services.yaml` | `opencode_go_api_key` | OpenCode, and pi, read at run time by a command in `~/.pi/agent/auth.json` |
 
 NixOS uses sops-nix to publish enabled fields to `/run/secrets/cli-auth/<field>`
 and writes the user-owned, writable gh and glab configuration after decryption.
@@ -81,7 +81,7 @@ after link generation. On NixOS, `my.cliAuth.enableDockerToken` enables
 publication from `secrets/docker-registry.yaml` to
 `/run/secrets/cli-auth/docker_token` once the ciphertext is provisioned.
 
-`opencode-auth-sync` reads the published OpenCode Go key. For registry pulls, `github_token` needs `read:packages` or
+`opencode-auth-sync` and pi read the published OpenCode Go key. For registry pulls, `github_token` needs `read:packages` or
 `write:packages`, and `gitlab_token` needs `read_registry` or `write_registry`.
 Public usernames live in [cli-accounts.nix](../modules/shared/cli-accounts.nix).
 

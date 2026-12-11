@@ -29,9 +29,10 @@
     the syn:* and infinite:* aliases, rendered here independently of pi.nix.
     A synthetic entry an earlier switch wrote is replaced whole, so a model
     gone from the snapshot leaves the file.
-  - `home.activation.piAuth` replaces ~/.pi/agent/auth.json whole with one
-    read-only `synthetic` entry whose `!command` prints the host's published
-    synthetic_api_key, and does nothing on a dry run
+  - `home.activation.piAuth` replaces ~/.pi/agent/auth.json whole with a
+    read-only `synthetic` entry and an `opencode-go` entry whose `!command`s
+    print the host's published synthetic_api_key and opencode_go_api_key, and
+    does nothing on a dry run
     (tests/pi-auth-activation.py runs the block).
   - The pstack sheet is linked at ~/.pi/agent/pstack-models.md and validated
     against the Synthetic snapshot: every role line the skills read must be
@@ -204,9 +205,8 @@ let
       sheetEntry = (userConfig.home.file or { }).${sheetTarget} or null;
       sheetSource = if sheetEntry == null then null else (sheetEntry.source or null);
       after = activation: lib.elem "installPackages" (activation.after or [ ]);
-      keyFile = "${
-        if userConfig.my.kind == "nixos" then "/run/secrets/cli-auth" else userConfig.my.secrets.stateDir
-      }/synthetic_api_key";
+      keyDirectory =
+        if userConfig.my.kind == "nixos" then "/run/secrets/cli-auth" else userConfig.my.secrets.stateDir;
     in
     ''
       ${mcp.helperChecks entry}
@@ -295,7 +295,7 @@ let
               lib.escapeShellArgs [
                 (toString (pkgs.writeText "pi-auth-block.sh" auth.data))
                 home
-                keyFile
+                keyDirectory
                 "${pkgs.bash}/bin/bash"
               ]
             }; then

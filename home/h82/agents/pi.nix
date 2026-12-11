@@ -14,7 +14,7 @@ let
   modelsFile = "${config.home.homeDirectory}/.pi/agent/models.json";
   modelsLedger = "${config.home.homeDirectory}/.pi/agent/models-ownership.json";
   authFile = "${config.home.homeDirectory}/.pi/agent/auth.json";
-  syntheticKeyFile = "${import ../security/cli-auth-directory.nix config.my}/synthetic_api_key";
+  keyDirectory = import ../security/cli-auth-directory.nix config.my;
 
   # The same pstack pin the claude harness carries, so pi loads the
   # tree the other harnesses do. The spec names the revision the tag is
@@ -166,14 +166,18 @@ let
     }
   );
 
-  # The whole of auth.json. The key is a command pi runs when it first needs
-  # the key, so neither this store file nor auth.json holds the secret.
+  # The whole of auth.json. Each key is a command pi runs when it first needs
+  # the key, so neither this store file nor auth.json holds a secret.
+  # opencode-go is pi's built-in OpenCode Go provider, which brings its own
+  # model list, so models.json declares nothing for it.
+  apiKeyFromFile = field: {
+    type = "api_key";
+    key = "!${pkgs.coreutils}/bin/cat ${lib.escapeShellArg "${keyDirectory}/${field}"}";
+  };
   declaredAuth = pkgs.writeText "pi-auth.json" (
     builtins.toJSON {
-      synthetic = {
-        type = "api_key";
-        key = "!${pkgs.coreutils}/bin/cat ${lib.escapeShellArg syntheticKeyFile}";
-      };
+      synthetic = apiKeyFromFile "synthetic_api_key";
+      opencode-go = apiKeyFromFile "opencode_go_api_key";
     }
   );
 in
