@@ -45,6 +45,7 @@ in
       ++ gui [ discord ]
       ++ [
         gh
+        ghidra
         glab
       ]
       ++ gui [

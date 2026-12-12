@@ -40,6 +40,11 @@ let
       desktopEntries = [ "discord.desktop" ];
     }
     {
+      pname = "ghidra";
+      executables = [ "ghidra" ];
+      desktopEntries = [ "ghidra.desktop" ];
+    }
+    {
       pname = "orca-ide";
       executables = [ "orca-ide" ];
       desktopEntries = [ "orca-ide.desktop" ];
