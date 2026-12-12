@@ -35,6 +35,7 @@ let
 
   darwinOnly = [
     "adguard"
+    "claude-duet"
     "google-drive"
     "lark"
     "parallels"
