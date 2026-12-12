@@ -138,6 +138,10 @@ let
       url = "https://usedeft.dev/mcp";
       oauth = false;
     };
+    jpi-brain = {
+      type = "remote";
+      url = "https://brain.jpi.app/mcp";
+    };
     exa = {
       type = "remote";
       url = servers.exa.url;
