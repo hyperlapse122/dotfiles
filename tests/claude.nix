@@ -160,7 +160,8 @@ let
   # The user-scope MCP servers. fff, decide, and firecrawl run by their store
   # paths so a GUI or CLI session that lacks the login PATH still starts them.
   # deft is a
-  # remote server that needs no credentials. exa and context7 are remote
+  # remote server that needs no credentials. jpi-brain is a remote server that
+  # carries no header, so Claude Code signs in to it with OAuth. exa and context7 are remote
   # servers whose headersHelper script prints their Authorization header from
   # the key file each time Claude Code connects.
   globalConfigEntries = servers: [
@@ -184,6 +185,10 @@ let
       entries.deft = {
         type = "http";
         url = "https://usedeft.dev/mcp";
+      };
+      entries.jpi-brain = {
+        type = "http";
+        url = "https://brain.jpi.app/mcp";
       };
       entries.exa = {
         type = "http";

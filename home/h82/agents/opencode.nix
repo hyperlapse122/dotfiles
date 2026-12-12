@@ -42,6 +42,7 @@ let
   fff = import ./fff-server.nix { inherit pkgs; };
   decide = import ./decide-server.nix { inherit config pkgs; };
   deft = import ./deft-server.nix;
+  jpiBrain = import ./jpi-brain-server.nix;
   exa = import ./exa-server.nix { inherit config; };
   context7 = import ./context7-server.nix { inherit config; };
   firecrawl = import ./firecrawl-server.nix { inherit config pkgs; };
@@ -144,6 +145,12 @@ let
               inherit (deft) url;
               # Deft needs no login, so OpenCode is told not to probe for OAuth.
               oauth = false;
+            };
+            # Leaving oauth unset keeps OpenCode's OAuth detection on, so it
+            # signs in at the first connection.
+            jpi-brain = {
+              type = "remote";
+              inherit (jpiBrain) url;
             };
             # OpenCode substitutes {file:} when it reads its configuration, so
             # the key stays in the key file. A missing file leaves a bare

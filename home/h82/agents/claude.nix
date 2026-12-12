@@ -152,6 +152,7 @@ let
   fff = import ./fff-server.nix { inherit pkgs; };
   decide = import ./decide-server.nix { inherit config pkgs; };
   deft = import ./deft-server.nix;
+  jpiBrain = import ./jpi-brain-server.nix;
   exa = import ./exa-server.nix { inherit config; };
   context7 = import ./context7-server.nix { inherit config; };
   firecrawl = import ./firecrawl-server.nix { inherit config pkgs; };
@@ -177,6 +178,11 @@ let
           entries.deft = {
             type = "http";
             inherit (deft) url;
+          };
+          # No Authorization header, so the harness signs in with OAuth.
+          entries.jpi-brain = {
+            type = "http";
+            inherit (jpiBrain) url;
           };
           # headersHelper runs at each connection and prints the Authorization
           # header from the key file, so no key enters this file.
