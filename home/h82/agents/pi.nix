@@ -44,6 +44,11 @@ let
       set.defaultModel = "hf:deepseek-ai/DeepSeek-V4.1-Flash-1017";
       set.defaultProvider = "synthetic";
       set.defaultThinkingLevel = "high";
+      # The bash this package set carries, on both hosts. Pi saves whatever
+      # shell it found at its first start, and on NixOS that value is a store
+      # path garbage collection can remove, which leaves every shell tool
+      # failing. Declaring it repoints the setting at each switch.
+      set.shellPath = "${pkgs.bash}/bin/bash";
       # The prefix drops every earlier pstack entry -- the mutable ref a manual
       # `pi install` left behind -- and appends the pinned spec, so a bump
       # replaces the entry rather than joining a second one.
