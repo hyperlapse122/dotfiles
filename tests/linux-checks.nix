@@ -22,6 +22,7 @@ let
     };
     android-sdk = import ./android-sdk.nix { inherit pkgs self; };
     baloo-extractor = import ./baloo-extractor.nix { inherit pkgs self; };
+    baloo-exclusions = import ./baloo-exclusions.nix { inherit pkgs self; };
     boot-splash = import ./boot-splash.nix { inherit pkgs self; };
     cargo-settings = import ./cargo-settings.nix { inherit pkgs self; };
     claude-agents = import ./claude-agents.nix { inherit pkgs self; };
