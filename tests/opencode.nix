@@ -142,6 +142,10 @@ let
       type = "remote";
       url = "https://brain.jpi.app/mcp";
     };
+    second-brain = {
+      type = "remote";
+      url = "https://brain.h82.dev/mcp";
+    };
     exa = {
       type = "remote";
       url = servers.exa.url;

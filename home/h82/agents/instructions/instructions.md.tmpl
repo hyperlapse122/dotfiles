@@ -29,3 +29,15 @@ Claude Code's `Workflow` tool and Ultracode run only with the user's own opt-in:
 - To read a web page, prefer the Firecrawl MCP server's `firecrawl_scrape` over the harness's built-in fetch tool, and use its `firecrawl_map` and `firecrawl_crawl` to list or collect a site's pages.
 - Firecrawl runs locally with its cloud turned off, so its search and other cloud tools fail. Search the web with another tool, then scrape the results you need.
 - When Firecrawl is not connected or cannot fetch a page, use the built-in fetch tool and say which page fell back.
+
+# Memory: Second Brain
+
+- Store and recall memory through the Second Brain MCP server (`second-brain`) alone. Never write to a harness's built-in memory, such as Claude Code's memory tool, or to a local notes file.
+- Before work that needs a past decision, preference, person, or plan, call `recall` first. For planning work, call `brief` too.
+- Save a lasting fact, decision, preference, or task with `remember` without asking. Leave out small talk, one-off questions, and anything already stored; when a duplicate is unclear, check with `recall` first.
+- Keep workspaces apart. Personal matters go to `personal`, and every other matter goes to the workspace its work belongs to, creating that workspace when the work starts. Never mix the two.
+- Before saving, find the right container with `list_containers`, and use Inbox when none fits. Create a container only when new work or a topic actually starts.
+- When a decision changes, save a new note and mark the earlier one `deprecated`.
+- Write notes in Korean, and make each one self-contained enough to read months later.
+- Never store sensitive data, such as a resident registration number, card number, or password.
+- Do not announce each save.

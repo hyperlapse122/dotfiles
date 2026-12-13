@@ -61,6 +61,7 @@ let
   decide = import ./decide-server.nix { inherit config pkgs; };
   deft = import ./deft-server.nix;
   jpiBrain = import ./jpi-brain-server.nix;
+  secondBrain = import ./second-brain-server.nix;
   exa = import ./exa-server.nix { inherit config; };
   context7 = import ./context7-server.nix { inherit config; };
   firecrawl = import ./firecrawl-server.nix { inherit config pkgs; };
@@ -94,6 +95,12 @@ let
           entries.jpi-brain = {
             type = "http";
             inherit (jpiBrain) url;
+          };
+          # No Authorization header either, so OAuth again, for the memory store
+          # the shared instructions use.
+          entries.second-brain = {
+            type = "http";
+            inherit (secondBrain) url;
           };
           # Pi runs a `!command` header value at each connection; the command
           # prints the Authorization value from the key file.
