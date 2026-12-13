@@ -43,6 +43,7 @@ let
   decide = import ./decide-server.nix { inherit config pkgs; };
   deft = import ./deft-server.nix;
   jpiBrain = import ./jpi-brain-server.nix;
+  secondBrain = import ./second-brain-server.nix;
   exa = import ./exa-server.nix { inherit config; };
   context7 = import ./context7-server.nix { inherit config; };
   firecrawl = import ./firecrawl-server.nix { inherit config pkgs; };
@@ -151,6 +152,12 @@ let
             jpi-brain = {
               type = "remote";
               inherit (jpiBrain) url;
+            };
+            # OAuth detection stays on here too, for the memory store the shared
+            # instructions use.
+            second-brain = {
+              type = "remote";
+              inherit (secondBrain) url;
             };
             # OpenCode substitutes {file:} when it reads its configuration, so
             # the key stays in the key file. A missing file leaves a bare

@@ -12,9 +12,9 @@
   - `home.activation.piMcp` exists, runs after installPackages, and no Home
     Manager file targets ~/.pi/agent/mcp.json.
   - Executed in a scratch HOME over a seed that holds a server added by hand
-    and a stale edit of a declared server, the merge writes the same seven
+    and a stale edit of a declared server, the merge writes the same eight
     servers as Claude Code and OpenCode (fff, decide, firecrawl, deft,
-    jpi-brain, exa, context7),
+    jpi-brain, second-brain, exa, context7),
     restores the edited one, and keeps the hand-added server and the
     top-level keys. The merger runs with an ownership ledger, and a merger
     refusal fails the activation. The expected entries come from this file,
@@ -142,6 +142,10 @@ let
     jpi-brain = {
       type = "http";
       url = "https://brain.jpi.app/mcp";
+    };
+    second-brain = {
+      type = "http";
+      url = "https://brain.h82.dev/mcp";
     };
     exa = {
       type = "http";
