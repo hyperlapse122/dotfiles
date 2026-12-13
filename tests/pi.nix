@@ -40,6 +40,7 @@
     every effort level it runs at must be one the snapshot advertises.
   - `home.activation.piSettings` exists, runs after installPackages, and
     re-applies the session default model and effort of the sonnet-tier model
+    and the bash this package set carries
     (the declaration is checked against a seed with divergent values, with
     the store path of the declared document it actually passes).
 */
@@ -166,6 +167,7 @@ let
     set.defaultModel = defaultModel;
     set.defaultProvider = "synthetic";
     set.defaultThinkingLevel = "high";
+    set.shellPath = "${pkgs.bash}/bin/bash";
     prefixEntries = [
       {
         path = [ "packages" ];
