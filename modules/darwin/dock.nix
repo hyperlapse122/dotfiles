@@ -38,6 +38,7 @@ in
       "${home}/Applications/Home Manager Apps/Orca.app"
       "${home}/Applications/Home Manager Apps/${import ../../packages/t3code-app-bundle.nix}"
       "/Applications/Claude.app"
+      "/Applications/Claude Duet.app"
     ];
     persistent-others = [
       {

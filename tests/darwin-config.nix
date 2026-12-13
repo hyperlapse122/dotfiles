@@ -1024,6 +1024,7 @@ let
         "${home}/Applications/Home Manager Apps/Orca.app"
         "${home}/Applications/Home Manager Apps/T3 Code (Beta).app"
         "/Applications/Claude.app"
+        "/Applications/Claude Duet.app"
       ];
       appsOf =
         c:
