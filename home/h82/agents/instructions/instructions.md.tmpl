@@ -23,3 +23,9 @@ Claude Code's `Workflow` tool and Ultracode run only with the user's own opt-in:
 - When a skill proved useful, search the open issues of `hyperlapse122/dotfiles` for it first, then add the facts as a comment on a matching issue or open a new issue with the facts in its body, passing `--repo hyperlapse122/dotfiles` to every `gh` command so nothing lands in the project you are working in, and open no pull request for the skill.
 - State the source repository and exact commit, the skill name and path, the license status, whether the skill bundles scripts or directs network or tool use, and why it helped, in your own words and without private project names, paths, or code.
 - Without an authenticated `gh`, name the candidate skill in your answer instead of filing.
+
+# Web pages
+
+- To read a web page, prefer the Firecrawl MCP server's `firecrawl_scrape` over the harness's built-in fetch tool, and use its `firecrawl_map` and `firecrawl_crawl` to list or collect a site's pages.
+- Firecrawl runs locally with its cloud turned off, so its search and other cloud tools fail. Search the web with another tool, then scrape the results you need.
+- When Firecrawl is not connected or cannot fetch a page, use the built-in fetch tool and say which page fell back.
