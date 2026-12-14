@@ -194,16 +194,21 @@ jobs:
       - &free-host-build-space
         name: Make room for NixOS closures
         run: sudo rm -rf /usr/local/lib/android /usr/share/dotnet /usr/local/.ghcup /usr/lib/jvm /usr/share/swift /opt/hostedtoolcache
-      - &skip-android-xr-image
-        name: Skip the Android XR system image
-        # The x86_64 XR headset image adds about 8 GiB to the closure, and
-        # more while it builds, which outgrows the runner's disk. These Linux
-        # host builds pin only the Google APIs images; the hosts themselves
-        # and the macOS builds keep the XR image.
+      - &skip-android-xr-tooling
+        name: Skip the Android XR image and Android Studio
+        # The x86_64 XR headset image (about 8 GiB) and Android Studio Canary
+        # outgrow the runner's disk. These Linux host builds pin only the
+        # Google APIs images and turn my.android.studio.enable off; the hosts
+        # themselves and the macOS builds keep both.
         run: |
           jq '.images |= with_entries(select(.value.google_apis) | .value |= {google_apis})' \
             packages/android-sdk-repo.json > "$RUNNER_TEMP/android-sdk-repo.json"
           mv "$RUNNER_TEMP/android-sdk-repo.json" packages/android-sdk-repo.json
+          sed -i 's/^    default = true;$/    default = false;/' home/h82/dev/android.nix
+          if [ "$(grep -cx '    default = false;' home/h82/dev/android.nix)" != 1 ]; then
+            echo "home/h82/dev/android.nix no longer holds the my.android.studio.enable default line" >&2
+            exit 1
+          fi
       - uses: cachix/install-nix-action@13d8dd58da0234aa297dedd986986ccb8e7f3e24
       - name: Build host check shard
         run: nix build --no-link --keep-going --print-build-logs .#checkShards.hosts
@@ -299,17 +304,11 @@ jobs:
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
       - *free-host-build-space
-      - *skip-android-xr-image
+      - *skip-android-xr-tooling
       - uses: cachix/install-nix-action@13d8dd58da0234aa297dedd986986ccb8e7f3e24
         with:
-          # The full desktop closure (CUDA, Android Studio, the SDK's system
-          # images) and the archives it is built from outgrow the runner's
-          # disk. Below min-free, Nix collects garbage during the build, so
-          # downloaded archives and inputs of finished builds make room.
           extra_nix_config: |
             system-features = big-parallel benchmark
-            min-free = 10737418240
-            max-free = 32212254720
       - name: Build host configuration without secrets
         # The target comes from hosts/ directory names, so it reaches the
         # shell as data rather than being spliced into the script.

@@ -27,41 +27,51 @@ let
     ANDROID_NDK_HOME = "${sdkRoot}/ndk/${androidSdk.repo.latest.ndk}";
   };
 in
-# The SDK's Linux tools are x86_64 binaries even though the SDK evaluates on
-# aarch64, so the module is inert on aarch64 Linux. macOS gets arm64 builds.
-lib.mkIf (pkgs.stdenv.hostPlatform.isx86_64 || isDarwin) (
-  lib.mkMerge [
-    (lib.mkIf (!isDarwin) {
-      xdg.dataFile."android-sdk".source = androidSdk.sdkRoot;
+{
+  options.my.android.studio.enable = lib.mkOption {
+    type = lib.types.bool;
+    # CI's Linux host builds set this to false: the package outgrows the
+    # runner's disk. Keep the line as is; the workflow matches it exactly.
+    default = true;
+    description = "Whether to install Android Studio Canary.";
+  };
 
-      systemd.user.sessionVariables = androidSessionVariables;
-    })
+  # The SDK's Linux tools are x86_64 binaries even though the SDK evaluates on
+  # aarch64, so the module is inert on aarch64 Linux. macOS gets arm64 builds.
+  config = lib.mkIf (pkgs.stdenv.hostPlatform.isx86_64 || isDarwin) (
+    lib.mkMerge [
+      (lib.mkIf (!isDarwin) {
+        xdg.dataFile."android-sdk".source = androidSdk.sdkRoot;
 
-    (lib.mkIf isDarwin {
-      home.file."Library/Android/sdk".source = androidSdk.darwinSdkRoot;
-    })
+        systemd.user.sessionVariables = androidSessionVariables;
+      })
 
-    {
-      home.sessionVariables = androidSessionVariables;
+      (lib.mkIf isDarwin {
+        home.file."Library/Android/sdk".source = androidSdk.darwinSdkRoot;
+      })
 
-      # Appended rather than prepended through home.sessionPath: platform-tools
-      # also ships sqlite3 and mke2fs, which must not shadow the system's.
-      # The agent-device CLI looks for emulator beside adb on PATH.
-      home.sessionVariablesExtra = ''
-        export PATH="''${PATH:+$PATH:}${cmdlineTools}/bin:${sdkRoot}/platform-tools:${sdkRoot}/emulator"
-      '';
+      {
+        home.sessionVariables = androidSessionVariables;
 
-      # The Android CLI reads its default flags from this file.
-      home.file.".androidrc".text = ''
-        --sdk=${sdkRoot}
-      '';
+        # Appended rather than prepended through home.sessionPath: platform-tools
+        # also ships sqlite3 and mke2fs, which must not shadow the system's.
+        # The agent-device CLI looks for emulator beside adb on PATH.
+        home.sessionVariablesExtra = ''
+          export PATH="''${PATH:+$PATH:}${cmdlineTools}/bin:${sdkRoot}/platform-tools:${sdkRoot}/emulator"
+        '';
 
-      # Gradle and the Android Gradle Plugin need a JDK; this also sets JAVA_HOME.
-      programs.java.enable = true;
+        # The Android CLI reads its default flags from this file.
+        home.file.".androidrc".text = ''
+          --sdk=${sdkRoot}
+        '';
 
-      # Google's Android XR setup asks for the Canary channel, which carries
-      # the XR emulator controls, templates, and Layout Inspector for XR.
-      home.packages = [ pkgs.androidStudioPackages.canary ];
-    }
-  ]
-)
+        # Gradle and the Android Gradle Plugin need a JDK; this also sets JAVA_HOME.
+        programs.java.enable = true;
+
+        # Google's Android XR setup asks for the Canary channel, which carries
+        # the XR emulator controls, templates, and Layout Inspector for XR.
+        home.packages = lib.optional config.my.android.studio.enable pkgs.androidStudioPackages.canary;
+      }
+    ]
+  );
+}
