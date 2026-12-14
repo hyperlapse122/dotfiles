@@ -201,7 +201,7 @@ A macOS host is never a recipient of `secrets/wifi.yaml`, `secrets/tailscale.yam
 Production activation publishes:
 
 - `gh` and `glab` configuration under `~/.config/gh` and `~/.config/glab-cli`;
-- CLI and registry tokens under `~/.local/state/cli-auth/` (`github_token`, `gitlab_token`, `jpi_token`, `tokscale_token`, `exa_api_key`, `context7_api_key`, `synthetic_api_key`, `openrouter_api_key`, `opencode_go_api_key`);
+- CLI and registry tokens under `~/.local/state/cli-auth/` (`github_token`, `gitlab_token`, `jpi_token`, `tokscale_token`, `exa_api_key`, `context7_api_key`, `figma_mcp_client_secret`, `synthetic_api_key`, `openrouter_api_key`, `opencode_go_api_key`);
 - the `opencode-go` credential in OpenCode's credential store, under the label `nix-config`;
 - pi's `~/.pi/agent/auth.json`, replaced at each switch with `synthetic` and `opencode-go` entries whose `!command`s read `synthetic_api_key` and `opencode_go_api_key`;
 - the host SSH private key at `~/.ssh/id_ed25519_nix_config`.

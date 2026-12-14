@@ -12,17 +12,22 @@
   - `home.activation.piMcp` exists, runs after installPackages, and no Home
     Manager file targets ~/.pi/agent/mcp.json.
   - Executed in a scratch HOME over a seed that holds a server added by hand
-    and a stale edit of a declared server, the merge writes the same eight
-    servers as Claude Code and OpenCode (fff, decide, firecrawl, deft,
-    jpi-brain, second-brain, exa, context7),
-    restores the edited one, and keeps the hand-added server and the
-    top-level keys. The merger runs with an ownership ledger, and a merger
-    refusal fails the activation. The expected entries come from this file,
-    with the store paths of the header scripts named by tests/lib/mcp-servers.nix.
+    and a stale edit of a declared server, the merge writes the eight servers
+    Claude Code and OpenCode declare (fff, decide, firecrawl, deft, jpi-brain,
+    second-brain, exa, context7) plus figma, which pi alone declares because
+    Figma refuses its own client registration, restores the edited one, and
+    keeps the hand-added server and the top-level keys. The merger runs with
+    an ownership ledger, and a merger refusal fails the activation. The
+    expected entries come from this file, with the store paths of the header
+    scripts named by tests/lib/mcp-servers.nix.
   - exa and context7 are http servers whose Authorization header is a `!`
     command, the whole value, and no key is in the document. Each script reads
     the host's published key file, prints `Bearer <key>` or a bare `Bearer`
     when the key is missing or empty, and prints nothing to standard error.
+  - The figma entry keeps `callbackPort` inside `oauth`. pi's HTTP entry takes
+    no such key and pi keeps unknown keys silently, so a misplaced one still
+    loads and only shows up at sign-in, as a random port the registered
+    redirect URI does not match.
   - `home.activation.piModels` merges the Synthetic provider into
     ~/.pi/agent/models.json with a ledger and keeps a provider added by hand.
     Its models are the rows of home/h82/agents/synthetic-catalog.json except
@@ -159,6 +164,15 @@ let
       url = known.context7.url;
       headers.Authorization = "!${known.context7.piAuthorization}";
     };
+    figma = {
+      type = "http";
+      url = "https://mcp.figma.com/mcp";
+      oauth = {
+        clientId = "tt83eqo3B7IaFvOM6rP5t3";
+        clientSecret = "!${pkgs.coreutils}/bin/cat ${known.keyDirectory}/figma_mcp_client_secret";
+        callbackPort = 8765;
+      };
+    };
   };
 
   # The declared settings for the root session, the sonnet-tier default.
@@ -202,7 +216,9 @@ let
     let
       userConfig = entry.user;
       hostName = entry.name;
-      known = mcp.servers userConfig;
+      known = mcp.servers userConfig // {
+        inherit keyDirectory;
+      };
       activation = userConfig.home.activation.piMcp or null;
       script = if activation == null then "" else (activation.data or "");
       runsAfterPackages = lib.elem "installPackages" (
@@ -219,9 +235,27 @@ let
       after = activation: lib.elem "installPackages" (activation.after or [ ]);
       keyDirectory =
         if userConfig.my.kind == "nixos" then "/run/secrets/cli-auth" else userConfig.my.secrets.stateDir;
+      # Spelled out here because the comparison below only proves the module
+      # and this file agree; a key in the wrong attribute loads anyway.
+      figmaShape =
+        lib.attrNames (servers known).figma == [
+          "oauth"
+          "type"
+          "url"
+        ]
+        &&
+          lib.attrNames (servers known).figma.oauth == [
+            "callbackPort"
+            "clientId"
+            "clientSecret"
+          ];
     in
     ''
       ${mcp.helperChecks entry}
+      ${lib.optionalString (!figmaShape) ''
+        echo 'the figma entry must keep callbackPort inside oauth on ${hostName}' >&2
+        failed=1
+      ''}
       ${lib.optionalString (activation == null) ''
         echo 'missing home.activation.piMcp on ${hostName}' >&2
         failed=1
