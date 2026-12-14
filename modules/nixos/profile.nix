@@ -14,6 +14,7 @@
     ./system/nix-cleanup.nix
     ./system/nix-ld.nix
     ./system/agent-browser-deps.nix
+    ./system/qt-cuda-app-deps.nix
     ./services/podman.nix
     ./services/minikube.nix
     ./services/ollama.nix
