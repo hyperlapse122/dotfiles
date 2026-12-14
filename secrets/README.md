@@ -66,6 +66,7 @@ file is a flat YAML map of strings.
 | `provider-services.yaml` | `tokscale_token` | Tokscale wrapper |
 | `provider-services.yaml` | `exa_api_key` | Exa MCP server, sent as a Bearer token |
 | `provider-services.yaml` | `context7_api_key` | Context7 MCP server, sent as a Bearer token, optional at run time |
+| `provider-services.yaml` | `figma_mcp_client_secret` | pi's Figma MCP client, read at run time by a command in `~/.pi/agent/mcp.json` |
 | `provider-services.yaml` | `synthetic_api_key` | pi, read at run time by a command in `~/.pi/agent/auth.json` |
 | `provider-services.yaml` | `openrouter_api_key` | decide |
 | `provider-services.yaml` | `opencode_go_api_key` | OpenCode, and pi, read at run time by a command in `~/.pi/agent/auth.json` |
