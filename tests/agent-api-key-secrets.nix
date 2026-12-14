@@ -25,6 +25,12 @@ let
       option = "my.cliAuth.enableContext7ApiKey";
     }
     {
+      label = "Figma";
+      match = "figma";
+      file = "figma_mcp_client_secret";
+      option = "my.cliAuth.enableFigmaMcpClientSecret";
+    }
+    {
       label = "Synthetic";
       match = "synthetic";
       file = "synthetic_api_key";

@@ -12,13 +12,14 @@
   - `home.activation.piMcp` exists, runs after installPackages, and no Home
     Manager file targets ~/.pi/agent/mcp.json.
   - Executed in a scratch HOME over a seed that holds a server added by hand
-    and a stale edit of a declared server, the merge writes the same eight
-    servers as Claude Code and OpenCode (fff, decide, firecrawl, deft,
-    jpi-brain, second-brain, exa, context7),
-    restores the edited one, and keeps the hand-added server and the
-    top-level keys. The merger runs with an ownership ledger, and a merger
-    refusal fails the activation. The expected entries come from this file,
-    with the store paths of the header scripts named by tests/lib/mcp-servers.nix.
+    and a stale edit of a declared server, the merge writes the eight servers
+    Claude Code and OpenCode declare (fff, decide, firecrawl, deft, jpi-brain,
+    second-brain, exa, context7) plus figma, which pi alone declares because
+    Figma refuses its own client registration, restores the edited one, and
+    keeps the hand-added server and the top-level keys. The merger runs with
+    an ownership ledger, and a merger refusal fails the activation. The
+    expected entries come from this file, with the store paths of the header
+    scripts named by tests/lib/mcp-servers.nix.
   - exa and context7 are http servers whose Authorization header is a `!`
     command, the whole value, and no key is in the document. Each script reads
     the host's published key file, prints `Bearer <key>` or a bare `Bearer`
@@ -159,6 +160,18 @@ let
       url = known.context7.url;
       headers.Authorization = "!${known.context7.piAuthorization}";
     };
+    # Figma's registration endpoint refuses the client name `pi`, so pi signs
+    # in with one client registered once for it. The secret comes from the
+    # published key file the same way a header script does.
+    figma = {
+      type = "http";
+      url = "https://mcp.figma.com/mcp";
+      callbackPort = 8765;
+      oauth = {
+        clientId = "tt83eqo3B7IaFvOM6rP5t3";
+        clientSecret = "!${pkgs.coreutils}/bin/cat ${known.keyDirectory}/figma_mcp_client_secret";
+      };
+    };
   };
 
   # The declared settings for the root session, the sonnet-tier default.
@@ -202,7 +215,9 @@ let
     let
       userConfig = entry.user;
       hostName = entry.name;
-      known = mcp.servers userConfig;
+      known = mcp.servers userConfig // {
+        inherit keyDirectory;
+      };
       activation = userConfig.home.activation.piMcp or null;
       script = if activation == null then "" else (activation.data or "");
       runsAfterPackages = lib.elem "installPackages" (
