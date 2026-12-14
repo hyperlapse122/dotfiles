@@ -49,6 +49,10 @@ let
       # path garbage collection can remove, which leaves every shell tool
       # failing. Declaring it repoints the setting at each switch.
       set.shellPath = "${pkgs.bash}/bin/bash";
+      # Startup selection and model cycling follow the declared Synthetic
+      # catalog. Pi saves whatever list `/scoped-models` last chose, so a model
+      # or provider removed here would otherwise stay listed and warn at startup.
+      own.enabledModels = map (model: "synthetic/${model.id}") syntheticModels;
       # The prefix drops every earlier pstack entry -- the mutable ref a manual
       # `pi install` left behind -- and appends the pinned spec, so a bump
       # replaces the entry rather than joining a second one.
