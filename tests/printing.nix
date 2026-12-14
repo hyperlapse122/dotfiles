@@ -114,7 +114,7 @@ let
     in
     if dataDir == null then null else dirOf (dirOf dataDir);
 
-  # The Proton VPN module, not the module under test, decides this.
+  # The profile, not the module under test, decides this.
   runsResolved = config: config.services.resolved.enable;
 
   # A production configuration re-evaluated with printing and resolved on, for

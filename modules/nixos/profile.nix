@@ -19,7 +19,6 @@
     ./services/ollama.nix
     ./services/printing.nix
     ./services/tailscale.nix
-    ./services/proton-vpn.nix
     ./services/resolved.nix
     ./services/ssh-server.nix
     ./system/secrets.nix
@@ -52,7 +51,11 @@
     # A bootstrap install runs before the host's age identity exists, so its
     # Wi-Fi secrets could not decrypt and activation would log a sops error.
     wifi.sopsFile = lib.mkIf config.my.bootstrap (lib.mkDefault null);
-    protonVpn.enable = lib.mkDefault (!config.my.bootstrap);
   };
+
+  # Split DNS keeps MagicDNS names resolving on tailscale0 beside other links.
+  # Enabling resolved also switches NetworkManager to its systemd-resolved
+  # backend. Bootstrap configurations keep their resolvconf DNS.
+  config.services.resolved.enable = lib.mkDefault (!config.my.bootstrap);
 
 }
