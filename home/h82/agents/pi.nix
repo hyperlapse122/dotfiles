@@ -124,9 +124,8 @@ let
             inherit (context7) url;
             headers.Authorization = "!${bearer.piAuthorization "context7" context7}";
           };
-          # Figma refuses pi's own registration, so pi signs in with the client
-          # registered once as "Codex". clientId takes a literal only, and the
-          # secret is read from its published key file.
+          # Pi's schema runs clientSecret as a `!command` but takes clientId as
+          # a literal only; figma-server.nix holds the "Codex" registration.
           entries.figma = {
             type = "http";
             inherit (figma) url callbackPort;

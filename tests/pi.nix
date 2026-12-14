@@ -160,9 +160,6 @@ let
       url = known.context7.url;
       headers.Authorization = "!${known.context7.piAuthorization}";
     };
-    # Figma's registration endpoint refuses the client name `pi`, so pi signs
-    # in with one client registered once for it. The secret comes from the
-    # published key file the same way a header script does.
     figma = {
       type = "http";
       url = "https://mcp.figma.com/mcp";
