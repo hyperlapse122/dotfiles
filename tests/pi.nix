@@ -24,6 +24,10 @@
     command, the whole value, and no key is in the document. Each script reads
     the host's published key file, prints `Bearer <key>` or a bare `Bearer`
     when the key is missing or empty, and prints nothing to standard error.
+  - The figma entry keeps `callbackPort` inside `oauth`. pi's HTTP entry takes
+    no such key and pi keeps unknown keys silently, so a misplaced one still
+    loads and only shows up at sign-in, as a random port the registered
+    redirect URI does not match.
   - `home.activation.piModels` merges the Synthetic provider into
     ~/.pi/agent/models.json with a ledger and keeps a provider added by hand.
     Its models are the rows of home/h82/agents/synthetic-catalog.json except
@@ -163,10 +167,10 @@ let
     figma = {
       type = "http";
       url = "https://mcp.figma.com/mcp";
-      callbackPort = 8765;
       oauth = {
         clientId = "tt83eqo3B7IaFvOM6rP5t3";
         clientSecret = "!${pkgs.coreutils}/bin/cat ${known.keyDirectory}/figma_mcp_client_secret";
+        callbackPort = 8765;
       };
     };
   };
@@ -231,9 +235,27 @@ let
       after = activation: lib.elem "installPackages" (activation.after or [ ]);
       keyDirectory =
         if userConfig.my.kind == "nixos" then "/run/secrets/cli-auth" else userConfig.my.secrets.stateDir;
+      # Spelled out here because the comparison below only proves the module
+      # and this file agree; a key in the wrong attribute loads anyway.
+      figmaShape =
+        lib.attrNames (servers known).figma == [
+          "oauth"
+          "type"
+          "url"
+        ]
+        &&
+          lib.attrNames (servers known).figma.oauth == [
+            "callbackPort"
+            "clientId"
+            "clientSecret"
+          ];
     in
     ''
       ${mcp.helperChecks entry}
+      ${lib.optionalString (!figmaShape) ''
+        echo 'the figma entry must keep callbackPort inside oauth on ${hostName}' >&2
+        failed=1
+      ''}
       ${lib.optionalString (activation == null) ''
         echo 'missing home.activation.piMcp on ${hostName}' >&2
         failed=1

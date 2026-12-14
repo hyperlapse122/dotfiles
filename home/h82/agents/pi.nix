@@ -126,11 +126,12 @@ let
           };
           # Pi's schema runs clientSecret as a `!command` but takes clientId as
           # a literal only; figma-server.nix holds the "Codex" registration.
+          # callbackPort belongs to oauth: an HTTP entry rejects other keys.
           entries.figma = {
             type = "http";
-            inherit (figma) url callbackPort;
+            inherit (figma) url;
             oauth = {
-              inherit (figma) clientId;
+              inherit (figma) clientId callbackPort;
               clientSecret = "!${pkgs.coreutils}/bin/cat ${lib.escapeShellArg figma.clientSecretFile}";
             };
           };
