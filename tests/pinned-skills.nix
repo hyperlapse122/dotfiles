@@ -1,4 +1,4 @@
-# Checks the pinned reference trees, licenses, domain entries, and their materialization in the three harness roots.
+# Checks the pinned reference trees, licenses, domain entries, and their materialization in the two harness roots.
 {
   pkgs,
   self,
@@ -144,7 +144,6 @@ let
 
   roots = [
     ".claude/skills"
-    ".config/opencode/skills"
     ".pi/agent/skills"
   ];
 

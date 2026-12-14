@@ -65,28 +65,6 @@ jobs:
         id: prepare_catalogs
         if: "!cancelled() && (github.event_name == 'schedule' || inputs.part == 'all' || inputs.part == '' || inputs.part == 'catalogs') && steps.initialize.outcome == 'success'"
         continue-on-error: true
-      - name: Refresh the OpenCode Go catalog snapshot
-        shell: bash
-        run: |
-          set -euo pipefail
-          snapshot=home/h82/agents/opencode-go-catalog.json
-          if ! nix run .#opencode-go-models-watch -- --snapshot "$snapshot"; then
-            git restore -- "$snapshot"
-            echo '::warning::OpenCode Go catalog refresh failed; keeping the committed snapshot.'
-            exit 1
-          fi
-          if [ -n "$(git status --porcelain -- "$snapshot")" ]; then
-            git add -- "$snapshot"
-            git commit -m 'chore(agents): refresh the opencode go catalog snapshot' -- "$snapshot"
-            echo 'changed=true' >> "$GITHUB_OUTPUT"
-          else
-            echo 'changed=false' >> "$GITHUB_OUTPUT"
-          fi
-        id: go_catalog
-        if: "!cancelled() && steps.prepare_catalogs.outcome == 'success'"
-        continue-on-error: true
-        working-directory: ${{ runner.temp }}/updates/catalogs
-        timeout-minutes: 10
       - name: Refresh the Synthetic catalog snapshot
         shell: bash
         run: |
@@ -115,7 +93,7 @@ jobs:
           set -euo pipefail
           bash "$GITHUB_WORKSPACE/scripts/ci-update-publish" catalogs "$RUNNER_TEMP/updates/catalogs-logs"
         id: publish_catalogs
-        if: "!cancelled() && (steps.go_catalog.outputs.changed == 'true' || steps.synthetic_catalog.outputs.changed == 'true')"
+        if: "!cancelled() && steps.synthetic_catalog.outputs.changed == 'true'"
         continue-on-error: true
         working-directory: ${{ runner.temp }}/updates/catalogs
         timeout-minutes: 40
@@ -224,14 +202,6 @@ jobs:
             git checkout -- packages/firecrawl-local-release.json packages/firecrawl-local/Cargo.lock
           fi
 
-          # 11. Update OpenCode. A release can be listed before its archives
-          # and digests are, so a failure keeps the current pin and lets the
-          # other updates through.
-          if ! nix run .#opencode-release -- --output packages/opencode-release.json; then
-            echo "::warning title=OpenCode update skipped::opencode-release failed; keeping the current pin in packages/opencode-release.json."
-            git checkout -- packages/opencode-release.json
-          fi
-
           # 12. Update Orca. A release can be listed before its deb and macOS
           # zip and their digests are, so a failure keeps the current pin and
           # lets the other updates through.
@@ -311,7 +281,6 @@ jobs:
           if [ -n "$(git status --porcelain -- packages/firecrawl-local-release.json packages/firecrawl-local/Cargo.lock)" ]; then
             commit_version firecrawl-local packages/firecrawl-local-release.json packages/firecrawl-local/Cargo.lock
           fi
-          commit_if_pin_changed opencode packages/opencode-release.json
           commit_if_pin_changed orca packages/orca-release.json
           commit_if_pin_changed t3code packages/t3code-release.json
           if [ -n "$(git status --porcelain -- packages/t3code-speech-release.json)" ]; then
@@ -472,12 +441,11 @@ jobs:
           set -euo pipefail
           {
             echo '## Maintenance results'
-            printf 'OpenCode Go catalog refresh: %s; changed: %s\n' "$GO_CATALOG" "$GO_CATALOG_CHANGED"
             printf 'Synthetic catalog refresh: %s; changed: %s\n' "$SYNTHETIC_CATALOG" "$SYNTHETIC_CATALOG_CHANGED"
             printf 'Catalog publication: %s\n' "$CATALOG_PUSH"
             printf 'Dependencies: %s; changed: %s; publication: %s; reconciliation: %s\n' "$DEPENDENCIES" "$DEPENDENCIES_CHANGED" "$DEPENDENCIES_PUSH" "$RECONCILE"
           } >> "$GITHUB_STEP_SUMMARY"
-          for outcome in "$PREPARE_CATALOGS" "$PREPARE_DEPENDENCIES" "$GO_CATALOG" "$SYNTHETIC_CATALOG" "$CATALOG_PUSH" "$DEPENDENCIES" "$COMMIT" "$DEPENDENCIES_PUSH" "$RECONCILE" "$CLEANUP"; do
+          for outcome in "$PREPARE_CATALOGS" "$PREPARE_DEPENDENCIES" "$SYNTHETIC_CATALOG" "$CATALOG_PUSH" "$DEPENDENCIES" "$COMMIT" "$DEPENDENCIES_PUSH" "$RECONCILE" "$CLEANUP"; do
             if [ "$outcome" = failure ] || [ "$outcome" = cancelled ]; then
               exit 1
             fi
@@ -486,8 +454,6 @@ jobs:
         env:
           PREPARE_CATALOGS: ${{ steps.prepare_catalogs.outcome }}
           PREPARE_DEPENDENCIES: ${{ steps.prepare_dependencies.outcome }}
-          GO_CATALOG: ${{ steps.go_catalog.outcome }}
-          GO_CATALOG_CHANGED: ${{ steps.go_catalog.outputs.changed }}
           SYNTHETIC_CATALOG: ${{ steps.synthetic_catalog.outcome }}
           SYNTHETIC_CATALOG_CHANGED: ${{ steps.synthetic_catalog.outputs.changed }}
           CATALOG_PUSH: ${{ steps.publish_catalogs.outcome }}

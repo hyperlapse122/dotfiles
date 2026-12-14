@@ -69,7 +69,7 @@ file is a flat YAML map of strings.
 | `provider-services.yaml` | `figma_mcp_client_secret` | pi's Figma MCP client, read at run time by a command in `~/.pi/agent/mcp.json` |
 | `provider-services.yaml` | `synthetic_api_key` | pi, read at run time by a command in `~/.pi/agent/auth.json` |
 | `provider-services.yaml` | `openrouter_api_key` | decide |
-| `provider-services.yaml` | `opencode_go_api_key` | OpenCode, and pi, read at run time by a command in `~/.pi/agent/auth.json` |
+| `provider-services.yaml` | `opencode_go_api_key` | pi, read at run time by a command in `~/.pi/agent/auth.json` |
 
 NixOS uses sops-nix to publish enabled fields to `/run/secrets/cli-auth/<field>`
 and writes the user-owned, writable gh and glab configuration after decryption.
@@ -80,7 +80,7 @@ after link generation. On NixOS, `my.cliAuth.enableDockerToken` enables
 publication from `secrets/docker-registry.yaml` to
 `/run/secrets/cli-auth/docker_token` once the ciphertext is provisioned.
 
-`opencode-auth-sync` and pi read the published OpenCode Go key. For registry pulls, `github_token` needs `read:packages` or
+pi reads the published OpenCode Go key. For registry pulls, `github_token` needs `read:packages` or
 `write:packages`, and `gitlab_token` needs `read_registry` or `write_registry`.
 Public usernames live in [cli-accounts.nix](../modules/shared/cli-accounts.nix).
 
@@ -193,7 +193,7 @@ with the current ciphertext before applying either host. Clear
 An older NixOS boot entry, `nixos-rebuild --rollback`, or an older Darwin
 generation uses the ciphertext captured when that generation was built.
 Its activation can republish stale or revoked tokens and overwrite the CLI
-and OpenCode credentials installed by a newer generation. After rotating
+credentials installed by a newer generation. After rotating
 credentials, build and apply a new generation from the desired code and
 current ciphertext. To return to the legacy shared layout, first run the
 repository rollback above. If an older generation already ran, reapply

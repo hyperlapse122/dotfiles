@@ -13,7 +13,7 @@
     Manager file targets ~/.pi/agent/mcp.json.
   - Executed in a scratch HOME over a seed that holds a server added by hand
     and a stale edit of a declared server, the merge writes the eight servers
-    Claude Code and OpenCode declare (fff, decide, firecrawl, deft, jpi-brain,
+    Claude Code declares (fff, decide, firecrawl, deft, jpi-brain,
     second-brain, exa, context7) plus figma, which pi alone declares because
     Figma refuses its own client registration, restores the edited one, and
     keeps the hand-added server and the top-level keys. The merger runs with

@@ -11,10 +11,10 @@
 # not this sheet, so pi's session runs the sonnet-tier model at the effort the sonnet
 # roles run at (high) via the settings.json declaration in pi.nix.
 #
-# Agent dispatch differences from OpenCode: pi passes a role's slug as the
-# subagent's model, and the slug's full ID is read from the `pi models:` line
-# under the heading, so a model that does not serve an effort the role asks
-# for fails at validation rather than at a dispatch.
+# Agent dispatch note: pi passes a role's slug as the subagent's model, and
+# the slug's full ID is read from the `pi models:` line under the heading, so a
+# model that does not serve an effort the role asks for fails at validation
+# rather than at a dispatch.
 let
   provider = "synthetic";
   model = id: "${provider}/${id}";

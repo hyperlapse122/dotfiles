@@ -115,7 +115,6 @@ let
       network-recovery = import ./network-recovery.nix { inherit pkgs; };
       nr = import ./nr.nix { inherit pkgs self; };
       ollama-user-service = import ./ollama-user-service.nix { inherit pkgs self; };
-      opencode = import ./opencode.nix { inherit pkgs self; };
       pi = import ./pi.nix { inherit pkgs self; };
       plasma-taskbar = import ./plasma-taskbar.nix { inherit pkgs self; };
       sops-recipients = import ./sops-recipients.nix { inherit pkgs self; };

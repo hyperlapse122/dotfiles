@@ -41,8 +41,6 @@ let
     ".codex"
     ".pi"
     ".orca"
-    ".config/opencode"
-    ".local/share/opencode"
     ".t3"
     ".config/Claude"
     ".config/t3code-v2"

@@ -24,7 +24,6 @@ agents.lock
 /.agents
 /.claude
 /.claude-plugin
-/.opencode
 
 # Rust build output for crates/pinentry
 /target

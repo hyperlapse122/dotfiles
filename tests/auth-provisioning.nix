@@ -51,9 +51,6 @@ pkgs.testers.nixosTest {
       inputs.sops-nix.nixosModules.sops
       ../modules/shared/host.nix
       ../modules/nixos/system/secrets.nix
-      # The OpenCode release is a dynamically linked binary that the
-      # production profile runs through nix-ld.
-      ../modules/nixos/system/nix-ld.nix
     ];
     system.switch.enable = true;
     boot.loader.grub.enable = pkgs.lib.mkForce false;
@@ -97,7 +94,6 @@ pkgs.testers.nixosTest {
       pkgs.gh
       pkgs.git
       pkgs.glab
-      (import ../packages/opencode.nix { inherit pkgs; })
     ];
     virtualisation.memorySize = 1536;
   };
@@ -186,24 +182,21 @@ pkgs.testers.nixosTest {
     assert "FAKE synthetic" not in journal_output
     assert "FAKE openrouter" not in journal_output
     assert "FAKE opencode go" not in journal_output
-    def assert_opencode_go_key(expected):
-        records = json.loads(machine.succeed("runuser -u alice -- env HOME=/srv/workspace opencode auth export --standalone"))
-        keys = [entry["value"]["key"] for entry in records
-                if entry["integrationID"] == "opencode-go" and entry["label"] == "nix-config"]
-        assert keys == [expected], "SOPS publication did not import the expected fixture"
+    def assert_published_key(expected):
+        key = "/run/secrets/cli-auth/opencode_go_api_key"
+        got = machine.succeed("runuser -u alice -- cat " + key).strip()
+        assert got == expected, "SOPS publication did not publish the expected fixture"
 
-    assert_opencode_go_key("FAKE opencode go")
-    with subtest("OpenCode runs through the system nix-ld loader"):
-        machine.succeed("runuser -u alice -- env HOME=/srv/workspace /run/current-system/sw/bin/opencode --version")
+    assert_published_key("FAKE opencode go")
     # A failed switch still repoints /run/current-system at the specialisation,
     # which holds no nested one, so resolve it before the first attempt.
     rotated = machine.succeed("readlink -f /run/current-system/specialisation/rotated").strip()
     rotate = rotated + "/bin/switch-to-configuration switch"
     machine.succeed("mv /var/lib/sops-nix/key.txt /var/lib/sops-nix/key.backup")
     machine.fail(rotate)
-    assert_opencode_go_key("FAKE opencode go")
+    assert_published_key("FAKE opencode go")
     machine.succeed("install -m 0600 /var/lib/sops-nix/key.backup /var/lib/sops-nix/key.txt")
     machine.succeed(rotate)
-    assert_opencode_go_key("FAKE rotated opencode go")
+    assert_published_key("FAKE rotated opencode go")
   '';
 }

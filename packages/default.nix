@@ -29,8 +29,6 @@ in
   overlay-release = pkgs.writeScriptBin "overlay-release" (
     "#!${pkgs.python3}/bin/python3\n" + builtins.readFile ../scripts/overlay-release
   );
-  opencode-release = agentTools.opencodeRelease;
-  opencode = import ./opencode.nix { inherit pkgs; };
   orca-release = agentTools.orcaRelease;
   npm-release = agentTools.npmRelease;
   crate-release = agentTools.crateRelease;
@@ -39,7 +37,6 @@ in
   t3code-release = agentTools.t3codeRelease;
   t3code-speech-catalog = import ./t3code-speech-catalog.nix { inherit pkgs; };
   t3code = import ./t3code.nix { inherit pkgs; };
-  opencode-go-models-watch = agentTools.opencodeGoModelsWatch;
   synthetic-models-watch = agentTools.syntheticModelsWatch;
   android-sdk-release = agentTools.androidSdkRelease;
 }

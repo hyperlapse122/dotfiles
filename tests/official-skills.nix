@@ -7,7 +7,6 @@ let
   configurations = import ./lib/configurations.nix { inherit pkgs self; };
   roots = [
     ".claude/skills"
-    ".config/opencode/skills"
     ".pi/agent/skills"
   ];
   homes = map (entry: entry.user.home-files or null) configurations.userEntries;

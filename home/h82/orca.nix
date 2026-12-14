@@ -11,16 +11,12 @@ let
   # they stay valid when the pin moves.
   skillsDir = "${config.home.homeDirectory}/.local/share/orca-agent-skills";
   skillTree = import ../../packages/orca-agent-skills.nix { inherit pkgs orca; };
-  opencodeConfig = builtins.toJSON { skills.paths = [ "${skillsDir}/skills" ]; };
 
-  # Orca agent ids. Agent Teams starts Claude Code on its own id, and OpenCode
-  # has one id per major version.
+  # Orca agent ids. Agent Teams starts Claude Code on its own id.
   declared = pkgs.writeText "orca-agent-skills.json" (
     builtins.toJSON {
       claude.CLAUDE_CODE_PLUGIN_DIRS = skillsDir;
       claude-agent-teams.CLAUDE_CODE_PLUGIN_DIRS = skillsDir;
-      opencode.OPENCODE_CONFIG_CONTENT = opencodeConfig;
-      opencode2.OPENCODE_CONFIG_CONTENT = opencodeConfig;
     }
   );
   helper = import ../../packages/orca-agent-skills-helper.nix { inherit pkgs orca declared; };

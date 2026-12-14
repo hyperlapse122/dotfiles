@@ -84,7 +84,6 @@ EOF
   printf '{"version": "1.0.0"}\n' >"$clone/packages/ant-release.json"
   printf '{"tag": "v0.40.16"}\n' >"$clone/packages/ollama-release.json"
   printf '{"zshLock":{"archives":[{"commit":"1111111111111111111111111111111111111111"}]}}\n' >"$clone/packages/prezto-pin.json"
-  printf '{"version": "2.3.1", "platforms": {}}\n' >"$clone/packages/opencode-release.json"
   printf '{"version": "1.4.284", "platforms": {}}\n' >"$clone/packages/orca-release.json"
   printf '{"version": "0.1.14", "platforms": {}}\n' >"$clone/packages/t3code-release.json"
   printf '{"runtimeVersion": "t3-2026.11.01", "runtimes": {}, "models": {}}\n' >"$clone/packages/t3code-speech-release.json"
@@ -152,14 +151,6 @@ case "\$*" in
   "run .#prezto-release -- --output packages/prezto-pin.json")
     if [[ \${FAIL_PREZTO:-0} == 1 ]]; then exit 1; fi
     printf '{"zshLock":{"archives":[{"commit":"2222222222222222222222222222222222222222"}]}}\n' >packages/prezto-pin.json
-    ;;
-  "run .#opencode-release -- --output packages/opencode-release.json")
-    if [[ " \${FAIL_SOFT:-} " == *" opencode "* ]]; then
-      printf '{"version": "partial' >packages/opencode-release.json
-      echo "opencode-release: release v2.3.3 lists 0 opencode-linux-x64.tar.gz assets" >&2
-      exit 1
-    fi
-    printf '{"version": "2.3.2", "platforms": {}}\n' >packages/opencode-release.json
     ;;
   "run .#orca-release -- --output packages/orca-release.json")
     if [[ " \${FAIL_SOFT:-} " == *" orca "* ]]; then
@@ -268,8 +259,6 @@ grep -q '"2.1.0"' "$clone/packages/claude-code-manifest.json" ||
   fail "update step did not update packages/claude-code-manifest.json"
 [[ $(jq -r .version "$clone/packages/ant-release.json") == 2.0.0 ]] || fail "ant updater did not run"
 [[ $(jq -r .tag "$clone/packages/ollama-release.json") == v0.40.17 ]] || fail "Ollama updater did not run"
-grep -q '"2.3.2"' "$clone/packages/opencode-release.json" ||
-  fail "update step did not update packages/opencode-release.json"
 [[ $(jq -r .version "$clone/packages/orca-release.json") == 1.4.285 ]] ||
   fail "update step did not update packages/orca-release.json"
 [[ $(jq -r .version "$clone/packages/t3code-release.json") == 0.1.15 ]] ||
@@ -290,15 +279,14 @@ grep -q '"9.9.9"' "$clone/packages/acpx-release.json" &&
 [[ $(wc -l <"$clone/overlay-calls.log") == 2 ]] || fail 'missing imported pin updater'
 pass 'the update step runs flake update, each agent plugin pin/lock update, and all release updaters'
 
-read -r status clone <<<"$(run_update_step update-soft-fail "FAIL_SOFT=opencode orca t3code acpx ollama firecrawl-mcp firecrawl-local")"
+read -r status clone <<<"$(run_update_step update-soft-fail "FAIL_SOFT=orca t3code acpx ollama firecrawl-mcp firecrawl-local")"
 ((status == 0)) || fail "soft-failing updaters aborted the update step: $(cat "$scratch/update-soft-fail-step.log")"
-for title in "OpenCode update skipped" "Orca update skipped" "T3 Code update skipped" "acpx update skipped" "Ollama update skipped" \
+for title in "Orca update skipped" "T3 Code update skipped" "acpx update skipped" "Ollama update skipped" \
   "firecrawl-mcp update skipped" "firecrawl-local update skipped"; do
   grep -q "^::warning title=$title::" "$scratch/update-soft-fail-step.log" ||
     fail "missing warning for '$title': $(cat "$scratch/update-soft-fail-step.log")"
 done
 [[ -z $("$git_bin" -C "$clone" status --porcelain \
-  packages/opencode-release.json \
   packages/orca-release.json \
   packages/t3code-release.json \
   packages/ollama-release.json \
@@ -309,7 +297,7 @@ done
   packages/firecrawl-local-release.json \
   packages/firecrawl-local/Cargo.lock) ]] ||
   fail "soft-failing updaters left partial changes in their pin or lock files"
-pass 'soft-failing updaters (opencode, orca, t3code, acpx, ollama, firecrawl-mcp, firecrawl-local) warn, restore their files, and let the step continue'
+pass 'soft-failing updaters (orca, t3code, acpx, ollama, firecrawl-mcp, firecrawl-local) warn, restore their files, and let the step continue'
 
 read -r status clone <<<"$(run_update_step update-speech-catalog-failure "FAIL_SOFT=t3code-speech-catalog")"
 ((status == 0)) || fail "a failing speech catalog refresh aborted the update step: $(cat "$scratch/update-speech-catalog-failure-step.log")"
@@ -328,8 +316,8 @@ grep -q '^::warning title=Claude Code update skipped::.*manifest for 2.1.0 lacks
   fail "the Claude Code warning omitted the release error"
 [[ -z $("$git_bin" -C "$clone" status --porcelain packages/claude-code-manifest.json) ]] ||
   fail "a failing Claude Code release left a partial pin"
-grep -q '"2.3.2"' "$clone/packages/opencode-release.json" ||
-  fail "a failing Claude Code release stopped the OpenCode update"
+grep -q '"1.4.285"' "$clone/packages/orca-release.json" ||
+  fail "a failing Claude Code release stopped the Orca update"
 pass 'a failing Claude Code release warns, restores the manifest, and lets later updates continue'
 
 read -r status _ <<<"$(run_update_step update-bad-rev "PSTACK_LOCKED_REV=null")"
@@ -357,7 +345,6 @@ printf '{"version": "2.0.0"}\n' >"$clone/packages/ant-release.json"
 printf '{"tag": "v0.40.17"}\n' >"$clone/packages/ollama-release.json"
 printf '{"zshLock":{"archives":[{"commit":"2222222222222222222222222222222222222222"}]}}\n' >"$clone/packages/prezto-pin.json"
 printf '{"version": "0.21.0"}\n' >"$clone/packages/acpx-release.json"
-printf '{"version": "2.3.2", "platforms": {}}\n' >"$clone/packages/opencode-release.json"
 printf '{"version": "1.4.285", "platforms": {}}\n' >"$clone/packages/orca-release.json"
 printf '{"version": "0.1.15", "platforms": {}}\n' >"$clone/packages/t3code-release.json"
 printf '{"runtimeVersion": "t3-2026.11.30", "runtimes": {}, "models": {}}\n' >"$clone/packages/t3code-speech-release.json"
@@ -374,7 +361,7 @@ sed -i 's/5555555555555555555555555555555555555555/66666666666666666666666666666
 (cd "$clone" && bash -e -c "$push_script") >"$scratch/pin-bumps-step.log" 2>&1 ||
   fail "the push step failed on the per-pin updates: $(tail -n 5 "$scratch/pin-bumps-step.log")"
 commits=$("$git_bin" -C "$clone" log --reverse --format='%H %s' "$base_sha..HEAD")
-[[ $(wc -l <<<"$commits") == 12 ]] || fail "expected 12 per-pin commits, found: $commits"
+[[ $(wc -l <<<"$commits") == 11 ]] || fail "expected 11 per-pin commits, found: $commits"
 for expected in \
   'chore(packages): bump ant to 2.0.0|packages/ant-release.json' \
   'chore(packages): refresh ollama-release|packages/ollama-release.json' \
@@ -383,7 +370,6 @@ for expected in \
   'chore(packages): bump acpx to 0.21.0|packages/acpx-release.json packages/acpx/package-lock.json' \
   'chore(packages): bump firecrawl-mcp to 3.1.0|packages/firecrawl-mcp-release.json packages/firecrawl-mcp/package-lock.json' \
   'chore(packages): bump firecrawl-local to 0.2.0|packages/firecrawl-local-release.json packages/firecrawl-local/Cargo.lock' \
-  'chore(packages): bump opencode to 2.3.2|packages/opencode-release.json' \
   'chore(packages): bump orca to 1.4.285|packages/orca-release.json' \
   'chore(packages): bump t3code to 0.1.15|packages/t3code-release.json' \
   'chore(packages): refresh the t3 code speech catalog|packages/t3code-speech-release.json' \
@@ -394,6 +380,6 @@ for expected in \
   files=$("$git_bin" -C "$clone" show --format= --name-only "$sha" | sort | paste -sd ' ')
   [[ $files == "$want" ]] || fail "'$subject' carries $files, want $want"
 done
-pass 'the Prezto, claude-code, opencode, orca, t3code, ollama, acpx, firecrawl-mcp, firecrawl-local, and pstack changes each land as their own commit with only their files'
+pass 'the Prezto, claude-code, orca, t3code, ollama, acpx, firecrawl-mcp, firecrawl-local, and pstack changes each land as their own commit with only their files'
 
 python3 "$runner" "$workflow" "$publisher" "$verifier"

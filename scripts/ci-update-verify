@@ -57,8 +57,6 @@ case "$scope" in
     ;;
   catalogs)
     check catalog nix build --no-link --print-build-logs \
-      .#checks.x86_64-linux.opencode-go-models-watch \
-      .#checks.x86_64-linux.opencode \
       .#checks.x86_64-linux.synthetic-models-watch \
       .#checks.x86_64-linux.pi || true
     ;;

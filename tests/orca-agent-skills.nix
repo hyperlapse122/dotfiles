@@ -84,8 +84,6 @@ pkgs.runCommand "orca-agent-skills-tests" { nativeBuildInputs = [ pkgs.python3 ]
   agents = {
       "claude": "CLAUDE_CODE_PLUGIN_DIRS",
       "claude-agent-teams": "CLAUDE_CODE_PLUGIN_DIRS",
-      "opencode": "OPENCODE_CONFIG_CONTENT",
-      "opencode2": "OPENCODE_CONFIG_CONTENT",
   }
   if {agent: sorted(variables) for agent, variables in declared.items()} != {a: [v] for a, v in agents.items()}:
       failures.append(f"the declaration sets {declared}")
@@ -95,11 +93,9 @@ pkgs.runCommand "orca-agent-skills-tests" { nativeBuildInputs = [ pkgs.python3 ]
           # leaves the stored values valid.
           if skills_dir not in value or "/nix/store" in value:
               failures.append(f"{agent} does not point at the stable path: {value}")
-  if json.loads(declared["opencode"]["OPENCODE_CONFIG_CONTENT"]) != {"skills": {"paths": [f"{skills_dir}/skills"]}}:
-      failures.append("the OpenCode config does not name the stable skills directory")
 
   for path in json.load(open(linked)):
-      if re.match(r"\.(claude|config/opencode|agents)/skills(/|$)", path):
+      if re.match(r"\.(claude|agents)/skills(/|$)", path):
           failures.append(f"the module links into a harness skill root: {path}")
 
   if failures:
