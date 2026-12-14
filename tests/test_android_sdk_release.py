@@ -5,8 +5,9 @@ fixture repository instead. The fixture holds a stable and a preview
 release of each tracked package, an obsolete duplicate revision, and a
 `;latest` alias, which are the cases the selection rules have to tell apart.
 A second fixture stands in for the Google APIs system image XML, served for
-any URL under sys-img/; it lists both the arm64-v8a and x86_64 image of each
-platform.
+any URL under sys-img/ but sys-img/google_xr/; it lists both the arm64-v8a
+and x86_64 image of each platform. A third stands in for the Android XR
+system image XML under sys-img/google_xr/.
 """
 
 import json
@@ -65,12 +66,12 @@ def platform(api, major, url, sha1, obsolete=False):
   </remotePackage>"""
 
 
-def image(api, abi, major, url, sha1, license_ref="android-sdk-license", emulator_min=35):
+def image(api, abi, major, url, sha1, license_ref="android-sdk-license", emulator_min=35, tag="google_apis"):
     return f"""
-  <remotePackage path="system-images;android-{api};google_apis;{abi}">
+  <remotePackage path="system-images;android-{api};{tag};{abi}">
     <type-details xsi:type="sys-img:sysImgDetailsType">
       <api-level>{api}</api-level>
-      <tag><id>google_apis</id><display>Google APIs</display></tag>
+      <tag><id>{tag}</id><display>{tag}</display></tag>
       <vendor><id>google</id><display>Google Inc.</display></vendor>
       <abi>{abi}</abi>
     </type-details>
@@ -98,6 +99,7 @@ and Conditions
 
 Second  paragraph.</license>
   <license id="android-sdk-arm-dbt-license" type="text">ARM terms</license>
+  <license id="android-googlexr-license" type="text">XR terms</license>
   <channel id="channel-0">stable</channel>
 {''.join(packages)}
 </sys-img:sdk-sys-img>
@@ -138,7 +140,8 @@ BASE = [
     platform(36, 2, "platform-36_r02.zip", "a36"),
     platform("37.0", 2, "platform-37.0_r02.zip", "a370"),
     platform(34, 2, "platform-34_r02.zip", "a34r2"),
-    platform(34, 3, "platform-34_r03.zip", "a34r3", obsolete=True),
+    platform(35, 2, "platform-35_r02.zip", "a35r2"),
+    platform(35, 3, "platform-35_r03.zip", "a35r3", obsolete=True),
 ]
 
 IMAGES = [
@@ -148,10 +151,24 @@ IMAGES = [
     image("37.0", "arm64-v8a", 6, "arm64-v8a-37.0_r06.zip", "i370a", license_ref="android-sdk-arm-dbt-license"),
     image(34, "x86_64", 14, "x86_64-34_r14.zip", "i34x"),
     image(34, "arm64-v8a", 14, "arm64-v8a-34_r14.zip", "i34a", license_ref="android-sdk-arm-dbt-license"),
+    image(35, "x86_64", 10, "x86_64-35_r10.zip", "i35x"),
+    image(35, "arm64-v8a", 10, "arm64-v8a-35_r10.zip", "i35a", license_ref="android-sdk-arm-dbt-license"),
     image(33, "x86_64", 9, "x86_64-33_r09.zip", "i33x"),
 ]
 
+XR_TAG = "android-xr-v3-playstore"
+
+XR_IMAGES = [
+    image(34, "x86_64", 3, "xr-v3-x86_64-playstore-34_r03-linux.zip", "x34x",
+          license_ref="android-googlexr-license", tag=XR_TAG),
+    image(34, "arm64-v8a", 3, "xr-v3-arm64-v8a-playstore-34_r03.zip", "x34a",
+          license_ref="android-googlexr-license", tag=XR_TAG),
+    image(34, "arm64-v8a", 8, "xr-arm64-v8a-playstore-34_r08.zip", "g34a",
+          license_ref="android-googlexr-license", tag="google-xr"),
+]
+
 IMAGE_URL = "https://dl.google.com/android/repository/sys-img/google_apis/sys-img2-3.xml"
+XR_URL = "https://dl.google.com/android/repository/sys-img/google_xr/sys-img2-3.xml"
 
 FAKE_CURL = """#!{python}
 import os, sys
@@ -161,7 +178,7 @@ if sys.argv[1:4] != ['-sfL', '--max-time', '60'] or len(sys.argv) != 5:
 url = sys.argv[4]
 with open(os.environ['FAKE_LOG'], 'a') as log:
     log.write(url + '\\n')
-kind = 'IMAGE' if '/sys-img/' in url else 'REPO'
+kind = 'XR' if '/sys-img/google_xr/' in url else 'IMAGE' if '/sys-img/' in url else 'REPO'
 status = int(os.environ.get('FAKE_' + kind + '_STATUS', '0'))
 if status:
     sys.exit(status)
@@ -182,7 +199,7 @@ class AndroidSdkReleaseTestCase(unittest.TestCase):
         self.output = root / "android-sdk-repo.json"
         self.log = root / "fetched"
 
-    def run_release(self, args, body=None, status=0, image_body=None, image_status=0):
+    def run_release(self, args, body=None, status=0, image_body=None, image_status=0, xr_body=None, xr_status=0):
         env = dict(os.environ)
         env["PATH"] = f"{self.bin_dir}:{env.get('PATH', '')}"
         env["FAKE_LOG"] = str(self.log)
@@ -190,6 +207,8 @@ class AndroidSdkReleaseTestCase(unittest.TestCase):
         env["FAKE_REPO_STATUS"] = str(status)
         env["FAKE_IMAGE_BODY"] = images(*IMAGES) if image_body is None else image_body
         env["FAKE_IMAGE_STATUS"] = str(image_status)
+        env["FAKE_XR_BODY"] = images(*XR_IMAGES) if xr_body is None else xr_body
+        env["FAKE_XR_STATUS"] = str(xr_status)
         return subprocess.run(
             [*COMMAND, *args], capture_output=True, text=True, env=env
         )
@@ -221,7 +240,7 @@ class AndroidSdkReleaseTestCase(unittest.TestCase):
         self.assertEqual(sorted(pin["packages"]["build-tools"]), ["36.0.0"])
         self.assertEqual(sorted(pin["packages"]["cmake"]), ["3.22.1"])
         self.assertEqual(sorted(pin["packages"]["ndk"]), ["29.0.14206865"])
-        self.assertEqual(sorted(pin["packages"]["platforms"]), ["36"])
+        self.assertEqual(sorted(pin["packages"]["platforms"]), ["34", "36"])
 
     def test_renders_androidenv_entries(self):
         pin = self.write_pin()
@@ -302,7 +321,7 @@ class AndroidSdkReleaseTestCase(unittest.TestCase):
 
     def test_pins_the_arm64_and_x86_64_google_apis_images_of_each_declared_platform(self):
         pin = self.write_pin()
-        self.assertEqual(list(pin["images"]), ["36"])
+        self.assertEqual(list(pin["images"]), ["34", "36"])
         self.assertEqual(list(pin["images"]["36"]), ["google_apis"])
         self.assertEqual(list(pin["images"]["36"]["google_apis"]), ["arm64-v8a", "x86_64"])
         entry = pin["images"]["36"]["google_apis"]["x86_64"]
@@ -343,18 +362,69 @@ class AndroidSdkReleaseTestCase(unittest.TestCase):
         )
 
     def test_image_follows_a_second_declared_platform(self):
-        pin = self.write_pin("--platforms", "34")
-        self.assertEqual(sorted(pin["images"]), ["34", "36"])
-        self.assertEqual(sorted(pin["images"]["34"]["google_apis"]), ["arm64-v8a", "x86_64"])
-        self.assertEqual(pin["images"]["34"]["google_apis"]["x86_64"]["archives"][0]["sha1"], "i34x")
-        self.assertEqual(pin["images"]["34"]["google_apis"]["arm64-v8a"]["archives"][0]["sha1"], "i34a")
+        pin = self.write_pin("--platforms", "35")
+        self.assertEqual(sorted(pin["images"]), ["34", "35", "36"])
+        self.assertEqual(sorted(pin["images"]["35"]["google_apis"]), ["arm64-v8a", "x86_64"])
+        self.assertEqual(pin["images"]["35"]["google_apis"]["x86_64"]["archives"][0]["sha1"], "i35x")
+        self.assertEqual(pin["images"]["35"]["google_apis"]["arm64-v8a"]["archives"][0]["sha1"], "i35a")
+
+    def test_pins_the_xr_images_on_their_own_platform(self):
+        pin = self.write_pin()
+        self.assertEqual(pin["images"]["34"], {XR_TAG: pin["images"]["34"][XR_TAG]})
+        self.assertEqual(sorted(pin["images"]["34"][XR_TAG]), ["arm64-v8a", "x86_64"])
+        entry = pin["images"]["34"][XR_TAG]["arm64-v8a"]
+        self.assertEqual(entry["path"], f"system-images/android-34/{XR_TAG}/arm64-v8a")
+        self.assertEqual(entry["license"], "android-googlexr-license")
+        self.assertEqual(
+            entry["archives"][0]["url"],
+            "https://dl.google.com/android/repository/sys-img/google_xr/xr-v3-arm64-v8a-playstore-34_r03.zip",
+        )
+        self.assertEqual(pin["packages"]["platforms"]["34"]["archives"][0]["sha1"], "a34r2")
+        self.assertEqual(pin["latest"]["platforms"], "36")
+        self.assertIn(XR_URL, self.log.read_text().split())
+
+    def test_later_run_keeps_the_xr_platform_out_of_the_declared_ones(self):
+        pin = self.write_pin()
+        self.assertEqual(list(pin["images"]["34"]), [XR_TAG])
+
+        result = self.run_release(["-o", str(self.output)])
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("already up to date", result.stdout)
+
+    def test_refuses_to_declare_the_xr_platform(self):
+        result = self.run_release(
+            ["-o", str(self.output), "--build-tools", "36.0.0", "--cmake", "3.22.1", "--ndk", "29.0.14206865",
+             "--platforms", "36", "--platforms", "34"]
+        )
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("platforms 34 carries the android-xr-v3-playstore image", result.stderr)
+        self.assertFalse(self.output.exists())
+
+    def test_xr_image_fetch_failure_writes_nothing(self):
+        self.write_pin()
+        before = self.output.read_text()
+        result = self.run_release(["-o", str(self.output)], xr_status=22)
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("google_xr/sys-img2-3.xml failed with status 22", result.stderr)
+        self.assertEqual(self.output.read_text(), before)
+
+    def test_refuses_a_missing_xr_image(self):
+        without = [p for p in XR_IMAGES if f"{XR_TAG};x86_64" not in p]
+        result = self.run_release(
+            ["-o", str(self.output), "--build-tools", "36.0.0", "--cmake", "3.22.1", "--ndk", "29.0.14206865",
+             "--platforms", "36"],
+            xr_body=images(*without),
+        )
+        self.assertEqual(result.returncode, 1)
+        self.assertIn(f"no {XR_TAG} x86_64 system image for platform 34", result.stderr)
+        self.assertFalse(self.output.exists())
 
     def test_pins_a_minor_level_platform_beside_a_major_one(self):
         # API 37 ships only as platforms;android-37.0, keyed "37.0".
         pin = self.write_pin("--platforms", "37.0")
-        self.assertEqual(sorted(pin["packages"]["platforms"]), ["36", "37.0"])
+        self.assertEqual(sorted(pin["packages"]["platforms"]), ["34", "36", "37.0"])
         self.assertEqual(pin["packages"]["platforms"]["37.0"]["path"], "platforms/android-37.0")
-        self.assertEqual(sorted(pin["images"]), ["36", "37.0"])
+        self.assertEqual(sorted(pin["images"]), ["34", "36", "37.0"])
         self.assertEqual(sorted(pin["images"]["37.0"]["google_apis"]), ["arm64-v8a", "x86_64"])
         self.assertEqual(
             pin["images"]["37.0"]["google_apis"]["x86_64"]["path"],
@@ -369,7 +439,7 @@ class AndroidSdkReleaseTestCase(unittest.TestCase):
         result = self.run_release(["-o", str(self.output)])
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn("already up to date", result.stdout)
-        self.assertEqual(sorted(json.loads(self.output.read_text())["images"]), ["36", "37.0"])
+        self.assertEqual(sorted(json.loads(self.output.read_text())["images"]), ["34", "36", "37.0"])
 
     def test_image_url_follows_the_repository_url(self):
         result = self.run_release(
@@ -498,17 +568,18 @@ class AndroidSdkReleaseTestCase(unittest.TestCase):
         self.assertEqual(
             pin["licenses"],
             {
+                "android-googlexr-license": ["XR terms"],
                 "android-sdk-arm-dbt-license": ["ARM terms"],
                 "android-sdk-license": ["Terms and Conditions\n\nSecond paragraph."],
             },
         )
 
     def test_duplicate_revision_fills_obsolete_and_merges_archives(self):
-        pin = self.write_pin("--platforms", "34")
-        platform34 = pin["packages"]["platforms"]["34"]
-        self.assertEqual(platform34["obsolete"], "true")
-        self.assertEqual(platform34["revision-details"], {"major:0": "2"})
-        self.assertEqual([a["sha1"] for a in platform34["archives"]], ["a34r3"])
+        pin = self.write_pin("--platforms", "35")
+        platform35 = pin["packages"]["platforms"]["35"]
+        self.assertEqual(platform35["obsolete"], "true")
+        self.assertEqual(platform35["revision-details"], {"major:0": "2"})
+        self.assertEqual([a["sha1"] for a in platform35["archives"]], ["a35r3"])
 
     def test_later_run_keeps_declared_versions_from_the_pin(self):
         self.write_pin("--build-tools", "37.0.0")

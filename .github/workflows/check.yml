@@ -194,6 +194,21 @@ jobs:
       - &free-host-build-space
         name: Make room for NixOS closures
         run: sudo rm -rf /usr/local/lib/android /usr/share/dotnet /usr/local/.ghcup /usr/lib/jvm /usr/share/swift /opt/hostedtoolcache
+      - &skip-android-xr-tooling
+        name: Skip the Android XR image and Android Studio
+        # The x86_64 XR headset image (about 8 GiB) and Android Studio Canary
+        # outgrow the runner's disk. These Linux host builds pin only the
+        # Google APIs images and turn my.android.studio.enable off; the hosts
+        # themselves and the macOS builds keep both.
+        run: |
+          jq '.images |= with_entries(select(.value.google_apis) | .value |= {google_apis})' \
+            packages/android-sdk-repo.json > "$RUNNER_TEMP/android-sdk-repo.json"
+          mv "$RUNNER_TEMP/android-sdk-repo.json" packages/android-sdk-repo.json
+          sed -i 's/^    default = true;$/    default = false;/' home/h82/dev/android.nix
+          if [ "$(grep -cx '    default = false;' home/h82/dev/android.nix)" != 1 ]; then
+            echo "home/h82/dev/android.nix no longer holds the my.android.studio.enable default line" >&2
+            exit 1
+          fi
       - uses: cachix/install-nix-action@13d8dd58da0234aa297dedd986986ccb8e7f3e24
       - name: Build host check shard
         run: nix build --no-link --keep-going --print-build-logs .#checkShards.hosts
@@ -289,6 +304,7 @@ jobs:
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
       - *free-host-build-space
+      - *skip-android-xr-tooling
       - uses: cachix/install-nix-action@13d8dd58da0234aa297dedd986986ccb8e7f3e24
         with:
           extra_nix_config: |

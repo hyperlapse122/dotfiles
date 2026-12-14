@@ -424,9 +424,11 @@ let
       [ -x "$sdk/cmdline-tools/latest/bin/avdmanager" ] \
         || bad "the Android SDK has no cmdline-tools/latest/bin/avdmanager"
       [ -x "$sdk/platform-tools/adb" ] || bad "the Android SDK has no platform-tools/adb"
-      for api in ${lib.escapeShellArgs androidPin.platforms}; do
-        [ -f "$sdk/system-images/android-$api/google_apis/arm64-v8a/system.img" ] \
-          || bad "the Android SDK has no arm64-v8a Google APIs system.img for API $api"
+      for image in ${
+        lib.escapeShellArgs (map (image: "android-${image.api}/${image.tag}") androidPin.arm64Images)
+      }; do
+        [ -f "$sdk/system-images/$image/arm64-v8a/system.img" ] \
+          || bad "the Android SDK has no arm64-v8a system.img at system-images/$image"
       done
       # A Dock-launched emulator starts with no SDK variables set.
       emulator=$sdk/emulator/emulator
