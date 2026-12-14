@@ -40,7 +40,8 @@
     every effort level it runs at must be one the snapshot advertises.
   - `home.activation.piSettings` exists, runs after installPackages, and
     re-applies the session default model and effort of the sonnet-tier model
-    and the bash this package set carries
+    and the bash this package set carries, and replaces enabledModels with
+    the listed Synthetic models, dropping a saved entry for a removed provider
     (the declaration is checked against a seed with divergent values, with
     the store path of the declared document it actually passes).
 */
@@ -168,6 +169,7 @@ let
     set.defaultProvider = "synthetic";
     set.defaultThinkingLevel = "high";
     set.shellPath = "${pkgs.bash}/bin/bash";
+    own.enabledModels = map (model: "synthetic/${model.id}") synthetic.models;
     prefixEntries = [
       {
         path = [ "packages" ];
@@ -335,6 +337,15 @@ let
           contract = {
             file = settingsFile;
             declared = piSettingsDeclared;
+            # A list an earlier Pi saved, naming a provider since removed.
+            seed = {
+              activationUnmanaged = "keep";
+              defaultModel = "divergent";
+              enabledModels = [
+                "anthropic/claude-opus-4-5"
+                "ollama/pi-qwen3:4b-instruct-32k"
+              ];
+            };
           };
         }}
       ''}
