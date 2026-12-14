@@ -1,6 +1,6 @@
 # Agent MCP servers
 
-Claude Code, OpenCode, and pi declare the same eight MCP servers at user scope. Each server has one definition in `home/h82/agents/`, and each harness module renders it into the entry shape its own file expects.
+Claude Code, OpenCode, and pi declare the same eight MCP servers at user scope. Pi declares one more, `figma`, because Figma's registration endpoint refuses the client name `pi`, so pi cannot complete the sign-up the other harnesses do. Each server has one definition in `home/h82/agents/`, and each harness module renders it into the entry shape its own file expects.
 
 | Server | Definition | What it is |
 | --- | --- | --- |
@@ -12,6 +12,7 @@ Claude Code, OpenCode, and pi declare the same eight MCP servers at user scope. 
 | `second-brain` | `second-brain-server.nix` | `https://brain.h82.dev/mcp`, the Second Brain memory store the shared instructions use. It signs in with OAuth. See [OAuth sign-in](#oauth-sign-in). |
 | `exa` | `exa-server.nix` | `https://mcp.exa.ai/mcp`, Exa's remote web search and page fetch. It sends `exa_api_key` as a Bearer token, and answers without one. |
 | `context7` | `context7-server.nix` | `https://mcp.context7.com/mcp`, Context7's remote library documentation lookup. It sends `context7_api_key` as a Bearer token, and answers without one. |
+| `figma` | `figma-server.nix` | `https://mcp.figma.com/mcp`, Figma's remote design context. Pi alone declares it, and it signs in with one client registered once for pi. See [Figma](#figma). |
 
 ## Where each harness reads them
 
@@ -21,7 +22,7 @@ Claude Code, OpenCode, and pi declare the same eight MCP servers at user scope. 
 | OpenCode | `~/.config/opencode/opencode.json` | `mcp.servers` | `opencode.nix` |
 | pi | `~/.pi/agent/mcp.json` | `mcpServers` | `pi.nix` (`piMcp` activation) |
 
-Each file is owned by its harness, which rewrites it, so a switch merges instead of replacing it. Pi rewrites `mcp.json` whenever you change a server's exposure or enabled state from `/mcp`. The merge assigns only the eight servers named above. A server you add by hand stays, a declared server you edit is restored to its declared entry at the next switch, and a server dropped from the repository leaves at the next switch. The merger records what it wrote in an ownership ledger beside each file; pi's is `~/.pi/agent/mcp-ownership.json`.
+Each file is owned by its harness, which rewrites it, so a switch merges instead of replacing it. Pi rewrites `mcp.json` whenever you change a server's exposure or enabled state from `/mcp`. The merge assigns only the servers named above. A server you add by hand stays, a declared server you edit is restored to its declared entry at the next switch, and a server dropped from the repository leaves at the next switch. The merger records what it wrote in an ownership ledger beside each file; pi's is `~/.pi/agent/mcp-ownership.json`.
 
 The shapes differ. Claude Code and pi use `type = "stdio"` with `command` and `args`, or `type = "http"` with `url`. OpenCode uses `type = "local"` with one `command` array, or `type = "remote"` with `url`; `deft`, `exa`, and `context7` also set `oauth = false` because each takes no login. `jpi-brain` and `second-brain` leave `oauth` unset so OpenCode keeps its OAuth detection on.
 
@@ -36,6 +37,28 @@ The shapes differ. Claude Code and pi use `type = "stdio"` with `command` and `a
 | pi | Run `pi mcp login jpi-brain` or `pi mcp login second-brain`, or `/mcp` and Sign in. Pi stores the tokens in `~/.pi/agent/mcp-auth.json`. |
 
 Until you sign in, the server answers `401` and the harness lists it as needing authentication rather than connected.
+
+### Figma
+
+Figma's registration endpoint refuses the client name `pi` with `403` and accepts `Codex`, `Claude Code`, and `opencode`. Pi therefore signs in with one client registered once for it, under the name `Codex`. The client id is the literal in `figma-server.nix` and the secret is the published `figma_mcp_client_secret` file, so neither the id nor the sign-up is repeated on a host.
+
+The client is registered once, from any machine:
+
+```sh
+curl -sS -X POST https://api.figma.com/v1/oauth/mcp/register \
+  -H 'Content-Type: application/json' \
+  -d '{"client_name":"Codex","redirect_uris":["http://127.0.0.1:8765/callback"],"grant_types":["authorization_code","refresh_token"],"response_types":["code"]}'
+```
+
+The response holds `client_id` and `client_secret`. Store the secret at `["figma_mcp_client_secret"]` in `secrets/provider-services.yaml` with the prompt-fed pipe that [secrets](../secrets/README.md) prescribes, so the value never reaches an argument or the checkout:
+
+```sh
+set -o pipefail
+python3 -c 'import getpass, json, warnings; warnings.simplefilter("error", getpass.GetPassWarning); print(json.dumps(getpass.getpass("New value: ")))' \
+  | sops set --value-stdin secrets/provider-services.yaml '["figma_mcp_client_secret"]'
+```
+
+The loopback redirect URI is fixed at `http://127.0.0.1:8765/callback`, which `callbackPort` in `figma-server.nix` matches. After the switch, run `pi mcp login figma`.
 
 ## API keys
 
@@ -71,7 +94,7 @@ A written file does not prove a session sees the servers. Run these after you ap
 
 **OpenCode.** Run `opencode debug config`. Its output must hold the eight servers under `mcp.servers`. OpenCode 2.4.3 drops a configuration file that fails its schema as a whole and without a message, so an empty `mcp` section there means the file was rejected. It prints `Authorization` of `exa` and `context7` as `***`. A missing key file does not reject the file. Then start a fresh session and ask the agent which `fff`, `decide`, `firecrawl`, `deft`, `jpi-brain`, `second-brain`, `exa`, and `context7` tools it has. In a scratch home whose `debug config` showed the declared servers, `opencode mcp list` printed `No MCP servers configured`, so do not treat that command as the check.
 
-**pi.** Run `pi mcp list`. It connects to every enabled server and prints each one's state and tools, and exits with status 1 when an entry is invalid or an enabled server is not connected. All eight must show as connected with their tools, `jpi-brain` and `second-brain` after `pi mcp login`. Pi's default exposure for a server is `codemode`, so its tools reach the model through scripts and `/mcp` rather than as declared tools. Then start a fresh session and run `/mcp`. A failed server shows its error there; a header script that fails appears as `Failed to resolve MCP server … header "Authorization" from shell command`.
+**pi.** Run `pi mcp list`. It connects to every enabled server and prints each one's state and tools, and exits with status 1 when an entry is invalid or an enabled server is not connected. All nine must show as connected with their tools, `jpi-brain` and `second-brain` after `pi mcp login`, and `figma` after `pi mcp login figma`. Pi's default exposure for a server is `codemode`, so its tools reach the model through scripts and `/mcp` rather than as declared tools. Then start a fresh session and run `/mcp`. A failed server shows its error there; a header script that fails appears as `Failed to resolve MCP server … header "Authorization" from shell command`.
 
 When a harness does not list a server's tools, record which harness and server, and do not treat the change as done for that harness.
 
