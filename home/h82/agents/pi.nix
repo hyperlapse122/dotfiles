@@ -73,6 +73,7 @@ let
   secondBrain = import ./second-brain-server.nix;
   exa = import ./exa-server.nix { inherit config; };
   context7 = import ./context7-server.nix { inherit config; };
+  figma = import ./figma-server.nix { inherit config; };
   firecrawl = import ./firecrawl-server.nix { inherit config pkgs; };
   bearer = import ./bearer-header.nix { inherit pkgs; };
 
@@ -122,6 +123,17 @@ let
             type = "http";
             inherit (context7) url;
             headers.Authorization = "!${bearer.piAuthorization "context7" context7}";
+          };
+          # Figma refuses pi's own registration, so pi signs in with the client
+          # registered once as "Codex". clientId takes a literal only, and the
+          # secret is read from its published key file.
+          entries.figma = {
+            type = "http";
+            inherit (figma) url callbackPort;
+            oauth = {
+              inherit (figma) clientId;
+              clientSecret = "!${pkgs.coreutils}/bin/cat ${lib.escapeShellArg figma.clientSecretFile}";
+            };
           };
         }
       ];

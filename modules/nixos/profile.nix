@@ -45,6 +45,7 @@
     cliAuth.enableTokscaleToken = lib.mkDefault true;
     cliAuth.enableExaApiKey = lib.mkDefault true;
     cliAuth.enableContext7ApiKey = lib.mkDefault true;
+    cliAuth.enableFigmaMcpClientSecret = lib.mkDefault true;
     cliAuth.enableSyntheticApiKey = lib.mkDefault true;
     cliAuth.enableOpenRouterApiKey = lib.mkDefault true;
     cliAuth.enableOpencodeGoApiKey = lib.mkDefault true;

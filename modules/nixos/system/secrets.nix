@@ -124,6 +124,11 @@ in
       default = false;
       description = "Decrypt context7_api_key for the Context7 MCP server wrapper, which reads it at run time and runs anonymously without it.";
     };
+    enableFigmaMcpClientSecret = lib.mkOption {
+      type = lib.types.bool;
+      default = false;
+      description = "Decrypt figma_mcp_client_secret for pi's Figma MCP client, which reads it at run time.";
+    };
     enableSyntheticApiKey = lib.mkOption {
       type = lib.types.bool;
       default = false;
