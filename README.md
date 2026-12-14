@@ -58,6 +58,7 @@ nr switch
 - [Updates and recovery](docs/recovery.md): routine switches, rollbacks, LUKS and Secure Boot backup/repair from installation media, YubiKey replacement, desktop SSH key recovery/rotation, host decommission, and iPhone/iPad IPSW restore.
 - [Adding a host](docs/adding-a-host.md): create a NixOS or macOS host directory, its bootstrap age material, per-host secrets, and `.sops.yaml` rules.
 - [Flutter development](docs/flutter.md): terminal workflows, target builds, DevTools and managed SDK updates.
+- [Android XR development](docs/android-xr.md): Android Studio Canary, the XR headset emulator image, and Galaxy XR over `adb`.
 - [Shell configuration](docs/shell.md): Prezto parity, automatic updates, and migration of existing startup files.
 - [Secret file conventions](secrets/README.md): sops/age layout, recipient rules, and recovery pipelines.
 

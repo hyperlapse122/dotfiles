@@ -58,6 +58,10 @@ lib.mkIf (pkgs.stdenv.hostPlatform.isx86_64 || isDarwin) (
 
       # Gradle and the Android Gradle Plugin need a JDK; this also sets JAVA_HOME.
       programs.java.enable = true;
+
+      # Google's Android XR setup asks for the Canary channel, which carries
+      # the XR emulator controls, templates, and Layout Inspector for XR.
+      home.packages = [ pkgs.androidStudioPackages.canary ];
     }
   ]
 )

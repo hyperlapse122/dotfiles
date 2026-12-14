@@ -666,12 +666,13 @@ let
       )
       (check
         (
-          lib.length androidImages == lib.length androidPin.platforms
+          lib.length androidImages == lib.length androidPin.arm64Images
           && lib.all (
-            name: lib.hasInfix "-google_apis-arm64-v8a" name && !lib.hasInfix "x86_64" name
-          ) androidImages
+            image: lib.any (lib.hasInfix "-system-image-${image.api}-${image.tag}-arm64-v8a-") androidImages
+          ) androidPin.arm64Images
+          && !lib.any (lib.hasInfix "x86_64") androidImages
         )
-        "${entry.name}: the Android SDK must build one arm64-v8a Google APIs image per pinned platform and no x86_64 image, got ${builtins.toJSON androidImages}"
+        "${entry.name}: the Android SDK must build exactly the pinned arm64-v8a images and no x86_64 image, got ${builtins.toJSON androidImages}"
       )
       (check (
         if production then

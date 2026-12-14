@@ -43,11 +43,13 @@ let
     platformVersions = builtins.attrNames repo.packages.platforms;
     # The emulator runs AVDs, and an AVD needs a system image the read-only
     # SDK cannot download later.
-    # platformVersions selects the images' API levels.
+    # platformVersions selects the images' API levels, and every image tag
+    # the pin carries is installed: Google APIs for phones, and Android XR
+    # for a Galaxy XR headset on the one platform that carries it.
     includeEmulator = true;
     emulatorVersion = repo.latest.emulator;
     includeSystemImages = true;
-    systemImageTypes = [ "google_apis" ];
+    systemImageTypes = lib.unique (lib.concatMap lib.attrNames (lib.attrValues repo.images));
     # A Mac runs arm64 images natively; androidenv silently drops an ABI the
     # pin lacks, which tests/darwin-outputs.nix catches.
     abiVersions = if isDarwin then [ "arm64-v8a" ] else [ "x86_64" ];

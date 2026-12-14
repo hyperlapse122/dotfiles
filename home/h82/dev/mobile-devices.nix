@@ -8,11 +8,12 @@ let
   helper = import ../../../packages/mobile-devices.nix { inherit pkgs; };
   inherit (import ../../../packages/android-sdk.nix { inherit pkgs; }) repo;
 
-  # The newest pinned API level with an image a Mac runs, compared as versions
-  # because the pin's keys mix "36" and "37.0".
+  # The newest pinned API level with a Google APIs image a Mac runs, compared
+  # as versions because the pin's keys mix "36" and "37.0". The XR platform
+  # carries no Google APIs image.
   androidApi = lib.last (
     lib.sort (a: b: builtins.compareVersions a b < 0) (
-      lib.attrNames (lib.filterAttrs (_: image: image.google_apis ? arm64-v8a) repo.images)
+      lib.attrNames (lib.filterAttrs (_: image: (image.google_apis or { }) ? arm64-v8a) repo.images)
     )
   );
 
