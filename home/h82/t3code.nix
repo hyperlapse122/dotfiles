@@ -76,6 +76,10 @@ let
   runtimeTarget = "${runtimeDirectory}/${speech.runtimeName}";
 in
 {
+  # The desktop app writes the `t3` launcher to ~/.t3/bin on first start. Nothing
+  # on NixOS puts that directory on PATH, so shells would not find `t3`.
+  home.sessionPath = [ "${config.home.homeDirectory}/.t3/bin" ];
+
   # The models are files the app only reads from this directory: it records a
   # digest beside each one and never rewrites it, so a store link is safe, and
   # Home Manager replaces a download that is already sitting there.
