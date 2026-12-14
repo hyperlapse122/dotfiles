@@ -1,4 +1,4 @@
-# Checks the adapted test-audit reference, its support files, attribution, and delivery under engineering-lenses in the three harness roots.
+# Checks the adapted test-audit reference, its support files, attribution, and delivery under engineering-lenses in the two harness roots.
 {
   pkgs,
   self,
@@ -12,7 +12,6 @@ let
 
   roots = [
     ".claude/skills"
-    ".config/opencode/skills"
     ".pi/agent/skills"
   ];
 

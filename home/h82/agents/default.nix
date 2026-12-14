@@ -18,7 +18,6 @@
     ./claude.nix
     ./community-skills.nix
     ./fff.nix
-    ./opencode.nix
     ./pi.nix
     ./official-skills.nix
     ./instructions

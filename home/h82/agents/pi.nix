@@ -219,7 +219,7 @@ in
   home.packages = [ inputs.pi.packages.${pkgs.system}.pi ];
 
   # The pstack sheet is read, never written, by the extension, so a store
-  # link is safe here unlike opencode.json's settings file.
+  # link is safe here.
   home.file.${pstackModels.path}.source = pstackSheet;
 
   # Pi rewrites its own settings.json (`pi install`, saved preferences), so a

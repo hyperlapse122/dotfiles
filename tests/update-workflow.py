@@ -56,7 +56,7 @@ def move_main(snapshot=False):
     other = c['other']
     subprocess.run([real_git, '-C', other, 'fetch', '-q', 'origin', 'main'], check=True)
     subprocess.run([real_git, '-C', other, 'checkout', '-qB', 'main', 'origin/main'], check=True)
-    p = pathlib.Path(other, 'tracked.txt' if c.get('dependency_conflict') else 'home/h82/agents/opencode-go-catalog.json' if snapshot else 'concurrent.txt')
+    p = pathlib.Path(other, 'tracked.txt' if c.get('dependency_conflict') else 'home/h82/agents/synthetic-catalog.json' if snapshot else 'concurrent.txt')
     p.write_text('concurrent dependency\n' if c.get('dependency_conflict') else '{"data":[{"id":"other"}]}\n' if c.get('conflict') else '{"data":[{"id":"new"}]}\n' if snapshot else 'concurrent ' + str(count('moves')))
     subprocess.run([real_git, '-C', other, 'add', '.'], check=True)
     subprocess.run([real_git, '-C', other, 'commit', '-qm', 'concurrent main change'], check=True)
@@ -111,16 +111,11 @@ if args[:2] == ['run', '.#agent-plugin-release']:
     # The plugin resolves to the tag the fixture already pins.
     print({'michael-denyer/pstack-claude': 'v0.9.176'}[args[args.index('--source') + 1]])
     sys.exit(0)
-if args[:2] == ['run', '.#opencode-go-models-watch']:
-    event('catalog-fetch')
+if args[:2] == ['run', '.#synthetic-models-watch']:
+    event('synthetic-fetch')
     if c.get('catalog_change', True):
         pathlib.Path(args[args.index('--snapshot') + 1]).write_text('{"data":[{"id":"new"}]}\n')
     sys.exit(1 if c.get('catalog_fetch_fail') else 0)
-if args[:2] == ['run', '.#synthetic-models-watch']:
-    event('synthetic-fetch')
-    if c.get('synthetic_change'):
-        pathlib.Path(args[args.index('--snapshot') + 1]).write_text('{"data":[{"id":"new"}]}\n')
-    sys.exit(1 if c.get('synthetic_fetch_fail') else 0)
 if args and args[0] == 'run': sys.exit(0)
 if args[:2] == ['eval', '--json']:
     group = args[2].removeprefix('.#')
@@ -132,7 +127,7 @@ if args[:2] == ['eval', '--json']:
 if args and args[0] in ('fmt', 'flake', 'build'):
     scope = 'catalogs' if pathlib.Path.cwd().name == 'catalogs' else 'dependencies'
     if scope == 'catalogs':
-        assert {a for a in args if a.startswith('.#')} == {'.#checks.x86_64-linux.opencode-go-models-watch', '.#checks.x86_64-linux.opencode', '.#checks.x86_64-linux.synthetic-models-watch', '.#checks.x86_64-linux.pi'}, 'catalog verification targets changed'
+        assert {a for a in args if a.startswith('.#')} == {'.#checks.x86_64-linux.synthetic-models-watch', '.#checks.x86_64-linux.pi'}, 'catalog verification targets changed'
     if scope == 'catalogs' or args[0] == 'fmt': count(scope + '-round')
     round = int((root / (scope + '-round')).read_text())
     event('verify', scope=scope, command=args[0], args=args, round=round, sha=git('rev-parse', 'HEAD'))
@@ -175,7 +170,7 @@ if args and args[0] in ('fmt', 'flake', 'build'):
         os.killpg(os.getpgrp(), signal.SIGKILL)
     fail = c.get('verify_fail')
     if fail == scope or (scope == 'dependencies' and fail == args[0]) or (fail == 'after-rebase' and round > 1) or (fail == 'before-rebase' and round == 1): sys.exit(1)
-    if c.get('interaction_fail') and scope == 'dependencies' and 'new' in pathlib.Path('home/h82/agents/opencode-go-catalog.json').read_text(): sys.exit(1)
+    if c.get('interaction_fail') and scope == 'dependencies' and 'new' in pathlib.Path('home/h82/agents/synthetic-catalog.json').read_text(): sys.exit(1)
     event('verified-command', scope=scope, command=args[0], sha=git('rev-parse', 'HEAD'))
     sys.exit(0)
 raise SystemExit('unexpected nix arguments: ' + repr(args))
@@ -209,7 +204,6 @@ class Fixture:
         files = {
             'tracked.txt': 'base dependency\n',
             'flake.nix': '{\n  inputs.pstack-plugin.url = "github:michael-denyer/pstack-claude/v0.9.176";\n}\n',
-            'home/h82/agents/opencode-go-catalog.json': '{"data":[{"id":"old"}]}\n',
             'home/h82/agents/synthetic-catalog.json': '{"data":[{"id":"old"}]}\n',
             'scripts/ci-update-publish': publisher,
             'scripts/ci-update-verify': verifier,
@@ -315,7 +309,7 @@ class Fixture:
             self.log += '\n' + step.get('name', name) + ':\n' + result.stdout
             self.steps[name] = {'outcome': 'success' if result.returncode == 0 else 'failure', 'outputs': dict(line.split('=', 1) for line in output.read_text().splitlines() if '=' in line)}
             if result.returncode and not step.get('continue-on-error', False): self.ok = False
-            if name == 'go_catalog' and self.controls.get('cancel_after_catalog'):
+            if name == 'synthetic_catalog' and self.controls.get('cancel_after_catalog'):
                 self.cancelled = True
                 self.ok = False
         return self
@@ -377,14 +371,14 @@ def bounded_verification(f):
 def behavioral_tests(workflow, publisher, verifier):
     def happy(f):
         require(f.ok, 'successful workflow failed')
-        require('new' in f.remote('home/h82/agents/opencode-go-catalog.json'), 'snapshot was not published')
+        require('new' in f.remote('home/h82/agents/synthetic-catalog.json'), 'snapshot was not published')
         require('updated dependency' in f.remote('tracked.txt'), 'dependency was not published')
         verify_before_push(f)
     exercise(workflow, publisher, verifier, 'all parts publish catalog before dependencies', happy)
-    for part, selected in [('catalogs', 'catalog-fetch'), ('dependencies', 'dependency-update')]:
+    for part, selected in [('catalogs', 'synthetic-fetch'), ('dependencies', 'dependency-update')]:
         def selection(f, selected=selected):
             require(f.ok, 'selected run failed')
-            other = 'dependency-update' if selected == 'catalog-fetch' else 'catalog-fetch'
+            other = 'dependency-update' if selected == 'synthetic-fetch' else 'synthetic-fetch'
             require(bool(f.events_of(selected)), 'manual selection did not run its part')
             require(not f.events_of(other), 'manual selection ran another producer')
         exercise(workflow, publisher, verifier, 'manual ' + part, selection, part=part)
@@ -400,18 +394,10 @@ def behavioral_tests(workflow, publisher, verifier):
     exercise(workflow, publisher, verifier, 'no candidates skip verification and publication', no_changes, deps_change=False, catalog_change=False)
     def catalog_failure(f):
         require(not f.ok, 'catalog failure was hidden')
-        require('old' in f.remote('home/h82/agents/opencode-go-catalog.json'), 'failed catalog leaked')
+        require('old' in f.remote('home/h82/agents/synthetic-catalog.json'), 'failed catalog leaked')
         require('updated dependency' in f.remote('tracked.txt'), 'catalog failure blocked dependency publication')
     exercise(workflow, publisher, verifier, 'catalog fetch failure does not block dependencies', catalog_failure, catalog_fetch_fail=True)
     exercise(workflow, publisher, verifier, 'catalog verification failure does not block dependencies', catalog_failure, verify_fail='catalogs')
-    def catalog_published(f):
-        require(f.ok, 'a successful catalog refresh failed the workflow')
-        require('new' in f.remote('home/h82/agents/opencode-go-catalog.json'), 'snapshot was not published')
-        log = f.call('--git-dir', str(f.origin), 'log', '--format=%s', f'{f.base}..main').splitlines()
-        require(log == ['chore(agents): refresh the opencode go catalog snapshot'], 'the snapshot needs its own commit: ' + repr(log))
-        require(f.events_of('catalog-fetch') and f.events_of('verify'), 'snapshot change was not verified')
-        verify_before_push(f)
-    exercise(workflow, publisher, verifier, 'a catalog snapshot change alone publishes after verification', catalog_published, part='catalogs', deps_change=False)
     def synthetic_published(f):
         require(f.ok, 'a successful Synthetic catalog refresh failed the workflow')
         require('new' in f.remote('home/h82/agents/synthetic-catalog.json'), 'Synthetic snapshot was not published')
@@ -419,16 +405,11 @@ def behavioral_tests(workflow, publisher, verifier):
         require(log == ['chore(agents): refresh the synthetic catalog snapshot'], 'the Synthetic snapshot needs its own commit: ' + repr(log))
         require(f.events_of('synthetic-fetch') and f.events_of('verify'), 'Synthetic snapshot change was not verified')
         verify_before_push(f)
-    exercise(workflow, publisher, verifier, 'a Synthetic snapshot change alone publishes after verification', synthetic_published, part='catalogs', deps_change=False, catalog_change=False, synthetic_change=True)
-    def synthetic_failure(f):
-        require(not f.ok, 'Synthetic catalog failure was hidden')
-        require('old' in f.remote('home/h82/agents/synthetic-catalog.json'), 'failed Synthetic catalog leaked')
-        require('new' in f.remote('home/h82/agents/opencode-go-catalog.json'), 'Synthetic failure blocked the OpenCode Go snapshot')
-    exercise(workflow, publisher, verifier, 'Synthetic fetch failure does not block the OpenCode Go snapshot', synthetic_failure, part='catalogs', deps_change=False, synthetic_change=True, synthetic_fetch_fail=True)
+    exercise(workflow, publisher, verifier, 'a Synthetic snapshot change alone publishes after verification', synthetic_published, part='catalogs', deps_change=False)
     def dependency_failure(f):
         require(not f.ok, 'dependency failure was hidden')
         require(f.steps['publish_dependencies']['outputs'].get('failure_stage') == 'verification', 'unchanged-main failure lost its verification stage')
-        require('new' in f.remote('home/h82/agents/opencode-go-catalog.json'), 'dependency failure blocked catalog publication')
+        require('new' in f.remote('home/h82/agents/synthetic-catalog.json'), 'dependency failure blocked catalog publication')
         require('base dependency' in f.remote('tracked.txt'), 'failed dependency leaked to main')
         require(any(e['args'][:2] == ['pr', 'create'] for e in f.events_of('gh')), 'dependency failure did not reconcile')
         require('updated dependency' in f.remote('tracked.txt', f.reconcile_branch), 'reconciliation lost dependency candidate')
@@ -463,7 +444,7 @@ def behavioral_tests(workflow, publisher, verifier):
     exercise(workflow, publisher, verifier, 'large failure logs still open a reconciliation PR', bounded_body, part='dependencies', verify_fail='build', large_logs=True, log_repeat=60000)
     def update_failure(f):
         require(not f.ok, 'updater failure was hidden')
-        require('new' in f.remote('home/h82/agents/opencode-go-catalog.json'), 'failed updater blocked catalog')
+        require('new' in f.remote('home/h82/agents/synthetic-catalog.json'), 'failed updater blocked catalog')
         require('base dependency' in f.remote('tracked.txt'), 'partial updater output leaked')
     exercise(workflow, publisher, verifier, 'partial failed updater state stays isolated', update_failure, deps_update_fail=True)
     def preserved(f):
@@ -500,12 +481,12 @@ def behavioral_tests(workflow, publisher, verifier):
     def rebased_failure(f):
         require(not f.ok, 'post-rebase failure was hidden')
         require(not f.events_of('push-attempt'), 'failed rebased candidate reached push')
-        require('old' in f.remote('home/h82/agents/opencode-go-catalog.json'), 'failed rebased candidate reached main')
+        require('old' in f.remote('home/h82/agents/synthetic-catalog.json'), 'failed rebased candidate reached main')
     exercise(workflow, publisher, verifier, 'failed post-rebase verification pushes nothing', rebased_failure, part='catalogs', move_fetch=2, verify_fail='after-rebase')
     def conflict(f):
         require(not f.ok and not f.events_of('push-attempt'), 'conflicted candidate was pushed')
         require(f.steps['publish_catalogs']['outputs']['failure_stage'] == 'rebase', 'conflict was attributed to verification')
-        require('other' in f.remote('home/h82/agents/opencode-go-catalog.json'), 'concurrent snapshot was lost')
+        require('other' in f.remote('home/h82/agents/synthetic-catalog.json'), 'concurrent snapshot was lost')
     exercise(workflow, publisher, verifier, 'rebase conflicts abort and push nothing', conflict, part='catalogs', move_fetch=2, conflict=True)
     def rejected(f):
         require(f.ok, 'one rejected push was not recovered')
@@ -539,7 +520,7 @@ def behavioral_tests(workflow, publisher, verifier):
     def no_token(f):
         require(not f.ok, 'missing push token succeeded')
         require(not f.events_of('push-attempt') and 'GH_TOKEN_FOR_UPDATES' in f.log, 'missing token pushed or was not named')
-        require(not f.events_of('verify') and not f.events_of('dependency-update') and not f.events_of('catalog-fetch'), 'missing push token started expensive maintenance')
+        require(not f.events_of('verify') and not f.events_of('dependency-update') and not f.events_of('synthetic-fetch'), 'missing push token started expensive maintenance')
         require(not f.events_of('gh'), 'missing push token attempted reconciliation')
     for part in ('catalogs', 'dependencies', 'all'):
         exercise(workflow, publisher, verifier, 'missing push token stops ' + part + ' before maintenance', no_token, part=part, missing_token=True)
@@ -577,7 +558,7 @@ def mutation_tests(workflow, publisher, verifier):
     def no_duplicate_push(f):
         require(not f.events_of('push-attempt'), 'already-applied snapshot reached push')
     def selected_only(f):
-        require(not f.events_of('catalog-fetch'), 'manual dependencies ran catalogs')
+        require(not f.events_of('synthetic-fetch'), 'manual dependencies ran catalogs')
 
     for name, before, after, expected in [
         ('aggregate flake build', 'check --no-build', 'check', 'bounded dependency verification exhausted runner disk'),
@@ -607,7 +588,7 @@ def mutation_tests(workflow, publisher, verifier):
     caught('superseded failure summary retained', workflow, publisher.replace(summary_reset, ':', 1), verifier, clean_summary, 'superseded failure remained in the step summary', part='dependencies', move_fetch=2, verify_fail='before-rebase')
     wf = copy.deepcopy(workflow)
     step = next(s for s in wf['jobs']['update-dependencies']['steps'] if s.get('id') == 'publish_catalogs')
-    step['if'] = step['if'].replace("steps.go_catalog.outputs.changed == 'true'", "steps.go_catalog.outputs.changed != 'unknown'")
+    step['if'] = step['if'].replace("steps.synthetic_catalog.outputs.changed == 'true'", "steps.synthetic_catalog.outputs.changed != 'unknown'")
     caught('no-change gate removed', wf, publisher, verifier, no_heavy, 'unchanged run performed verification', part='catalogs', catalog_change=False)
     wf = copy.deepcopy(workflow)
     next(s for s in wf['jobs']['update-dependencies']['steps'] if s.get('id') == 'prepare_catalogs')['if'] = '!cancelled()'
@@ -625,7 +606,7 @@ def mutation_tests(workflow, publisher, verifier):
     require(anchor in step['run'], 'missing candidate isolation mutation anchor')
     step['run'] = step['run'].replace(anchor, 'git worktree add --detach "$RUNNER_TEMP/updates/dependencies" "$(git -C "$RUNNER_TEMP/updates/catalogs" rev-parse HEAD)"')
     def isolated(f):
-        require('old' in f.remote('home/h82/agents/opencode-go-catalog.json'), 'failed catalog candidate leaked into dependency publication')
+        require('old' in f.remote('home/h82/agents/synthetic-catalog.json'), 'failed catalog candidate leaked into dependency publication')
     caught('dependency candidate isolation removed', wf, publisher, verifier, isolated, 'failed catalog candidate leaked', verify_fail='catalogs')
     wf = copy.deepcopy(workflow)
     wf['jobs']['update-dependencies']['timeout-minutes'] = 180

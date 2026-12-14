@@ -294,7 +294,6 @@ let
       # literals, so a mutated registry or root cannot move the expectation.
       koreanRoots = [
         ".claude/skills"
-        ".config/opencode/skills"
         ".pi/agent/skills"
       ];
       domainTargets = lib.concatMap (
@@ -323,7 +322,6 @@ let
       koreanElsewhere = lib.filter (underDir ".agents/skills") enabledTargets;
       xcodeRoots = [
         ".claude/skills"
-        ".config/opencode/skills"
         ".pi/agent/skills"
       ];
       xcodeStep = name: activation.${name} or { };

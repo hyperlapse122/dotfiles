@@ -53,9 +53,6 @@ in
   prezto-release =
     pythonScriptCheck "prezto-release" ../scripts/prezto-release
       ./test_prezto_release.py;
-  opencode-release =
-    releaseScriptCheck "opencode-release" ../scripts/opencode-release
-      ./test_opencode_release.py;
   orca-release = releaseScriptCheck "orca-release" ../scripts/orca-release ./test_orca_release.py;
   t3code-release =
     releaseScriptCheck "t3code-release" ../scripts/t3code-release
@@ -63,24 +60,11 @@ in
   t3code-speech-catalog =
     pythonScriptCheck "t3code-speech-catalog" ../scripts/t3code-speech-catalog
       ./test_t3code_speech_catalog.py;
-  opencode-auth-sync =
-    pythonScriptCheck "opencode-auth-sync" ../scripts/opencode-auth-sync
-      ./test_opencode_auth_sync.py;
-  opencode-serving-model =
-    pythonScriptCheck "opencode-serving-model" ../scripts/opencode-serving-model
-      ./test_opencode_serving_model.py;
   npm-release = releaseScriptCheck "npm-release" ../scripts/npm-release ./test_npm_release.py;
   crate-release = pythonScriptCheckWith {
     modules = [ ../scripts/release_pin.py ];
     nativeBuildInputs = [ pkgs.curl ];
   } "crate-release" ../scripts/crate-release ./test_crate_release.py;
-  opencode-go-models-watch = pythonScriptCheckWith {
-    modules = [ ../scripts/catalog_snapshot.py ];
-    setup = ''
-      mkdir -p home/h82/agents
-      cp ${../home/h82/agents/opencode-go-catalog.json} home/h82/agents/opencode-go-catalog.json
-    '';
-  } "opencode-go-models-watch" ../scripts/opencode-go-models-watch ./test_opencode_go_models_watch.py;
   synthetic-models-watch = pythonScriptCheckWith {
     modules = [ ../scripts/catalog_snapshot.py ];
     setup = ''

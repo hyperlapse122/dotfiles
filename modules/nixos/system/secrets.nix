@@ -18,33 +18,6 @@ let
   available = missingGroups == [ ];
   missingPaths = lib.concatMapStringsSep ", " (group: "secrets/${group}.yaml") missingGroups;
   publisher = import ../../../packages/publish-cli-auth.nix { inherit pkgs; };
-  opencode = import ../../../packages/opencode.nix { inherit pkgs; };
-  agentTools = import ../../../packages/agent-tools.nix { inherit pkgs; };
-  opencodeCredentials = lib.optional cfg.enableOpencodeGoApiKey "opencode-go=/run/secrets/cli-auth/opencode_go_api_key";
-  # Runs a credential importer as the user, handing it each published key file.
-  userCredentialSync =
-    helper: flag: binary: specs:
-    lib.escapeShellArgs (
-      [
-        "${pkgs.util-linux}/bin/runuser"
-        "-u"
-        config.my.user.name
-        "--"
-        "${pkgs.coreutils}/bin/env"
-        "HOME=${config.my.user.home}"
-        helper
-        flag
-        binary
-      ]
-      ++ lib.concatMap (spec: [
-        "--credential"
-        spec
-      ]) specs
-    );
-  opencodeCommand =
-    userCredentialSync "${agentTools.opencodeAuthSync}/bin/opencode-auth-sync" "--opencode"
-      "${opencode}/bin/opencode"
-      opencodeCredentials;
   publishCommand = lib.escapeShellArgs [
     "${pkgs.util-linux}/bin/runuser"
     "-u"
@@ -142,7 +115,7 @@ in
     enableOpencodeGoApiKey = lib.mkOption {
       type = lib.types.bool;
       default = false;
-      description = "Decrypt opencode_go_api_key for the OpenCode Go provider, which the OpenCode activation imports into its credential store.";
+      description = "Decrypt opencode_go_api_key for pi's built-in OpenCode Go provider, whose auth.json runs a command that reads it at run time.";
     };
   };
   config = lib.mkMerge [
@@ -206,8 +179,7 @@ in
           };
           systemd.services.sops-install-secrets.serviceConfig.ExecStartPost = [
             publishCommand
-          ]
-          ++ lib.optional (opencodeCredentials != [ ]) opencodeCommand;
+          ];
         })
         (lib.mkIf (!available) {
           systemd.services.sops-install-secrets.serviceConfig.ExecStart =

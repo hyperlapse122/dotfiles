@@ -28,8 +28,6 @@ in
       "${home}/.codex"
       "${home}/.pi"
       "${home}/.orca"
-      "${home}/.config/opencode"
-      "${home}/.local/share/opencode"
       "${home}/.t3"
       "${home}/.config/Claude"
       "${home}/.config/t3code-v2"

@@ -1,4 +1,4 @@
-# Checks the pinned Korean writing references, their licenses, and the exact shared domain targets in the three materialized harness roots.
+# Checks the pinned Korean writing references, their licenses, and the exact shared domain targets in the two materialized harness roots.
 {
   entries ? null,
   pkgs,
@@ -32,7 +32,6 @@ let
 
   roots = [
     ".claude/skills"
-    ".config/opencode/skills"
     ".pi/agent/skills"
   ];
 

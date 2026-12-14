@@ -97,21 +97,11 @@ let
     '';
   });
 
-  # Resolves the newest stable OpenCode v2 release from the GitHub release list.
-  opencodeRelease = releaseHelper "opencode-release" ../scripts/opencode-release;
-
   # Resolves the newest stable Orca release and its deb and macOS zip digests.
   orcaRelease = releaseHelper "orca-release" ../scripts/orca-release;
 
   # Resolves the newest stable T3 Code release and its AppImage and macOS zip digests.
   t3codeRelease = releaseHelper "t3code-release" ../scripts/t3code-release;
-
-  # Seeds OpenCode's credential store from the published API key files.
-  opencodeAuthSync = pythonHelper "opencode-auth-sync" ../scripts/opencode-auth-sync;
-
-  # Names the provider and model that served an OpenCode session, from
-  # OpenCode's own session record, for cross-model evidence.
-  opencodeServingModel = pythonHelper "opencode-serving-model" ../scripts/opencode-serving-model;
 
   # Resolves the latest release of an npm package that ships no lock file,
   # such as acpx, and regenerates its lock file and npmDepsHash.
@@ -132,10 +122,6 @@ let
     '';
     meta.mainProgram = "npm-release";
   };
-
-  # Rewrites the committed OpenCode Go catalog snapshot from Go's public model
-  # list.
-  opencodeGoModelsWatch = catalogHelper "opencode-go-models-watch" ../scripts/opencode-go-models-watch;
 
   # Rewrites the committed Synthetic catalog snapshot from Synthetic's public
   # model list.
@@ -160,13 +146,9 @@ in
     miseRelease
     crateRelease
     preztoRelease
-    opencodeRelease
     orcaRelease
     t3codeRelease
-    opencodeAuthSync
-    opencodeServingModel
     npmRelease
-    opencodeGoModelsWatch
     syntheticModelsWatch
     androidSdkRelease
     ;
