@@ -193,16 +193,7 @@ jobs:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
       - &free-host-build-space
         name: Make room for NixOS closures
-        # The full desktop closure (CUDA, Android Studio, and the SDK's
-        # system images) outgrows the root disk, so the Nix store moves to
-        # the runner's separate /mnt disk before Nix is installed.
-        run: |
-          sudo rm -rf /usr/local/lib/android /usr/share/dotnet /usr/local/.ghcup /usr/lib/jvm /usr/share/swift /opt/hostedtoolcache
-          if mountpoint -q /mnt; then
-            sudo mkdir -p /mnt/nix /nix
-            sudo mount --bind /mnt/nix /nix
-          fi
-          df -h / /mnt
+        run: sudo rm -rf /usr/local/lib/android /usr/share/dotnet /usr/local/.ghcup /usr/lib/jvm /usr/share/swift /opt/hostedtoolcache
       - uses: cachix/install-nix-action@13d8dd58da0234aa297dedd986986ccb8e7f3e24
       - name: Build host check shard
         run: nix build --no-link --keep-going --print-build-logs .#checkShards.hosts
@@ -300,8 +291,14 @@ jobs:
       - *free-host-build-space
       - uses: cachix/install-nix-action@13d8dd58da0234aa297dedd986986ccb8e7f3e24
         with:
+          # The full desktop closure (CUDA, Android Studio, the SDK's system
+          # images) and the archives it is built from outgrow the runner's
+          # disk. Below min-free, Nix collects garbage during the build, so
+          # downloaded archives and inputs of finished builds make room.
           extra_nix_config: |
             system-features = big-parallel benchmark
+            min-free = 10737418240
+            max-free = 32212254720
       - name: Build host configuration without secrets
         # The target comes from hosts/ directory names, so it reaches the
         # shell as data rather than being spliced into the script.
