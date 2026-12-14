@@ -4,37 +4,32 @@
     import ./tests/nixos-wired-network-config.nix { inherit pkgs self; }
 
   Asserts that the wired network trait reaches NixOS configurations as the
-  materialised systemd unit that renders the static NetworkManager profile,
-  reading the unit files in each configuration's /etc tree rather than the
-  options they derive from.
+  materialised NetworkManager-ensure-profiles unit that renders the
+  wired-static profile from sops-nix secrets, reading the built unit and the
+  keyfile it installs rather than the options they derive from.
 
   Verifies, on every production configuration with my.wiredNetwork.enable:
-  - etc/systemd/system/nixos-wired-network.service orders itself before
-    NetworkManager.service, so the profile exists when NetworkManager first
-    reads its connection directories.
-  - its ExecStart runs the packaged nixos-wired-network with an encrypted
-    wired-network.yaml from the store and writes into NetworkManager's
-    runtime connection directory.
-  - its PATH holds nmcli, which the tool needs to reload NetworkManager on a
-    switch.
-  - NetworkManager.service wants it, so a NetworkManager start pulls it in.
+  - the unit's script installs a wired-static keyfile: an ethernet profile
+    bound to $WIRED_MAC, with manual IPv4 from $WIRED_IPV4_ADDRESS,
+    $WIRED_IPV4_ROUTER, and $WIRED_DNS, and IPv6 off.
+  - the unit loads the rendered sops template that defines those variables,
+    and it starts after sops-install-secrets.service.
 
   Verifies, on every bootstrap configuration and on every production
   configuration with the trait off (forced off when no production
   configuration leaves it off):
-  - no nixos-wired-network.service unit exists. The bootstrap outputs enable
-    the trait through the host file, so the module's bootstrap gate is what
+  - no wired-static keyfile is installed. The bootstrap outputs enable the
+    trait through the host file, so the module's bootstrap gate is what
     keeps them on DHCP.
 
   Verifies by evaluation:
-  - the trait defaults to off, so a host that does not set it gets no unit.
+  - the trait defaults to off, so a host that does not set it gets no profile.
   - a production configuration with the trait on and no encrypted file fails
     with the assertion that names the missing file.
 
   The positive branch fails when no production configuration enables the
-  trait. It cannot see whether NetworkManager applies the profile; the
-  wired-network-provisioning VM check proves that. Every failure is collected
-  in one build.
+  trait. It cannot see whether NetworkManager applies the profile; confirm
+  that on hardware. Every failure is collected in one build.
 */
 { pkgs, self }:
 let
@@ -43,7 +38,7 @@ let
 
   configurations = import ./lib/configurations.nix { inherit pkgs self; };
 
-  unitName = "nixos-wired-network.service";
+  unitName = "NetworkManager-ensure-profiles.service";
   missingFileMessage = "my.wiredNetwork.enable needs secrets/hosts/";
 
   esc = value: escapeShellArg (toString value);
@@ -65,44 +60,54 @@ let
 
   systemUnits = entry: "${entry.config.system.build.etc}/etc/systemd/system";
 
-  present =
-    entry:
-    let
-      units = systemUnits entry;
-      unit = "${units}/${unitName}";
-    in
-    ''
-      if ! grep -Fxq Before=NetworkManager.service ${esc unit}; then
-        ${fail "${entry.name}: ${unitName} is missing or does not order itself before NetworkManager.service"}
-      fi
-      exec_start=$(sed -n 's/^ExecStart=//p' ${esc unit})
-      if ! grep -Eq '^/nix/store/[^ ]+/bin/nixos-wired-network --file /nix/store/[^ ]+-wired-network\.yaml ' <<<"$exec_start"; then
-        ${fail "${entry.name}: ${unitName} does not run nixos-wired-network on an encrypted wired-network.yaml"}
-      fi
-      if ! grep -Fq -- '--output-dir /run/NetworkManager/system-connections' <<<"$exec_start"; then
-        ${fail "${entry.name}: ${unitName} does not write into /run/NetworkManager/system-connections"}
-      fi
-      # The tool reloads NetworkManager through nmcli on a switch, and skips the
-      # reload when nmcli is not on its PATH.
-      unit_path=$(sed -n 's/^Environment="PATH=\(.*\)"$/\1/p' ${esc unit})
-      has_nmcli=0
-      IFS=: read -ra path_dirs <<<"$unit_path"
-      for dir in "''${path_dirs[@]}"; do
-        if [ -x "$dir/nmcli" ]; then
-          has_nmcli=1
-        fi
+  # The unit's ExecStart is a script that copies each declared keyfile from
+  # the store, so the keyfile is found by following the script's store paths.
+  profileScript = entry: ''
+    unit=${esc "${systemUnits entry}/${unitName}"}
+    script=$(sed -n 's/^ExecStart=\([^ ]*\).*/\1/p' "$unit" 2>/dev/null)
+    keyfile=
+    if [ -n "$script" ]; then
+      for path in $(grep -o '/nix/store/[^ "]*-wired-static' "$script" | sort -u); do
+        keyfile=$path
       done
-      if [ "$has_nmcli" != 1 ]; then
-        ${fail "${entry.name}: ${unitName} has no nmcli on its PATH"}
-      fi
-      if [ ! -e ${esc "${units}/NetworkManager.service.wants/${unitName}"} ]; then
-        ${fail "${entry.name}: NetworkManager.service does not want ${unitName}"}
-      fi
-    '';
+    fi
+  '';
+
+  expectedLines = [
+    "id=wired-static"
+    "type=ethernet"
+    "mac-address=$WIRED_MAC"
+    "method=manual"
+    "address1=$WIRED_IPV4_ADDRESS,$WIRED_IPV4_ROUTER"
+    "dns=$WIRED_DNS"
+    "method=disabled"
+  ];
+
+  present = entry: ''
+    ${profileScript entry}
+    if [ -z "$keyfile" ]; then
+      ${fail "${entry.name}: ${unitName} installs no wired-static keyfile"}
+    else
+      ${concatMapStringsSep "
+" (line: ''
+        if ! grep -Fxq ${esc line} "$keyfile"; then
+          ${fail "${entry.name}: the wired-static keyfile lacks ${line}"}
+        fi
+      '') expectedLines}
+    fi
+    env_file=$(sed -n 's/^EnvironmentFile=//p' "$unit" | grep -F wired-network.env || true)
+    if [ -z "$env_file" ]; then
+      ${fail "${entry.name}: ${unitName} does not load the wired-network.env sops template"}
+    fi
+    if ! grep -Eq '^After=.*sops-install-secrets\.service' "$unit"; then
+      ${fail "${entry.name}: ${unitName} does not start after sops-install-secrets.service"}
+    fi
+  '';
 
   absent = entry: ''
-    if [ -e ${esc "${systemUnits entry}/${unitName}"} ]; then
-      ${fail "${entry.name}: ${unitName} exists although the output must stay on DHCP"}
+    ${profileScript entry}
+    if [ -n "$keyfile" ]; then
+      ${fail "${entry.name}: a wired-static keyfile is installed although the output must stay on DHCP"}
     fi
   '';
 

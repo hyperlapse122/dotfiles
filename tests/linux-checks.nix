@@ -53,8 +53,8 @@ let
     pinned-skills = import ./pinned-skills.nix { inherit pkgs self; };
     podman-containers = import ./podman-containers.nix { inherit pkgs self; };
     printing = import ./printing.nix { inherit pkgs self; };
-    proton-vpn = import ./proton-vpn.nix { inherit pkgs self; };
     python3-runtime = import ./python3-runtime.nix { inherit pkgs self; };
+    resolved = import ./resolved.nix { inherit pkgs self; };
     session-variables = import ./session-variables.nix { inherit pkgs self; };
     shell-utilities = import ./shell-utilities.nix { inherit pkgs self; };
     ssh-server = import ./ssh-server.nix { inherit pkgs self; };
@@ -111,9 +111,7 @@ let
       host-name-guard = import ./host-name-guard.nix { inherit pkgs self; };
       host-secrets = import ./host-secrets.nix { inherit pkgs; };
       kde-power = import ./kde-power.nix { inherit pkgs self; };
-      macos-wired-network = import ./macos-wired-network.nix { inherit pkgs; };
       network-recovery = import ./network-recovery.nix { inherit pkgs; };
-      nixos-wired-network = import ./nixos-wired-network.nix { inherit pkgs; };
       nr = import ./nr.nix { inherit pkgs self; };
       ollama-user-service = import ./ollama-user-service.nix { inherit pkgs self; };
       opencode = import ./opencode.nix { inherit pkgs self; };

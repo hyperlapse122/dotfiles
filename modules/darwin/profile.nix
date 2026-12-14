@@ -16,7 +16,6 @@
     ./app-store.nix
     ./tls-inspection-ca.nix
     ./network-recovery.nix
-    ./wired-network.nix
     ./sudo-touch-id.nix
   ];
 

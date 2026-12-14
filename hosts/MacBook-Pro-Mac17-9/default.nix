@@ -3,7 +3,6 @@
   my.user.home = "/Users/hyperlapse";
   my.tlsInspectionCa.enable = true;
   my.networkRecovery.enable = true;
-  my.wiredNetwork.enable = true;
   # The multilingual Qwen3 recognizer, which the app runs on this machine's
   # Apple-silicon GPU once its own detection picks it, and the access posture
   # the other machines connect back through.

@@ -32,7 +32,7 @@ A directory under `hosts/` without a `host.nix` file is a NixOS host. Create `ho
 }
 ```
 
-Do not import `modules/nixos/profile.nix` in `default.nix`. `mkHost` imports it automatically for every NixOS host, and the profile imports every NixOS module under `modules/nixos/`. It also sets the shared defaults with `lib.mkDefault`: rootless Podman, `my.cliAuth` (plus `enableTokscaleToken`, `enableExaApiKey`, `enableContext7ApiKey`, `enableSyntheticApiKey`, `enableOpenRouterApiKey`, and `enableOpencodeGoApiKey` on production outputs), Tailscale, and Proton VPN (off on bootstrap outputs). A host can override any of them.
+Do not import `modules/nixos/profile.nix` in `default.nix`. `mkHost` imports it automatically for every NixOS host, and the profile imports every NixOS module under `modules/nixos/`. It also sets the shared defaults with `lib.mkDefault`: rootless Podman, `my.cliAuth` (plus `enableTokscaleToken`, `enableExaApiKey`, `enableContext7ApiKey`, `enableSyntheticApiKey`, `enableOpenRouterApiKey`, and `enableOpencodeGoApiKey` on production outputs), Tailscale, and systemd-resolved (both off on bootstrap outputs). A host can override any of them.
 
 ### Traits and per-host options
 
@@ -46,7 +46,7 @@ Traits and shared host options live in `modules/shared/host.nix`:
 | `my.printing.queues` | List of CUPS queue labels decrypted from `secrets/printers.yaml` (NixOS, empty by default). |
 | `my.tlsInspectionCa.enable` | Decrypts `secrets/hosts/<host>/tls-inspection-ca.yaml` into `/etc/ssl/nix-config/` and configures system and tool CA trust (macOS). |
 | `my.networkRecovery.enable` | Runs the `org.nixos.network-recovery` launch daemon and sets `CLAUDE_BYTE_STREAM_IDLE_TIMEOUT_MS=60000` (macOS). |
-| `my.wiredNetwork.enable` | Applies the static IPv4, DNS, and IPv6-off settings in `secrets/hosts/<host>/wired-network.yaml` to the wired adapter with the declared MAC on production applies (macOS), or renders the `wired-static` NetworkManager profile from the same file before NetworkManager starts on a production output (NixOS). |
+| `my.wiredNetwork.enable` | Applies the static IPv4, DNS, and IPv6-off settings in `secrets/hosts/<host>/wired-network.yaml` by rendering the `wired-static` NetworkManager profile from the same file through `ensureProfiles` on a production output (NixOS hosts only). |
 | `my.dock.hostApps` | List of `.app` paths inserted into the macOS Dock after the personal apps and before Ghostty (`modules/darwin/dock.nix`). |
 
 Other NixOS options keep their own meaning: `my.tailscale.advertiseRoutes` makes the host the tailnet's subnet router, and `my.cliAuth.enableDockerToken` decrypts `docker_token` from the optional `secrets/docker-registry.yaml` (see [CLI credentials](../secrets/README.md#shared-cli-credentials)).
@@ -132,9 +132,9 @@ A NixOS host whose wired adapter needs a static address on one network sets `my.
        age: <the value from secrets/bootstrap/<host>/recipient.txt>
    ```
 
-2. Create `secrets/hosts/<host>/wired-network.yaml` with the recipe in [secrets/README.md](../secrets/README.md#secretshostshostwired-networkyaml). `mac` is the adapter's permanent hardware address, `dns_servers` must be IPv4 addresses, the prefix length must be 1 to 30, and the router must lie inside the address's network.
+2. Create `secrets/hosts/<host>/wired-network.yaml` with the recipe in [secrets/README.md](../secrets/README.md#secretshostshostwired-networkyaml). `mac` is the adapter's permanent hardware address, `ipv4_address` carries its prefix length, and `dns` ends every server with `;`.
 
-`nixos-wired-network.service` renders the `wired-static` profile before NetworkManager starts on production outputs only; the bootstrap output stays on DHCP. See [Wired network](install.md#wired-network) for the first switch, updates, and recovery from a wrong network.
+`NetworkManager-ensure-profiles.service` renders the `wired-static` profile from the sops-nix secrets on production outputs only; the bootstrap output stays on DHCP. See [Wired network](install.md#wired-network) for the first switch, updates, and recovery from a wrong network.
 
 ## Stage the new files
 
@@ -240,7 +240,6 @@ Run these steps on a machine that already has the checkout and a YubiKey:
    ```
 
 5. **Optional TLS inspection CA.** If the Mac enables `my.tlsInspectionCa.enable = true`, add `^secrets/hosts/<host>/tls-inspection-ca\.yaml$` to `.sops.yaml` and create `secrets/hosts/<host>/tls-inspection-ca.yaml` as shown in [macOS hosts](macos.md#tls-inspection-ca).
-6. **Optional wired network.** If the Mac enables `my.wiredNetwork.enable = true`, add `^secrets/hosts/<host>/wired-network\.yaml$` to `.sops.yaml` and create `secrets/hosts/<host>/wired-network.yaml` as shown in [macOS hosts](macos.md#wired-network).
 
 ### Stage and check the macOS host
 
@@ -263,7 +262,7 @@ These checks guard a macOS host:
 
 - `bootstrap-recipients` (`tests/bootstrap-recipients.nix`) checks `secrets/bootstrap/<host>/` and `.sops.yaml`.
 - `user-identity-secrets` (`tests/user-identity-secrets.nix`) checks that `secrets/hosts/<host>/ssh.yaml` exists, that every file under `secrets/hosts/<host>/` lists only `<host>`'s recipient, that the two shared credential files match the recorded host recipient set, and that the macOS recipient is absent from the NixOS-only files.
-- `sops-recipients` (`tests/sops-recipients.nix`) checks that every encrypted file under `secrets/hosts/<host>/` (including `apple-account.yaml`, `tls-inspection-ca.yaml`, and `wired-network.yaml`) matches its `.sops.yaml` rule.
+- `sops-recipients` (`tests/sops-recipients.nix`) checks that every encrypted file under `secrets/hosts/<host>/` (including `apple-account.yaml` and `tls-inspection-ca.yaml`) matches its `.sops.yaml` rule.
 - `host-name-guard` (`tests/host-name-guard.nix`) checks that `<host>` does not appear in shared code.
 
 ### First setup on the Mac

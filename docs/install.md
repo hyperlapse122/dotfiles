@@ -226,17 +226,11 @@ MSI MS-7D91 desktop workstation (Intel i7-13700F, NVIDIA GeForce RTX 3060, KDE P
 
 #### Wired network
 
-`MS-7D91` declares its wired static address in `secrets/hosts/MS-7D91/wired-network.yaml`, encrypted to the host's recipient alone, with the keys `mac`, `ipv4_address`, `ipv4_subnet_mask`, `ipv4_router`, and `dns_servers` (see [`secrets/README.md`](../secrets/README.md#secretshostshostwired-networkyaml)). The file holds no credential, but it describes an internal network, so it stays encrypted. `mac` is the adapter's permanent hardware address; the host's second onboard Ethernet port has a different address and never receives the static address.
+`MS-7D91` declares its wired static address in `secrets/hosts/MS-7D91/wired-network.yaml`, encrypted to the host's recipient alone, with the keys `mac`, `ipv4_address` (address/prefix), `ipv4_router`, and `dns` (see [`secrets/README.md`](../secrets/README.md#secretshostshostwired-networkyaml)). The file holds no credential, but it describes an internal network, so it stays encrypted. `mac` is the adapter's permanent hardware address; the host's second onboard Ethernet port has a different address and never receives the static address.
 
-On the production output, `nixos-wired-network.service` runs before NetworkManager, decrypts the file in memory with `/var/lib/sops-nix/key.txt`, and writes the NetworkManager profile `wired-static` (IPv4 manual, IPv6 off) to `/run/NetworkManager/system-connections/`. Because `/run` is a tmpfs, the profile exists only while the trait is on and the unit succeeds. The bootstrap output renders nothing and stays on DHCP.
+On the production output, sops-nix decrypts the four values into `/run/secrets` and renders them into the `wired-network.env` template. `NetworkManager-ensure-profiles.service` then fills them into the `wired-static` profile (IPv4 manual, IPv6 off), the same way it fills the Wi-Fi profiles, and writes the profile under `/run/NetworkManager/system-connections/`. The bootstrap output declares no wired secret and stays on DHCP.
 
-Beyond the macOS rules, the NixOS tool requires IPv4 DNS servers only, a prefix length from 1 to 30, and a router inside the address's network. A file that cannot be decrypted or breaks a rule writes nothing, and the unit still exits 0; a production output with the trait on and no file fails to build. At boot the host then falls back to DHCP, or to the hand-made wired profile while that profile still exists. A bad update during a running boot keeps the current connection until the next boot. The warning names the field, never the value:
-
-```sh
-journalctl -b -p warning -u nixos-wired-network
-```
-
-Verify the live adapter with `nmcli -f NAME,DEVICE connection show --active`. If the age identity is restored later in the same boot, run `sudo systemctl restart nixos-wired-network` or reboot. If no adapter matches `mac`, NetworkManager activates nothing for the profile and raises no warning; compare the declared address with `ip link` and check the journal for the unit.
+A production build fails when the file lacks one of the four keys, because sops-nix checks every declared key at build time. NetworkManager does not check that the values fit the network. Verify the live adapter with `nmcli -f NAME,DEVICE connection show --active`. If no adapter matches `mac`, NetworkManager activates nothing for the profile and raises no warning; compare the declared address with `ip link`, and read `journalctl -b -u NetworkManager-ensure-profiles` for the render.
 
 ##### First switch on the live host
 
@@ -259,4 +253,4 @@ Values that pass every rule but do not fit the network the host is plugged into 
 - Run `nmcli connection down wired-static` from the console.
 - Edit the file and run `nr switch`, then bring the profile up again or reboot.
 
-Turning `my.wiredNetwork.enable` off removes the profile at the next boot, since nothing writes it into `/run` anymore. This differs from macOS, where the adapter keeps its last applied settings.
+Turning `my.wiredNetwork.enable` off removes the profile at the next boot, since nothing writes it into `/run` anymore. Until then, the profile from the earlier generation stays, because `ensureProfiles` never deletes a profile it no longer declares.

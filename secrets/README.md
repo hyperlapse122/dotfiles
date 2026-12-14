@@ -39,8 +39,6 @@ creation_rules:
     age: <MacBook-Pro-Mac17-9 recipient>
   - path_regex: ^secrets/hosts/MacBook-Pro-Mac17-9/tls-inspection-ca\.yaml$
     age: <MacBook-Pro-Mac17-9 recipient>
-  - path_regex: ^secrets/hosts/MacBook-Pro-Mac17-9/wired-network\.yaml$
-    age: <MacBook-Pro-Mac17-9 recipient>
 ```
 
 Only a host whose recipient appears in a file's rule can decrypt that file:
@@ -271,27 +269,24 @@ The certificate is not a private key, but its subject identifies an internal cor
 
 ### `secrets/hosts/<host>/wired-network.yaml`
 
-A host of either kind (`MS-7D91` on NixOS, `MacBook-Pro-Mac17-9` on macOS) with `my.wiredNetwork.enable = true` has `secrets/hosts/<host>/wired-network.yaml`, encrypted to that host's recipient alone:
+A NixOS host (`MS-7D91`) with `my.wiredNetwork.enable = true` has `secrets/hosts/<host>/wired-network.yaml`, encrypted to that host's recipient alone:
 
 ```yaml
 mac: <wired adapter MAC address>
-ipv4_address: <static IPv4 address>
-ipv4_subnet_mask: <subnet mask>
+ipv4_address: <static IPv4 address>/<prefix length>
 ipv4_router: <router address>
-dns_servers:
-  - <first DNS server>
-  - <second DNS server>
+dns: <first DNS server>;<second DNS server>;
 ```
 
-None of these values is a credential, so there is nothing to rotate, but together they describe an internal network, so they stay encrypted in this public repository. `mac` is the adapter's permanent hardware address, not a randomized one.
+Each value goes into the NetworkManager keyfile unchanged, so `ipv4_address` carries its prefix length and `dns` ends every server with `;`. None of these values is a credential, so there is nothing to rotate, but together they describe an internal network, so they stay encrypted in this public repository. `mac` is the adapter's permanent hardware address, not a randomized one.
 
-On NixOS (`modules/nixos/wired-network.nix`), `nixos-wired-network.service` decrypts the file in memory with `/var/lib/sops-nix/key.txt` before NetworkManager starts and writes the `wired-static` profile, bound to the adapter with that MAC address, under `/run/NetworkManager/system-connections/`. The file stays outside `sops-install-secrets`, so a bad file cannot stop other secrets from installing. The NixOS tool applies stricter rules than macOS: `dns_servers` are IPv4 only, the prefix length from `ipv4_subnet_mask` is 1 to 30, and `ipv4_router` lies inside the address's network. A file that cannot be decrypted or breaks a rule writes nothing and the unit still exits 0; the host then falls back to DHCP, or to the hand-made wired profile while that profile exists. A production output with the trait on and no file fails to build. The bootstrap output renders nothing and stays on DHCP. See [wired network on NixOS](../docs/install.md#wired-network) and [macOS hosts](../docs/macos.md#wired-network).
+On NixOS (`modules/nixos/wired-network.nix`), sops-nix installs each key as a secret and renders them into the `wired-network.env` template. `NetworkManager-ensure-profiles.service` fills the template into the `wired-static` profile, bound to the adapter with that MAC address, under `/run/NetworkManager/system-connections/`. A missing key fails the production build. A production output with the trait on and no file also fails to build. The bootstrap output renders nothing and stays on DHCP. See [wired network on NixOS](../docs/install.md#wired-network).
 
 To create or change the file, add the `.sops.yaml` rule shown above, then encrypt the YAML from standard input so no plaintext reaches the checkout:
 
 ```sh
-printf '%s\n' 'mac: <MAC>' 'ipv4_address: <address>' 'ipv4_subnet_mask: <mask>' \
-    'ipv4_router: <router>' 'dns_servers:' '  - <DNS 1>' '  - <DNS 2>' \
+printf '%s\n' 'mac: <MAC>' 'ipv4_address: <address>/<prefix>' 'ipv4_router: <router>' \
+    'dns: <DNS 1>;<DNS 2>;' \
   | sops --encrypt --filename-override secrets/hosts/<host>/wired-network.yaml \
       --input-type yaml --output-type yaml /dev/stdin \
   > secrets/hosts/<host>/wired-network.yaml
