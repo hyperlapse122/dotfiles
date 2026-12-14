@@ -62,7 +62,7 @@ let
     "libcurand.so.10"
   ];
 
-  mkPaths = config: rec {
+  mkPaths = config: {
     libDir = "${config.system.path}/share/nix-ld/lib";
     sysPath = config.system.path;
     setEnv = "${config.system.build.etc}/etc/set-environment";
@@ -171,7 +171,6 @@ pkgs.runCommand "qt-cuda-app-deps-tests"
       pkgs.gnugrep
       pkgs.gawk
       pkgs.gcc
-      pkgs.gnused
     ];
   }
   ''
