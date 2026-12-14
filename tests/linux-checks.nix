@@ -111,7 +111,6 @@ let
       host-name-guard = import ./host-name-guard.nix { inherit pkgs self; };
       host-secrets = import ./host-secrets.nix { inherit pkgs; };
       kde-power = import ./kde-power.nix { inherit pkgs self; };
-      macos-wired-network = import ./macos-wired-network.nix { inherit pkgs; };
       network-recovery = import ./network-recovery.nix { inherit pkgs; };
       nixos-wired-network = import ./nixos-wired-network.nix { inherit pkgs; };
       nr = import ./nr.nix { inherit pkgs self; };

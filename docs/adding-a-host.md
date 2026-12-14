@@ -240,7 +240,6 @@ Run these steps on a machine that already has the checkout and a YubiKey:
    ```
 
 5. **Optional TLS inspection CA.** If the Mac enables `my.tlsInspectionCa.enable = true`, add `^secrets/hosts/<host>/tls-inspection-ca\.yaml$` to `.sops.yaml` and create `secrets/hosts/<host>/tls-inspection-ca.yaml` as shown in [macOS hosts](macos.md#tls-inspection-ca).
-6. **Optional wired network.** If the Mac enables `my.wiredNetwork.enable = true`, add `^secrets/hosts/<host>/wired-network\.yaml$` to `.sops.yaml` and create `secrets/hosts/<host>/wired-network.yaml` as shown in [macOS hosts](macos.md#wired-network).
 
 ### Stage and check the macOS host
 

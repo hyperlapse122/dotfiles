@@ -39,8 +39,6 @@ creation_rules:
     age: <MacBook-Pro-Mac17-9 recipient>
   - path_regex: ^secrets/hosts/MacBook-Pro-Mac17-9/tls-inspection-ca\.yaml$
     age: <MacBook-Pro-Mac17-9 recipient>
-  - path_regex: ^secrets/hosts/MacBook-Pro-Mac17-9/wired-network\.yaml$
-    age: <MacBook-Pro-Mac17-9 recipient>
 ```
 
 Only a host whose recipient appears in a file's rule can decrypt that file:
@@ -271,7 +269,7 @@ The certificate is not a private key, but its subject identifies an internal cor
 
 ### `secrets/hosts/<host>/wired-network.yaml`
 
-A host of either kind (`MS-7D91` on NixOS, `MacBook-Pro-Mac17-9` on macOS) with `my.wiredNetwork.enable = true` has `secrets/hosts/<host>/wired-network.yaml`, encrypted to that host's recipient alone:
+A NixOS host (`MS-7D91`) with `my.wiredNetwork.enable = true` has `secrets/hosts/<host>/wired-network.yaml`, encrypted to that host's recipient alone:
 
 ```yaml
 mac: <wired adapter MAC address>
