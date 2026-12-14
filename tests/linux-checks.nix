@@ -54,6 +54,7 @@ let
     podman-containers = import ./podman-containers.nix { inherit pkgs self; };
     printing = import ./printing.nix { inherit pkgs self; };
     python3-runtime = import ./python3-runtime.nix { inherit pkgs self; };
+    qt-cuda-app-deps = import ./qt-cuda-app-deps.nix { inherit pkgs self; };
     resolved = import ./resolved.nix { inherit pkgs self; };
     session-variables = import ./session-variables.nix { inherit pkgs self; };
     shell-utilities = import ./shell-utilities.nix { inherit pkgs self; };
