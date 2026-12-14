@@ -29,11 +29,12 @@
   list), `readAloud.environmentId` (this install's environment, which differs
   on every machine), `onboardingCompletedAt`, `mainWindowBounds` and
   `mainWindowMaximized` (window state the app saves as it moves), and
-  `providerDisplayNamesMigrated` and `deviceOnboardingCompleted` (records that
-  a one-time migration or flow ran). Collections the application appends to as
-  the user works stay out too, `speechCustomWords`, `favorites`,
-  `browserProfiles`, `sidebarRowLayout`, `threadDetailsItems`,
-  `sidebarProjectGroupingOverrides`, `pullRequestMergeMethodOverrides`, and
+  `providerDisplayNamesMigrated`, `deviceOnboardingCompleted`, and
+  `projectSettingsFolded` (records that a one-time migration or flow ran).
+  Collections the application appends to as the user works stay out too,
+  `speechCustomWords`, `favorites`, `browserProfiles`, `sidebarRowLayout`,
+  `sidebarProjectGroupingOverrides`, `pullRequestMergeMethodOverrides`,
+  `projectSettingsOverrides`, `projectScriptOverrides`, and
   `loadBalancingWeights` among them, because they are empty on a fresh install
   and a declaration would only reset them.
 
@@ -52,13 +53,14 @@
       idleCompaction = "onReturn";
       snoozeLimitedThreads = true;
       autoResumeLimitedThreads = true;
-      linkedEnvironmentsEnabled = true;
       sidebarAutoSettleKeepPullRequests = true;
       defaultThreadEnvMode = "worktree";
       addProjectBaseDirectory = "~/src";
       ghqCloneLayout = true;
       branchNamingMode = "semantic";
       reviewGuidesEnabled = true;
+      threadGroupsEnabled = true;
+      backgroundCompactionEnabled = true;
       speechModelId = t3code.speech.modelId;
       speechAcceleration = t3code.speech.acceleration;
     };
@@ -233,6 +235,7 @@
       showSkillsInSlashMenu = true;
       boringSidebarEnabled = false;
       boringSidebarMultilineRows = false;
+      threadPopoutWindowsEnabled = true;
       toolCallVisibility = "showAll";
       screenReaderAnnouncements = "status";
       screenReaderWindowTitle = false;
@@ -341,6 +344,16 @@
           "_tag"
         ];
         value = "fill";
+      }
+      # The thread details panel at the top right lists its sections in
+      # `threadDetailsItems`. Only the git actions section is declared off, so
+      # a section a later release adds keeps its own default.
+      {
+        path = [
+          "threadDetailsItems"
+          "gitActions"
+        ];
+        value = false;
       }
     ];
   };
