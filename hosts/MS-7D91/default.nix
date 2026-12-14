@@ -13,6 +13,21 @@
   my.printing.queues = [ "office" ];
   my.tailscale.advertiseRoutes = !config.my.bootstrap;
   my.wiredNetwork.enable = true;
+  # The UUID matches the profile first made by hand in
+  # /etc/NetworkManager/system-connections, so this replaces it rather than
+  # adding a second profile with the same id.
+  networking.networkmanager.ensureProfiles.profiles = {
+    internal = {
+      connection = {
+        id = "internal";
+        uuid = "c3663f3b-ead0-46fa-9a1e-9d312c2b7bcb";
+        type = "ethernet";
+        interface-name = "enp3s0";
+      };
+      ipv4.method = "auto";
+      ipv6.method = "auto";
+    };
+  };
   fileSystems."/mnt/data" = {
     device = "/dev/disk/by-id/ata-ST2000DM008-2UB102_ZK30PHAD-part1";
     fsType = "exfat";
