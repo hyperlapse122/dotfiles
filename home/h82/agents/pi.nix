@@ -108,9 +108,12 @@ let
           };
           # No Authorization header either, so OAuth again, for the memory store
           # the shared instructions use.
+          # direct exposure declares its tools to the model instead of reaching
+          # them through codemode.
           entries.second-brain = {
             type = "http";
             inherit (secondBrain) url;
+            exposure = "direct";
           };
           # Pi runs a `!command` header value at each connection; the command
           # prints the Authorization value from the key file.
