@@ -25,6 +25,8 @@ Each file is owned by its harness, which rewrites it, so a switch merges instead
 
 Both harnesses use `type = "stdio"` with `command` and `args`, or `type = "http"` with `url`.
 
+`second-brain` is the one server whose tools are declared to the model at session start instead of loaded on demand, because the shared instructions call `recall` before other work. Claude Code sets `alwaysLoad = true` on it, which keeps its tools out of tool search. Pi sets `exposure = "direct"` on it, which declares its tools like built-in tools instead of through `codemode`. Every other server keeps the harness default. The cost is a wait for `second-brain` to connect: Claude Code waits up to 5 seconds at session start, and pi waits when a prompt starts. The wait is longest when `brain.h82.dev` is unreachable or you have not signed in yet.
+
 ## OAuth sign-in
 
 `jpi-brain` and `second-brain` carry no `Authorization` header, so each harness reads the server's protected resource metadata, finds its authorization server, and signs in with OAuth. The harness stores the tokens itself, outside the repository and the configuration files, and refreshes them. Sign in once per harness and server after the switch:
@@ -89,7 +91,7 @@ A written file does not prove a session sees the servers. Run these after you ap
 
 **Claude Code.** Start a fresh session and run `/mcp`. It lists `fff`, `decide`, `firecrawl`, `deft`, `jpi-brain`, `second-brain`, `exa`, and `context7` as connected once you sign in to `jpi-brain` and `second-brain`. `claude mcp list` reports the same health from the shell.
 
-**pi.** Run `pi mcp list`. It connects to every enabled server and prints each one's state and tools, and exits with status 1 when an entry is invalid or an enabled server is not connected. All nine must show as connected with their tools, `jpi-brain` and `second-brain` after `pi mcp login`, and `figma` after `pi mcp login figma`. Pi's default exposure for a server is `codemode`, so its tools reach the model through scripts and `/mcp` rather than as declared tools. Then start a fresh session and run `/mcp`. A failed server shows its error there; a header script that fails appears as `Failed to resolve MCP server … header "Authorization" from shell command`.
+**pi.** Run `pi mcp list`. It connects to every enabled server and prints each one's state and tools, and exits with status 1 when an entry is invalid or an enabled server is not connected. All nine must show as connected with their tools, `jpi-brain` and `second-brain` after `pi mcp login`, and `figma` after `pi mcp login figma`. Pi's default exposure for a server is `codemode`, so the tools of every server except `second-brain` reach the model through scripts and `/mcp` rather than as declared tools. Then start a fresh session and run `/mcp`. A failed server shows its error there; a header script that fails appears as `Failed to resolve MCP server … header "Authorization" from shell command`.
 
 When a harness does not list a server's tools, record which harness and server, and do not treat the change as done for that harness.
 

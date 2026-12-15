@@ -194,6 +194,7 @@ let
       entries.second-brain = {
         type = "http";
         url = "https://brain.h82.dev/mcp";
+        alwaysLoad = true;
       };
       entries.exa = {
         type = "http";

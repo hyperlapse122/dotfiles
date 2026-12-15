@@ -190,6 +190,7 @@ let
           entries.second-brain = {
             type = "http";
             inherit (secondBrain) url;
+            alwaysLoad = true;
           };
           # headersHelper runs at each connection and prints the Authorization
           # header from the key file, so no key enters this file.
