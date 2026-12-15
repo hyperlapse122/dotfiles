@@ -58,48 +58,93 @@ if pkgs.stdenv.hostPlatform.isDarwin then
     '';
   }
 else
-  pkgs.appimageTools.wrapType2 {
-    inherit pname version src;
+  # The extracted Electron app runs directly, without appimageTools' FHS
+  # bubblewrap sandbox. An unprivileged bwrap always creates a user namespace
+  # that maps only the current UID, so root-owned host directories such as
+  # /home and /run appear owned by the overflow UID 65534. Tools the bundled
+  # server starts then see foreign-owned parents and refuse to run, as
+  # agent-device 0.22 does for its daemon state directory.
+  pkgs.stdenv.mkDerivation {
+    inherit
+      pname
+      version
+      meta
+      ;
 
-    # The AppImage updater runs whenever APPIMAGE is set, and the wrapper's exec
-    # script exports any APPIMAGE the environment passes in, so the updater is
-    # turned off explicitly; the version changes only through the flake.
-    #
-    # Agent sessions the bundled server starts inherit this bubblewrap sandbox:
-    # its /etc lacks containers/, subuid, and subgid, and no_new_privs disables
-    # the setuid newuidmap. A local rootless Podman started here builds its pause
-    # process from that view, and the host's Podman service then joins it and
-    # fails image pulls. Remote mode sends every podman and docker call to the
-    # host service instead.
-    #
-    # Remote mode alone does not keep Podman out of the host's state. Before
-    # main, every podman call tries to join the namespaces in pause.pid, and
-    # the sandbox's separate user namespace cannot open the host pause
-    # process, so Podman takes it for a recycled PID and deletes pause.pid.
-    # The host service then starts a new pause process on every later
-    # activation, and a podman run in the sandbox without CONTAINER_HOST
-    # can leave one that holds the sandbox's one-ID map. Binding libpod/tmp
-    # read-only makes both writes fail, while remote calls need nothing
-    # there. Do not make the whole libpod directory read-only: Podman sets
-    # its sticky bit on every start. A tmpfs is wrong too: a local podman
-    # that finds no alive file takes it for a reboot and resets every
-    # container's state in the shared database. The bind is skipped when
-    # the directory does not exist yet, before any Podman use since boot.
-    extraBwrapArgs = [
-      "--setenv T3CODE_DISABLE_AUTO_UPDATE 1"
-      ''--setenv CONTAINER_HOST "unix://$XDG_RUNTIME_DIR/podman/podman.sock"''
-      ''--ro-bind-try "$XDG_RUNTIME_DIR/libpod/tmp" "$XDG_RUNTIME_DIR/libpod/tmp"''
-      # Keep the system CA bundle available to binaries T3 Code spawns.
-      "--setenv SSL_CERT_FILE /etc/ssl/certs/ca-certificates.crt"
+    src = appimageContents;
+
+    nativeBuildInputs = [
+      pkgs.autoPatchelfHook
+      pkgs.wrapGAppsHook3
     ];
 
-    extraInstallCommands = ''
-      install -m 444 -D ${appimageContents}/t3code.desktop $out/share/applications/t3code.desktop
+    buildInputs = with pkgs; [
+      alsa-lib
+      at-spi2-atk
+      cairo
+      cups
+      dbus
+      expat
+      glib
+      gtk3
+      libgbm
+      libsecret
+      libx11
+      libxcb
+      libxcomposite
+      libxdamage
+      libxext
+      libxfixes
+      libxkbcommon
+      libxrandr
+      nspr
+      nss
+      pango
+      stdenv.cc.cc.lib
+    ];
+
+    # Chromium loads these by name at run time, so they go on every RPATH.
+    runtimeDependencies = with pkgs; [
+      (lib.getLib krb5)
+      libGL
+      libnotify
+      libpulseaudio
+      libsecret
+      libxcursor
+      pciutils
+      (lib.getLib systemd)
+    ];
+
+    dontWrapGApps = true;
+
+    installPhase = ''
+      runHook preInstall
+
+      mkdir -p $out/lib/${pname} $out/bin $out/share/applications $out/share/icons
+      cp -r . $out/lib/${pname}
+      cd $out/lib/${pname}
+
+      # AppImage-only launcher and host-library copies Nix provides instead,
+      # and musl or arm64 prebuilds that autoPatchelfHook cannot resolve.
+      rm -r AppRun usr/lib
+      rm -r \
+        resources/app.asar.unpacked/node_modules/@yuuang/ffi-rs-linux-x64-musl \
+        resources/app.asar.unpacked/node_modules/@koromix/koffi-linux-x64/musl_x64 \
+        resources/app.asar.unpacked/node_modules/node-pty/prebuilds/linux-arm64
+
+      install -m 444 t3code.desktop $out/share/applications/t3code.desktop
       substituteInPlace $out/share/applications/t3code.desktop \
         --replace-fail 'Exec=AppRun' 'Exec=${pname}'
-      mkdir -p $out/share/icons
-      cp -r ${appimageContents}/usr/share/icons/* $out/share/icons/
+      cp -r usr/share/icons/* $out/share/icons/
+
+      runHook postInstall
     '';
 
-    inherit meta;
+    # The updater stays off; the version changes only through the flake.
+    postFixup = ''
+      makeWrapper $out/lib/${pname}/t3code $out/bin/${pname} \
+        "''${gappsWrapperArgs[@]}" \
+        --set T3CODE_DISABLE_AUTO_UPDATE 1 \
+        --set-default SSL_CERT_FILE /etc/ssl/certs/ca-certificates.crt
+    '';
   }
