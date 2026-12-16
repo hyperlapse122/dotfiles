@@ -27,8 +27,8 @@
     }
     {
       input = "modern-web-guidance";
-      ref = "v1.0.0";
-      expectedRev = "4dd968349e54ca45a05dd5c818fb035c9054b022";
+      ref = "v1.0.5";
+      expectedRev = "f86bda736bdb4cf7391e097b74adb0c2c8b700d0";
       skills = [
         {
           name = "modern-web-guidance";
@@ -164,8 +164,8 @@
   # doctor, routing, shape, new-work, and the like) are not installed.
   impeccable = {
     input = "impeccable";
-    ref = "skill-v4.8.0";
-    expectedRev = "414603bf14c7a344edb466bb1f85690c77ce8b7d";
+    ref = "skill-v4.13.18";
+    expectedRev = "a298c522abcf1b4640b05982050d46b808d155df";
     referencePath = "plugin/skills/impeccable/reference";
     references = [
       "adapt.md"

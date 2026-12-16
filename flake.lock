@@ -159,16 +159,16 @@
     "impeccable": {
       "flake": false,
       "locked": {
-        "lastModified": 1793057882,
-        "narHash": "sha256-gwI+IhgwmELfQnfXjUuel6u+zdFD0LZZCLhGH5MSIWk=",
+        "lastModified": 1797348574,
+        "narHash": "sha256-7A4gBJxHJzQ3f28W0Wrp9IWHs9iTnoeYqaRgP4ppuRo=",
         "owner": "pbakaus",
         "repo": "impeccable",
-        "rev": "414603bf14c7a344edb466bb1f85690c77ce8b7d",
+        "rev": "a298c522abcf1b4640b05982050d46b808d155df",
         "type": "github"
       },
       "original": {
         "owner": "pbakaus",
-        "ref": "skill-v4.8.0",
+        "ref": "skill-v4.13.18",
         "repo": "impeccable",
         "type": "github"
       }
@@ -234,16 +234,16 @@
     "modern-web-guidance": {
       "flake": false,
       "locked": {
-        "lastModified": 1794280113,
-        "narHash": "sha256-bqsUEI1yaGy1sd8DBJzG5cOv4Yv0RSYac6e9egqYFJU=",
+        "lastModified": 1797260082,
+        "narHash": "sha256-lod8M7V4xZWiIxeiVGNwwAFh0QfYDr2OIhxNp9T9eRQ=",
         "owner": "GoogleChrome",
         "repo": "modern-web-guidance",
-        "rev": "4dd968349e54ca45a05dd5c818fb035c9054b022",
+        "rev": "f86bda736bdb4cf7391e097b74adb0c2c8b700d0",
         "type": "github"
       },
       "original": {
         "owner": "GoogleChrome",
-        "ref": "v1.0.0",
+        "ref": "v1.0.5",
         "repo": "modern-web-guidance",
         "type": "github"
       }

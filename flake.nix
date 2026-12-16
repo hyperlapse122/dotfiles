@@ -60,7 +60,7 @@
       flake = false;
     };
     modern-web-guidance = {
-      url = "github:GoogleChrome/modern-web-guidance/v1.0.0";
+      url = "github:GoogleChrome/modern-web-guidance/v1.0.5";
       flake = false;
     };
     vercel-agent-skills = {
@@ -92,7 +92,7 @@
       flake = false;
     };
     impeccable = {
-      url = "github:pbakaus/impeccable/skill-v4.8.0";
+      url = "github:pbakaus/impeccable/skill-v4.13.18";
       flake = false;
     };
   };
