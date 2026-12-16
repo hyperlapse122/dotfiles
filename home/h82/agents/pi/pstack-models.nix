@@ -5,11 +5,11 @@
 # longer advertises, then fails a check instead of failing a dispatch.
 #
 # The choices follow Artificial Analysis Intelligence Index v5.0.2 data
-# fetched 2026-12-07, ranked by engineering capability, Terminal-Bench 4.1,
-# FrontierCode-AA, HLE-Diamond, and the personality indexes rather than by
-# price tier. The session default model and effort are pi's own settings,
-# not this sheet, so pi's session runs the sonnet-tier model at the effort the sonnet
-# roles run at (high) via the settings.json declaration in pi.nix.
+# fetched 2026-12-16, ranked by the index and time per task, with
+# Terminal-Bench 4.1 and FrontierCode-AA 2.0 as tiebreaks. Each alias takes
+# the strongest model at its tier's speed; see the ranking below. pi.nix reads
+# the opus alias from here as the session default model, run at high; the
+# sonnet model takes no image input, so it cannot be the session default.
 #
 # Agent dispatch note: pi passes a role's slug as the subagent's model, and
 # the slug's full ID is read from the `pi models:` line under the heading, so a
@@ -23,17 +23,34 @@ let
   # models: the catalog has no opus/fable/sonnet/haiku defaults, so without
   # this line each alias resolves to an Anthropic ID the session cannot use.
   piModels = {
-    opus = model "hf:zai-org/GLM-5.3";
+    opus = model "hf:deepseek-ai/DeepSeek-V4.1-Flash-1214";
     fable = model "hf:moonshotai/Kimi-K3.1-Pro";
-    sonnet = model "hf:deepseek-ai/DeepSeek-V4.1-Flash-1017";
-    haiku = model "hf:thinkingmachines/Inkling-2-Mini";
+    sonnet = model "hf:Amazon-FMR/Ergo";
+    haiku = model "hf:deepseek-ai/DeepSeek-V4.1-Flash-1017";
   };
 
-  # DeepSeek is the sonnet role: its only measured high-capability variant is
-  # (Max)=32 versus (High)=29, and its default effort is high, so the sonnet
-  # role runs at high rather than xhigh (unmeasured) or max (unnecessary for
-  # routine work). GLM-5.3 and Kimi are measured at max (32/47), Inkling at
-  # xhigh (20).
+  # Every model the snapshot serves, from Artificial Analysis: Intelligence
+  # Index, minutes per index task, Terminal-Bench 4.1, FrontierCode-AA 2.0.
+  #   Kimi K3.1 Pro (max)             47, 38.2 min, 68.2%, 25.5%  -> fable
+  #   DeepSeek V4.1 Flash 1214 (max)  41, 14.7 min, 53.0%, 28.4%  -> opus
+  #   Amazon Ergo                     38,  7.1 min, 49.0%, 28.8%  -> sonnet
+  #   DeepSeek V4.1 Flash 1017 (max)  32, 10.3 min, 32.3%, 28.2%
+  #   DeepSeek V4.1 Flash 1017 (high) 29,  7.8 min                -> haiku
+  #   GLM-5.3 (max)                   32, 21.1 min, 40.9%, 21.6%
+  #   GLM-5.3 (low)                   23, 10.1 min
+  #   GLM-5.3-Flash (max)             28, 35.5 min, 32.8%, 17.2%
+  #   Inkling 2 Mini                  20, 20.0 min
+  #   Qwen3.8 27B (xhigh)             20, 28.1 min
+  #   gpt-oss-120b (high)              4,  5.1 min
+  #   GLM-4.7-Flash                   unmeasured
+  # fable is the strongest model, so its time does not count against it.
+  # opus, sonnet and haiku each take the best score at their speed: opus the
+  # strongest model under 15 min, sonnet and haiku the two strongest under
+  # 8 min. GLM-5.3 takes no seat: DeepSeek 1017 matches its score in half the
+  # time at max, and beats its low effort on both. haiku shares DeepSeek's
+  # family with opus, so the four-seat panels hold three families. Artificial
+  # Analysis names no effort for Ergo, so the sonnet roles run it at high, the
+  # level the old sonnet ran at.
   roles = [
     {
       name = "feature, refactoring";
@@ -65,7 +82,7 @@ let
         "opus"
         "fable"
         "sonnet @high"
-        "haiku @xhigh"
+        "haiku @high"
       ];
     }
     {
@@ -74,7 +91,7 @@ let
         "opus"
         "fable"
         "sonnet @high"
-        "haiku @xhigh"
+        "haiku @high"
       ];
     }
     {
@@ -87,7 +104,7 @@ let
         "opus"
         "fable"
         "sonnet @high"
-        "haiku @xhigh"
+        "haiku @high"
       ];
     }
     {
