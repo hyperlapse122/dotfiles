@@ -2,13 +2,13 @@
 
 pkgs.buildNpmPackage (finalAttrs: {
   pname = "ctx7";
-  version = "0.12.2";
+  version = "0.13.5";
   src = pkgs.fetchurl {
     url = "https://registry.npmjs.org/ctx7/-/ctx7-${finalAttrs.version}.tgz";
-    hash = "sha512-HSq+MW5lLbDxcnKx7aloyFVoV5SZ97WTnuwJBXzMgbOnSoleqlrSF5E2OTrq3S3k6zytwuty22BwIV2PblDSKw==";
+    hash = "sha512-4o3QJxSmsN5V0WD/a22yCYBEjBOMUI1li7VWC2uVn/3tTrQA/1wNxE9Ie9FpuizkwC80keknTQDZaxtprC7eyQ==";
   };
   nodejs = pkgs.nodejs_24;
-  npmDepsHash = "sha256-yP1s7kzsmsXMmoZ9AFBTI//PwfGZL7Nslg8H6O8dlGc=";
+  npmDepsHash = "sha256-NGbYWru2TC3iFimMfcB4z9k8AOj0seRgUVYhA48htWY=";
   postPatch = ''
     cp ${./ctx7-package-lock.json} package-lock.json
     # The tarball already contains the compiled CLI. Lock runtime dependencies only.
