@@ -132,6 +132,7 @@ let
       type = "stdio";
       command = "${pkgs.fff-mcp}/bin/fff-mcp";
       args = [ "--no-update-check" ];
+      exposure = "direct";
     };
     decide = {
       type = "stdio";
@@ -142,6 +143,11 @@ let
       command = known.firecrawl;
       args = [ "mcp" ];
       env.FIRECRAWL_CLOUD = "off";
+      toolExposure = {
+        firecrawl_scrape = "direct";
+        firecrawl_map = "direct";
+        firecrawl_crawl = "direct";
+      };
     };
     deft = {
       type = "http";
@@ -160,6 +166,10 @@ let
       type = "http";
       url = known.exa.url;
       headers.Authorization = "!${known.exa.piAuthorization}";
+      toolExposure = {
+        web_search_exa = "direct";
+        web_fetch_exa = "direct";
+      };
     };
     context7 = {
       type = "http";
