@@ -31,6 +31,7 @@ let
     man-db.leftOut = "Linux man page index; macOS supplies man";
     openjdk.leftOut = "macOS gets Java through home/h82/dev/android.nix under its platform-specific package name";
     nr.leftOut = "the NixOS apply helper; macOS gets nr-darwin";
+    renode.leftOut = "macOS installs the renode/tap Homebrew formula listed in formulae";
   };
 
   darwinOnly = [
@@ -41,6 +42,9 @@ let
     "parallels"
     "tailscale-app"
   ];
+
+  # Formulae from a third-party tap, written owner/tap/formula.
+  formulae = [ "renode/tap/renode" ];
 
   tapOf =
     cask:
@@ -53,7 +57,12 @@ let
       null;
 in
 {
-  inherit apps darwinOnly tapOf;
+  inherit
+    apps
+    darwinOnly
+    formulae
+    tapOf
+    ;
   casks =
     builtins.concatMap (name: if apps.${name} ? cask then [ apps.${name}.cask ] else [ ]) (
       builtins.attrNames apps

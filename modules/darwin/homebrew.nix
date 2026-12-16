@@ -1,7 +1,13 @@
 { config, lib, ... }:
 let
-  inherit (import ../shared/darwin-apps.nix) apps casks tapOf;
+  inherit (import ../shared/darwin-apps.nix)
+    apps
+    casks
+    formulae
+    tapOf
+    ;
   thirdParty = lib.filter (cask: tapOf cask != null) casks;
+  taps = lib.unique (map tapOf (thirdParty ++ formulae));
   enabledCasks = lib.filter (cask: !config.my.bootstrap || cask != apps.ollama.cask) casks;
   caskArgs = {
     ${apps.firefox-developer-edition.cask} = {
@@ -30,13 +36,15 @@ in
     # A Mac that already has Homebrew at /opt/homebrew is taken over in place;
     # without this, the first apply stops on the existing installation.
     autoMigrate = true;
-    # Homebrew loads a cask from a non-official tap only once it is trusted.
+    # Homebrew loads a cask or formula from a non-official tap only once it
+    # is trusted.
     trust.casks = thirdParty;
+    trust.formulae = formulae;
   };
 
   homebrew = {
     enable = true;
-    taps = lib.unique (map tapOf thirdParty);
+    inherit taps;
     casks = map (
       name:
       if caskArgs ? ${name} then
@@ -50,7 +58,8 @@ in
     brews = [
       "aria2"
       "container"
-    ];
+    ]
+    ++ formulae;
     onActivation = {
       # Apps installed outside the list stay installed.
       cleanup = "none";
