@@ -42,7 +42,8 @@
   - The pstack sheet is linked at ~/.pi/agent/pstack-models.md and validated
     against the Synthetic snapshot: every role line the skills read must be
     present, every alias must map to a model the snapshot still serves, and
-    every effort level it runs at must be one the snapshot advertises.
+    every effort level it runs at must be one the snapshot advertises, and
+    its `pi agent host: t3` line must route subagents through T3 Code.
   - `home.activation.piSettings` exists, runs after installPackages, and
     re-applies the session default model and effort of the sonnet-tier model
     and the bash this package set carries, and replaces enabledModels with
