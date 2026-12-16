@@ -89,6 +89,7 @@ let
           entries.fff = {
             type = "stdio";
             inherit (fff) command args;
+            exposure = "direct";
           };
           entries.decide = {
             type = "stdio";
@@ -97,6 +98,11 @@ let
           entries.firecrawl = {
             type = "stdio";
             inherit (firecrawl) command args env;
+            toolExposure = {
+              firecrawl_scrape = "direct";
+              firecrawl_map = "direct";
+              firecrawl_crawl = "direct";
+            };
           };
           entries.deft = {
             type = "http";
@@ -122,6 +128,10 @@ let
             type = "http";
             inherit (exa) url;
             headers.Authorization = "!${bearer.piAuthorization "exa" exa}";
+            toolExposure = {
+              web_search_exa = "direct";
+              web_fetch_exa = "direct";
+            };
           };
           entries.context7 = {
             type = "http";
