@@ -1,15 +1,15 @@
 { pkgs }:
 
 let
-  version = "0.43.0";
+  version = "0.45.1";
   assets = {
     aarch64-darwin = {
       name = "darwin-arm64";
-      hash = "05338a8eeddf0b3f9ebf0c87a6c21aedc10685608c68618e1a8483c43eae9c3f";
+      hash = "2d066f18d715ef7e89eb5bd4026cd2a266e9532c9e1dcd07fe018bdf87183fc7";
     };
     x86_64-linux = {
       name = "linux-x64";
-      hash = "8e69c9fb662514c9cf36e4911e94e913742ba066e55102486350e049dd847612";
+      hash = "02a8212b11c45807eea77cee4dd3cd394f5b7574106d3b7f9d289fc23b934603";
     };
   };
   asset = assets.${pkgs.stdenv.hostPlatform.system};
