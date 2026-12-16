@@ -37,11 +37,12 @@ let
       # Trust every project without prompting. A decision already saved in
       # trust.json still takes precedence over this fallback.
       set.defaultProjectTrust = "always";
-      # The root session runs the sonnet-tier model at the effort the sonnet
-      # roles run at, so the subagent dispatches and the session stay on one
-      # level. pi has no #variant on its default-model setting, so the effort
-      # belongs here, beside defaultModel.
-      set.defaultModel = "hf:deepseek-ai/DeepSeek-V4.1-Flash-1017";
+      # The root session runs the opus-tier model at high, the effort the
+      # sonnet roles run at. It is not the sonnet model: that one (Ergo) takes
+      # no image input, and the session is where screenshots get pasted. pi
+      # has no #variant on its default-model setting, so the effort belongs
+      # here, beside defaultModel.
+      set.defaultModel = lib.removePrefix "synthetic/" pstackModels.piModels.opus;
       set.defaultProvider = "synthetic";
       set.defaultThinkingLevel = "high";
       # The bash this package set carries, on both hosts. Pi saves whatever

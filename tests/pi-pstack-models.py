@@ -72,7 +72,7 @@ for line in sheet.splitlines():
     if match is None:
         continue
     name, value = match.groups()
-    if name in ("session hook", "default effort", "pi models"):
+    if name in ("session hook", "default effort", "pi models", "pi agent host"):
         continue
     assert name not in roles, "duplicate role line: " + name
     roles[name] = [entry.strip() for entry in value.split(",")]
@@ -101,5 +101,9 @@ for name in ("arena runners", "interrogate reviewers", "arena cross-judge pool")
 hook_lines = [line.strip() for line in sheet.splitlines() if line.strip().startswith("session hook:")]
 assert "session hook: on" in hook_lines, "the pstack routing hook must stay on"
 assert "session hook: off" not in hook_lines, "the pstack routing hook must stay on"
+
+# The extension matches the line exactly, untrimmed, so the check does too.
+host_lines = [line for line in sheet.splitlines() if line.lstrip().startswith("pi agent host:")]
+assert host_lines == ["pi agent host: t3"], "subagents inside T3 Code must go through T3 Code delegation: " + repr(host_lines)
 
 print("pi pstack model sheet ok")

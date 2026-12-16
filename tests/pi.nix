@@ -42,9 +42,10 @@
   - The pstack sheet is linked at ~/.pi/agent/pstack-models.md and validated
     against the Synthetic snapshot: every role line the skills read must be
     present, every alias must map to a model the snapshot still serves, and
-    every effort level it runs at must be one the snapshot advertises.
+    every effort level it runs at must be one the snapshot advertises, and
+    its `pi agent host: t3` line must route subagents through T3 Code.
   - `home.activation.piSettings` exists, runs after installPackages, and
-    re-applies the session default model and effort of the sonnet-tier model
+    re-applies the session default model (the opus-tier model) and effort
     and the bash this package set carries, and replaces enabledModels with
     the listed Synthetic models, dropping a saved entry for a removed provider
     (the declaration is checked against a seed with divergent values, with
@@ -67,7 +68,7 @@ let
   settingsFile = ".pi/agent/settings.json";
   agents = ../home/h82/agents;
   sheetTarget = (import ../home/h82/agents/pi/pstack-models.nix).path;
-  defaultModel = "hf:deepseek-ai/DeepSeek-V4.1-Flash-1017";
+  defaultModel = "hf:deepseek-ai/DeepSeek-V4.1-Flash-1214";
   pins = import ../home/h82/agents/agent-plugin-pins.nix;
   pstackPrefix = "git:github.com/${pins.pstack.upstream}";
   pstackSpec = "${pstackPrefix}@${pins.pstack.expectedRev}";
@@ -176,7 +177,7 @@ let
     };
   };
 
-  # The declared settings for the root session, the sonnet-tier default.
+  # The declared settings for the root session, the opus-tier model at high.
   # Computed here, outside the module, so the run is independent of pi.nix.
   piSettingsDeclared = {
     set.defaultProjectTrust = "always";

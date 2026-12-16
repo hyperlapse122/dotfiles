@@ -130,7 +130,7 @@
       };
       fallbackModelSelection = {
         instanceId = "pi";
-        model = "synthetic/hf:deepseek-ai/DeepSeek-V4.1-Flash-1017";
+        model = "synthetic/hf:deepseek-ai/DeepSeek-V4.1-Flash-1214";
       };
       textGenerationModelSelection = {
         instanceId = "pi";
@@ -138,7 +138,7 @@
       };
       reviewGuideModelSelection = {
         instanceId = "pi";
-        model = "synthetic/hf:deepseek-ai/DeepSeek-V4.1-Flash-1017";
+        model = "synthetic/hf:deepseek-ai/DeepSeek-V4.1-Flash-1214";
         options = [
           {
             id = "thinking";
