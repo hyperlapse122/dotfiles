@@ -423,10 +423,14 @@ let
       )
       (check
         (
-          sort taps == sort (lib.unique (map mapping.tapOf thirdParty))
+          sort taps == sort (lib.unique (map mapping.tapOf (thirdParty ++ mapping.formulae)))
           && sort config.nix-homebrew.trust.casks == sort thirdParty
+          && sort config.nix-homebrew.trust.formulae == sort mapping.formulae
+          && lib.all (
+            formula: lib.elem formula (map (brew: brew.name) config.homebrew.brews)
+          ) mapping.formulae
         )
-        "${entry.name}: homebrew.taps and nix-homebrew.trust.casks must match the third-party casks in expectedCasks"
+        "${entry.name}: homebrew.taps, nix-homebrew.trust and homebrew.brews must match the third-party casks and formulae in modules/shared/darwin-apps.nix"
       )
       (check config.nix-homebrew.enable "${entry.name}: nix-homebrew is off, so a new Mac needs Homebrew installed by hand")
       (check (
