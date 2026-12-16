@@ -67,6 +67,7 @@ command above is available. Skip steps that do any of the following.
 - Run `npx impeccable` or a script under `<skill-base-dir>/scripts/`.
 - Read, create, or update `PRODUCT.md`, `DESIGN.md`, a design sidecar, surface briefs, or critique snapshots.
 - Rely on impeccable's detector hook, live mode, pins, or a command other than `impeccable detect`.
+- Spawn an impeccable agent, such as `impeccable-motion-reviewer`.
 - Link to a reference outside `references/`.
 
 Keep the judgment those steps carry: where a lens says to read `DESIGN.md`, read

@@ -17,7 +17,13 @@ pkgs.buildNpmPackage (
 
     postPatch = npmRelease.attrs.postPatch + ''
 
-      substituteInPlace dist/cli.js \
+      # The bundler moves loadResolvedConfig between hashed chunks across releases.
+      configChunks=$(grep -lF --include='*.js' -r 'readConfigFile(projectPath),' dist || true)
+      if [ "$(printf '%s\n' "$configChunks" | grep -c .)" -ne 1 ]; then
+        echo "expected one dist chunk that reads the project config, found: $configChunks" >&2
+        exit 1
+      fi
+      substituteInPlace "$configChunks" \
         --replace-fail 'readConfigFile(projectPath),' 'void 0,'
     '';
 
