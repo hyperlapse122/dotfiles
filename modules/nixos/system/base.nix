@@ -61,8 +61,13 @@
       sbctl
       cryptsetup
       e2fsprogs
+      bubblewrap
     ]
     ++ [ (import ../../../packages/gpg-tools.nix { inherit pkgs; }).restoreAgeIdentity ];
+
+  systemd.tmpfiles.rules = [
+    "L+ /usr/bin/bwrap - - - - ${pkgs.bubblewrap}/bin/bwrap"
+  ];
 
   # A host's production and bootstrap outputs share networking.hostName, so the
   # rebuild helper needs another signal to tell the two generations apart.
