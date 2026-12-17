@@ -87,10 +87,6 @@
       url = "github:caldoai/skills/d5b68dace378219890d821adb3685538e2c69b04";
       flake = false;
     };
-    context7 = {
-      url = "github:upstash/context7/c36522f3d4446288a272aedd727d665f7b8175f2";
-      flake = false;
-    };
     impeccable = {
       url = "github:pbakaus/impeccable/skill-v4.13.18";
       flake = false;

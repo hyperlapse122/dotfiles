@@ -14,18 +14,6 @@
 {
   upstreams = [
     {
-      input = "context7";
-      ref = "c36522f3d4446288a272aedd727d665f7b8175f2";
-      expectedRev = "c36522f3d4446288a272aedd727d665f7b8175f2";
-      skills = [
-        {
-          name = "find-docs";
-          path = "skills/find-docs";
-          license = "LICENSE";
-        }
-      ];
-    }
-    {
       input = "modern-web-guidance";
       ref = "v1.0.5";
       expectedRev = "f86bda736bdb4cf7391e097b74adb0c2c8b700d0";
