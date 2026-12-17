@@ -4,11 +4,7 @@
     import ./tests/community-skills.nix { inherit pkgs; }
 
   Asserts that the community skill registry installs the skills the owner
-  admits, and nothing else. The shipped registry starts empty, so a check that
-  read only that file would prove nothing; a fixture registry drives the real
-  builder instead, with a fetcher that returns a local tree so no network or
-  hash is needed. Nothing here reads a host closure, so the check runs the same
-  on Linux and macOS.
+  admits, and nothing else.
 
   Verifies:
   - a fixture entry with no declared license becomes a skill directory holding
@@ -23,8 +19,8 @@
     that could leave the skill root, for an unpinned or malformed commit or
     hash, and for an entry that names both or neither of a license file and a
     license note.
-  - the shipped registry lists no skill, installs nothing, and the agents
-    module list imports the registry module.
+  - the shipped registry lists the admitted skills, links each into both skill
+    roots, and the agents module list imports the registry module.
 
   Evaluation failures are forced with deepSeq, because tryEval only catches a
   throw that is actually evaluated.
@@ -188,6 +184,17 @@ let
     "demo-skill"
     "licensed-skill"
   ];
+
+  shippedNames = lib.sort lib.lessThan (map (entry: entry.name) shipped.skills);
+  expectedShippedNames = [
+    "gpui-kit"
+    "gpui-kit-design-guides"
+  ];
+  shippedSkillNames = lib.sort lib.lessThan (builtins.attrNames shippedConfig.my.agentSkills);
+  shippedLinks = lib.sort lib.lessThan (builtins.attrNames shippedConfig.home.file);
+  expectedShippedLinks = lib.sort lib.lessThan (
+    lib.concatMap (root: map (name: "${root}/${name}") expectedShippedNames) roots
+  );
 in
 pkgs.runCommand "community-skills-tests" { } ''
   failed=0
@@ -246,12 +253,16 @@ pkgs.runCommand "community-skills-tests" { } ''
     ''
   ) rejected}
 
-  ${lib.optionalString (shipped.skills != [ ]) ''
-    echo 'the shipped registry must start empty' >&2
+  ${lib.optionalString (shippedNames != expectedShippedNames) ''
+    echo 'the shipped registry must list exactly ${lib.concatStringsSep ", " expectedShippedNames}, got:' "${lib.concatStringsSep " " shippedNames}" >&2
     failed=1
   ''}
-  ${lib.optionalString (shippedConfig.my.agentSkills != { } || shippedConfig.home.file != { }) ''
-    echo 'the shipped registry must install nothing' >&2
+  ${lib.optionalString (shippedSkillNames != expectedShippedNames) ''
+    echo 'the shipped registry must install exactly ${lib.concatStringsSep ", " expectedShippedNames}, got:' "${lib.concatStringsSep " " shippedSkillNames}" >&2
+    failed=1
+  ''}
+  ${lib.optionalString (shippedLinks != expectedShippedLinks) ''
+    echo 'the shipped registry must link ${lib.concatStringsSep ", " expectedShippedLinks}, got:' "${lib.concatStringsSep " " shippedLinks}" >&2
     failed=1
   ''}
   ${lib.optionalString (!lib.hasInfix "./community-skills.nix" defaultImports) ''
