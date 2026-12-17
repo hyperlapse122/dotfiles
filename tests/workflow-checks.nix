@@ -25,6 +25,7 @@
           ${../.gitignore} \
           ${../scripts/ci-update-publish} \
           ${../scripts/ci-update-verify} \
+          ${../scripts/ci-update-report} \
           ${./update-workflow.py}
         touch $out
       '';

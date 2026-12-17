@@ -13,15 +13,17 @@ name: Update dependencies and the model catalogs
           - all
           - dependencies
           - catalogs
-concurrency:
-  group: update-dependencies
-  cancel-in-progress: false
 permissions:
   contents: read
 jobs:
   update-dependencies:
     runs-on: ubuntu-24.04
-    timeout-minutes: 260
+    timeout-minutes: 120
+    concurrency:
+      group: update-dependencies
+      cancel-in-progress: false
+    outputs:
+      published: ${{ steps.record_publication.outputs.published }}
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
         with:
@@ -48,7 +50,7 @@ jobs:
           set -euo pipefail
           mkdir -p "$RUNNER_TEMP/updates"
           if [ -z "${GH_TOKEN_FOR_UPDATES:-}" ]; then
-            echo '::error::Set the GH_TOKEN_FOR_UPDATES repository secret before running maintenance; it must publish commits and open reconciliation PRs.'
+            echo '::error::Set the GH_TOKEN_FOR_UPDATES repository secret before running maintenance; it must publish commits to main.'
             exit 1
           fi
           git config --global user.name 'github-actions[bot]'
@@ -87,16 +89,16 @@ jobs:
         continue-on-error: true
         working-directory: ${{ runner.temp }}/updates/catalogs
         timeout-minutes: 10
-      - name: Publish verified catalogs
+      - name: Publish catalogs
         shell: bash
         run: |
           set -euo pipefail
-          bash "$GITHUB_WORKSPACE/scripts/ci-update-publish" catalogs "$RUNNER_TEMP/updates/catalogs-logs"
+          bash "$GITHUB_WORKSPACE/scripts/ci-update-publish" catalogs
         id: publish_catalogs
         if: "!cancelled() && steps.synthetic_catalog.outputs.changed == 'true'"
         continue-on-error: true
         working-directory: ${{ runner.temp }}/updates/catalogs
-        timeout-minutes: 40
+        timeout-minutes: 15
         env:
           GH_TOKEN_FOR_UPDATES: ${{ secrets.GH_TOKEN_FOR_UPDATES }}
       - name: Prepare dependencies candidate
@@ -339,91 +341,18 @@ jobs:
         if: "!cancelled() && steps.update.outcome == 'success' && steps.update.outputs.changed == 'true'"
         continue-on-error: true
         working-directory: ${{ runner.temp }}/updates/dependencies
-      - name: Publish verified dependencies
+      - name: Publish dependencies
         shell: bash
         run: |
           set -euo pipefail
-          bash "$GITHUB_WORKSPACE/scripts/ci-update-publish" dependencies "$RUNNER_TEMP/updates/dependencies-logs"
+          bash "$GITHUB_WORKSPACE/scripts/ci-update-publish" dependencies
         id: publish_dependencies
         if: "!cancelled() && steps.commit.outcome == 'success'"
         continue-on-error: true
         working-directory: ${{ runner.temp }}/updates/dependencies
-        timeout-minutes: 120
+        timeout-minutes: 15
         env:
           GH_TOKEN_FOR_UPDATES: ${{ secrets.GH_TOKEN_FOR_UPDATES }}
-      - name: Open reconciliation PR on failure
-        shell: bash
-        run: |
-          set -euo pipefail
-          FAILURE_STAGE=${FAILURE_STAGE:-interrupted}
-          LOG_DIR=${LOG_DIR:-$RUNNER_TEMP/updates/dependencies-logs}
-          if [ -d "$(git rev-parse --git-path rebase-merge)" ] || [ -d "$(git rev-parse --git-path rebase-apply)" ]; then
-            git rebase --abort
-          fi
-          open_pr=$(gh pr list --state open --limit 1000 --json number,headRefName \
-            --jq 'map(select(.headRefName == "update-dependencies-fix" or (.headRefName | startswith("update-dependencies-fix-")))) | sort_by(.number) | .[0].number // empty')
-          body="$RUNNER_TEMP/updates/reconciliation.md"
-          python3 - "$body" "$LOG_DIR" "$open_pr" "$FAILURE_STAGE" <<'PYBODY'
-          from collections import deque
-          import os
-          from pathlib import Path
-          import sys
-
-          path, directory, open_pr, stage = sys.argv[1:]
-          directory = Path(directory)
-          logs = list(directory.glob('*.log'))
-          failed = directory / 'failed'
-          if failed.exists():
-              selected = [directory / f'{name}.log' for name in failed.read_text().splitlines()]
-              note = 'Failed verification logs follow.'
-          else:
-              newest = max(logs, key=lambda log: log.stat().st_mtime_ns, default=None)
-              selected = ([newest] if newest else []) + [
-                  log for log in logs
-                  if log != newest and (log.name in ('fmt.log', 'check.log') or log.name.endswith('-targets.log'))
-              ]
-              note = f'{len(logs)} verification logs recorded. The most recent log follows first; its target may have been interrupted.'
-          sections = []
-          for log in selected:
-              if not log.is_file():
-                  continue
-              with log.open(errors='replace') as stream:
-                  text = ''.join(deque(stream, maxlen=80))[-8000:]
-              sections.append(f'### {log.name}\n\n' + ''.join('    ' + line + '\n' for line in text.splitlines()) + '\n')
-          excerpt = ''.join(sections)
-          if len(excerpt) > 56000:
-              excerpt = excerpt[:56000] + '\n\nAdditional log output omitted.\n'
-          run = f"{os.environ.get('GITHUB_SERVER_URL', 'https://github.com')}/{os.environ['GITHUB_REPOSITORY']}/actions/runs/{os.environ['GITHUB_RUN_ID']}"
-          body = (
-              '## Automated Dependency Update (Reconciliation Required)\n\n'
-              'The dependency update runs every 30 minutes. Its publication failed; no failing dependency candidate was pushed to main.\n\n'
-              f'Failure stage: {stage}\n\n'
-              'Push a fix to this branch; CI runs on each push. This PR waits for you to review and merge it.\n\n'
-          )
-          if open_pr:
-              body += 'These logs are from the latest failing run, which left this branch as it was.\n\n'
-          Path(path).write_text(body + note + '\n\n' + excerpt + f'\nFull logs: [workflow run]({run}).\n')
-          PYBODY
-          if [ -n "$open_pr" ]; then
-            gh pr edit "$open_pr" --body-file "$body"
-          else
-            BRANCH="update-dependencies-fix-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
-            git -c core.hooksPath=/dev/null checkout -b "$BRANCH"
-            authorization=$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 | tr -d '\n')
-            GIT_CONFIG_COUNT=2 \
-              GIT_CONFIG_KEY_0=http.extraheader GIT_CONFIG_VALUE_0="AUTHORIZATION: basic $authorization" \
-              GIT_CONFIG_KEY_1=core.hooksPath GIT_CONFIG_VALUE_1=/dev/null \
-              git push origin "HEAD:refs/heads/$BRANCH"
-            gh pr create --head "$BRANCH" --title 'chore(deps): automated dependency update (reconciliation required)' --body-file "$body"
-          fi
-        id: reconcile
-        if: "!cancelled() && steps.publish_dependencies.outcome == 'failure'"
-        continue-on-error: true
-        working-directory: ${{ runner.temp }}/updates/dependencies
-        env:
-          GH_TOKEN: ${{ secrets.GH_TOKEN_FOR_UPDATES }}
-          FAILURE_STAGE: ${{ steps.publish_dependencies.outputs.failure_stage }}
-          LOG_DIR: ${{ steps.publish_dependencies.outputs.log_dir }}
       - name: Remove candidate worktrees
         shell: bash
         run: |
@@ -435,6 +364,20 @@ jobs:
           done
         id: cleanup
         if: always()
+      - name: Record publication outcome
+        id: record_publication
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          published=false
+          if [ "$CATALOG_PUBLISHED" = true ] || [ "$DEPENDENCIES_PUBLISHED" = true ]; then
+            published=true
+          fi
+          printf 'published=%s\n' "$published" >> "$GITHUB_OUTPUT"
+        env:
+          CATALOG_PUBLISHED: ${{ steps.publish_catalogs.outputs.published }}
+          DEPENDENCIES_PUBLISHED: ${{ steps.publish_dependencies.outputs.published }}
       - name: Report maintenance outcomes
         shell: bash
         run: |
@@ -443,9 +386,9 @@ jobs:
             echo '## Maintenance results'
             printf 'Synthetic catalog refresh: %s; changed: %s\n' "$SYNTHETIC_CATALOG" "$SYNTHETIC_CATALOG_CHANGED"
             printf 'Catalog publication: %s\n' "$CATALOG_PUSH"
-            printf 'Dependencies: %s; changed: %s; publication: %s; reconciliation: %s\n' "$DEPENDENCIES" "$DEPENDENCIES_CHANGED" "$DEPENDENCIES_PUSH" "$RECONCILE"
+            printf 'Dependencies: %s; changed: %s; publication: %s\n' "$DEPENDENCIES" "$DEPENDENCIES_CHANGED" "$DEPENDENCIES_PUSH"
           } >> "$GITHUB_STEP_SUMMARY"
-          for outcome in "$PREPARE_CATALOGS" "$PREPARE_DEPENDENCIES" "$SYNTHETIC_CATALOG" "$CATALOG_PUSH" "$DEPENDENCIES" "$COMMIT" "$DEPENDENCIES_PUSH" "$RECONCILE" "$CLEANUP"; do
+          for outcome in "$PREPARE_CATALOGS" "$PREPARE_DEPENDENCIES" "$SYNTHETIC_CATALOG" "$CATALOG_PUSH" "$DEPENDENCIES" "$COMMIT" "$DEPENDENCIES_PUSH" "$CLEANUP"; do
             if [ "$outcome" = failure ] || [ "$outcome" = cancelled ]; then
               exit 1
             fi
@@ -461,5 +404,52 @@ jobs:
           DEPENDENCIES_CHANGED: ${{ steps.update.outputs.changed }}
           COMMIT: ${{ steps.commit.outcome }}
           DEPENDENCIES_PUSH: ${{ steps.publish_dependencies.outcome }}
-          RECONCILE: ${{ steps.reconcile.outcome }}
           CLEANUP: ${{ steps.cleanup.outcome }}
+  verify-main:
+    needs: update-dependencies
+    if: "always() && !cancelled() && needs.update-dependencies.outputs.published == 'true'"
+    runs-on: ubuntu-24.04
+    timeout-minutes: 240
+    permissions:
+      contents: read
+      issues: write
+    concurrency:
+      group: update-dependencies-verify
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        id: checkout
+        with:
+          ref: main
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Make room for NixOS closures
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc
+      - name: Enable KVM for the Nix builder
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo chmod 666 /dev/kvm || true
+      - uses: cachix/install-nix-action@13d8dd58da0234aa297dedd986986ccb8e7f3e24
+        with:
+          extra_nix_config: |
+            system-features = nixos-test benchmark big-parallel kvm
+      - name: Verify published main
+        id: verify
+        shell: bash
+        run: |
+          set -euo pipefail
+          bash scripts/ci-update-verify dependencies "$RUNNER_TEMP/verify-logs"
+        timeout-minutes: 210
+      - name: Report verification failure
+        id: report
+        if: "failure() && steps.checkout.outcome == 'success'"
+        shell: bash
+        run: |
+          set -euo pipefail
+          bash scripts/ci-update-report "$RUNNER_TEMP/verify-logs"
+        env:
+          GH_TOKEN: ${{ github.token }}

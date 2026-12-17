@@ -88,8 +88,10 @@ done
 
 One workflow runs dependency updates and the Synthetic catalog refresh every 30 minutes, at :07 and :37. Manual dispatch selects `all` (the default), `dependencies`, or `catalogs`.
 
-Catalog changes publish first, followed by dependency changes through the same verification and push helper. A failure in one part does not stop the other selected parts. Changed candidates pass their applicable checks before publication and again after a rebase onto changed `main`; unchanged candidates skip heavy verification. Dependency failures retain reconciliation PRs.
+Catalog changes publish first, followed by dependency changes through the same direct push helper. Neither part waits for the full verification gate, so a scheduled run publishes in minutes. A failure in one part does not stop the other selected parts. Each candidate rebases onto changed `main` before its push.
 
-This workflow replaces `model-catalogs.yml` and `synthetic-models.yml`; external dispatch callers should use the new selection input. The merged `update-dependencies-reconcile` check owns updater, publication, and selection coverage, including guard-removal mutations.
+The separate `verify-main` job checks out the published `main` and runs formatting, flake evaluation, every `checks.x86_64-linux` target, and the VM tests. When a check fails, it opens or updates the `chore(deps): main verification failed` issue. Verification never blocks publication, and the workflow has no reconciliation PR path.
+
+This workflow replaces `model-catalogs.yml` and `synthetic-models.yml`; external dispatch callers should use the new selection input. The merged `update-dependencies-reconcile` check owns updater, direct-publication, post-publication verification and issue-reporting, and selection coverage, including guard-removal mutations.
 
 A coding agent runs installation, disk partitioning, key enrollment, or a host switch only when the owner instructs it to in the current session, for the host and steps named; see [Fresh installation](docs/install.md). Never run `disko`, `nixos-install`, `nixos-rebuild switch`, or `nr switch` on a host as a validation step.

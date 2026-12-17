@@ -9,10 +9,12 @@ failed=0
 check() {
   local name=$1 status
   shift
+  printf '%s\n' "$name" > "$logs/current"
   set +e
   "$@" 2>&1 | tee "$logs/$name.log"
   status=${PIPESTATUS[0]}
   set -e
+  rm -f "$logs/current"
   if [ "$status" -ne 0 ]; then
     failed=1
     printf '%s\n' "$name" >> "$logs/failed"

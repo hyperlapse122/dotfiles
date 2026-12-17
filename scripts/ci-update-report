@@ -1,0 +1,72 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+if [ "$#" -ne 1 ]; then
+  printf 'usage: %s LOG_DIR\n' "${0##*/}" >&2
+  exit 2
+fi
+logs=$1
+
+body=$(mktemp)
+trap 'rm -f -- "$body"' EXIT
+
+python3 - "$body" "$logs" <<'PYBODY'
+from collections import deque
+import os
+from pathlib import Path
+import sys
+
+path, directory = sys.argv[1:]
+directory = Path(directory)
+
+failed_file = directory / 'failed'
+if failed_file.is_file():
+    names = [line.strip() for line in failed_file.read_text().splitlines() if line.strip()]
+else:
+    names = []
+current_file = directory / 'current'
+if current_file.is_file():
+    current = current_file.read_text().strip()
+    if current and current not in names:
+        names.append(current)
+
+sections = []
+for name in names:
+    log = directory / f'{name}.log'
+    if not log.is_file():
+        continue
+    with log.open(errors='replace') as stream:
+        text = ''.join(deque(stream, maxlen=80))[-8000:]
+    sections.append(f'### {name}\n\n' + ''.join('    ' + line + '\n' for line in text.splitlines()) + '\n')
+excerpt = ''.join(sections)
+if len(excerpt) > 56000:
+    excerpt = excerpt[:56000] + '\n\nAdditional log output omitted.\n'
+
+run = f"{os.environ.get('GITHUB_SERVER_URL', 'https://github.com')}/{os.environ['GITHUB_REPOSITORY']}/actions/runs/{os.environ['GITHUB_RUN_ID']}"
+listed = '\n'.join(f'- `{name}`' for name in names) or '- No failed checks were recorded.'
+header = (
+    '## Post-publication verification failed\n\n'
+    'The update workflow published changes to `main`, and verification of the resulting '
+    '`main` failed. The commits remain on `main`. Repair them in a follow-up change.\n\n'
+    f'Failed checks:\n\n{listed}\n\n'
+)
+footer = f'\nFull logs: [workflow run]({run}).\n'
+body = header + excerpt + footer
+if len(body) > 65536:
+    omitted = '\n\nAdditional log output omitted.\n'
+    keep = max(0, 65536 - len(footer) - len(omitted))
+    body = body[:keep] + omitted + footer
+Path(path).write_text(body)
+PYBODY
+
+if ! existing=$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --limit 1000 --json number,title \
+  --jq 'map(select(.title == "chore(deps): main verification failed")) | sort_by(.number) | .[0].number // empty'); then
+  echo '::error::Could not list open issues; refusing to create a duplicate verification issue.'
+  exit 1
+fi
+
+if [ -n "$existing" ]; then
+  gh issue edit "$existing" --repo "$GITHUB_REPOSITORY" --body-file "$body"
+else
+  gh issue create --repo "$GITHUB_REPOSITORY" --title 'chore(deps): main verification failed' --body-file "$body"
+fi

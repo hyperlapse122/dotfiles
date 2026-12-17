@@ -6,9 +6,10 @@ workflow=${1:-}
 gitignore=${2:-}
 publisher=${3:-}
 verifier=${4:-}
-runner=${5:-}
-if [[ $# -ne 5 || -z $workflow || ! -f $workflow || -z $gitignore || ! -f $gitignore ]]; then
-  printf 'usage: %s WORKFLOW_FILE GITIGNORE_FILE PUBLISHER VERIFIER RUNNER\n' "${0##*/}" >&2
+reporter=${5:-}
+runner=${6:-}
+if [[ $# -ne 6 || -z $workflow || ! -f $workflow || -z $gitignore || ! -f $gitignore || -z $reporter || ! -f $reporter ]]; then
+  printf 'usage: %s WORKFLOW_FILE GITIGNORE_FILE PUBLISHER VERIFIER REPORTER RUNNER\n' "${0##*/}" >&2
   exit 2
 fi
 
@@ -20,10 +21,8 @@ for tool in git jq yq; do
 done
 git_bin=$(command -v git)
 
-fix_branch=update-dependencies-fix
-
 wf_json=$(yq -o=json '.' "$workflow")
-[[ $(jq '.jobs | length' <<<"$wf_json") == 1 ]] || fail "expected only the maintenance job"
+[[ $(jq -r '.jobs["verify-main"] // empty' <<<"$wf_json") != '' ]] || fail "missing verify-main job in $workflow"
 job=$(jq '.jobs["update-dependencies"] // empty' <<<"$wf_json")
 [[ -n $job ]] || fail "missing update-dependencies job in $workflow"
 
@@ -382,4 +381,4 @@ for expected in \
 done
 pass 'the Prezto, claude-code, orca, t3code, ollama, acpx, firecrawl-mcp, firecrawl-local, and pstack changes each land as their own commit with only their files'
 
-python3 "$runner" "$workflow" "$publisher" "$verifier"
+python3 "$runner" "$workflow" "$publisher" "$verifier" "$reporter"
