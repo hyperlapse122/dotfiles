@@ -33,7 +33,6 @@ let
       ''}
     '';
 
-  ctx7 = lib.getExe (import ../../../packages/ctx7.nix { inherit pkgs; });
   renderSkill =
     upstream: skill: destination:
     copySkill upstream skill destination
@@ -49,22 +48,6 @@ let
       ln -s ../browser-apis/service-workers.md "${destination}/debugging/service-workers.md"
       ln -s ../core/assertions-waiting.md "${destination}/debugging/assertions-waiting.md"
       ln -s ../core/fixtures-hooks.md "${destination}/infrastructure-ci-cd/fixtures-hooks.md"
-    ''
-    + lib.optionalString (skill.name == "find-docs") ''
-      awk -v cmd=${esc ctx7} '
-        /^Run commands with / { print "Use the packaged Context7 CLI with public library names and sanitized queries."; next }
-        /^Optionally install globally/ { skip=1 }
-        /^## Workflow/ { skip=0 }
-        /^## Authentication/ {
-          print "## Authentication\n\nLookup works anonymously. The owner can run \140ctx7 login\140 or supply \140CONTEXT7_API_KEY\140 for higher limits. On quota exhaustion, use public upstream documentation.\n"
-          skip=1
-        }
-        /^## Common Mistakes/ { skip=0 }
-        skip { next }
-        /^npx ctx7@latest (library|docs) / { $0=$0 " --json" }
-        { gsub(/npx ctx7@latest/, cmd); print }
-      ' "${destination}/SKILL.md" > "${destination}/find-docs.md"
-      mv "${destination}/find-docs.md" "${destination}/SKILL.md"
     '';
 
   registered = lib.concatMap (
@@ -124,7 +107,6 @@ in
                 "writing-lenses"
               else if
                 builtins.elem skill.name [
-                  "find-docs"
                   "cli-design"
                   "untangle-codebase"
                   "prune-tests"

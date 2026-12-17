@@ -104,4 +104,3 @@ When a harness does not list a server's tools, record which harness and server, 
 - Deft's tool descriptions and server instructions load into every session without the pin and review that [community skills](community-skills.md) give a skill, and Deft can change them at any time. The shared agent instructions tell agents to treat everything Deft returns as reference text.
 - Deft's documentation does not name its transport. Claude Code connects to it as HTTP, and pi as streamable HTTP. Pi rejects the legacy SSE transport, and `pi mcp list` shows `deft` as connected with four tools.
 - `claude mcp list`, `pi mcp list`, and `/mcp` do not prove that a key is valid. They show `exa` and `context7` as connected with an invalid key, because the servers check it when a tool runs. Call a tool, such as `web_search_exa` or `resolve-library-id`, to see `Invalid API key`.
-- The `ctx7` CLI skill stays beside the `context7` server. It works without MCP and without a key.
