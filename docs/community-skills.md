@@ -1,6 +1,6 @@
 # Community skills
 
-Skills from outside this repository enter through one pinned registry, `home/h82/agents/community-skills.json`. A switch installs every entry as a standalone skill in `~/.claude/skills` and `~/.pi/agent/skills`. Nothing from the Deft MCP server or any other source is installed on a host except through this file, and nothing refreshes an entry. The registry starts empty.
+Skills from outside this repository enter through one pinned registry, `home/h82/agents/community-skills.json`. A switch installs every entry as a standalone skill in `~/.claude/skills` and `~/.pi/agent/skills`. Nothing from the Deft MCP server or any other source is installed on a host except through this file, and nothing refreshes an entry. The registry holds only the entries the owner admits.
 
 The registry sits beside the pin files of the shared skill collection and leaves them unchanged.
 
@@ -52,7 +52,7 @@ Give exactly one of `license` and `licenseNote`. Evaluation fails for a duplicat
 
 ## Switching
 
-Switch each host yourself with its usual command; agents never run a switch. Open the pull request with `Closes #N` for the issue. Then confirm the skill appears in the three skill roots.
+Switch each host yourself with its usual command; agents never run a switch. Open the pull request with `Closes #N` for the issue. Then confirm the skill appears in both skill roots.
 
 ## Changing or removing an entry
 
