@@ -1,76 +1,30 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+if [ "$#" -ne 1 ]; then
+  printf 'usage: %s SCOPE\n' "${0##*/}" >&2
+  exit 2
+fi
 scope=$1
-logs=$2
-helpers=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
-stage=verification
-attempt=0
-
-record_stage() {
-  stage=$1
-  printf 'failure_stage=%s\nlog_dir=%s\n' "$stage" "$logs/$attempt" >> "$GITHUB_OUTPUT"
-}
-
-finish() {
-  local status=$?
-  if [ "$status" -ne 0 ]; then
-    if [ "$stage" = rebase ]; then
-      git rebase --abort || true
-    fi
-    printf 'failure_stage=%s\nlog_dir=%s\n' "$stage" "$logs/$attempt" >> "$GITHUB_OUTPUT"
-  fi
-}
-trap finish EXIT
-
-verify() {
-  attempt=$((attempt + 1))
-  record_stage verification
-  env -u GH_TOKEN_FOR_UPDATES -u GH_TOKEN -u SYNTHETIC_API_KEY \
-    bash "$helpers/ci-update-verify" "$scope" "$logs/$attempt"
-}
 
 sync_main() {
-  record_stage fetch
   git -c core.hooksPath=/dev/null fetch -q origin +refs/heads/main:refs/remotes/origin/main
   if ! git merge-base --is-ancestor origin/main HEAD; then
-    record_stage rebase
-    git -c core.hooksPath=/dev/null rebase origin/main
-    if [ "$(git rev-parse HEAD)" != "$(git rev-parse origin/main)" ]; then
-      verify
+    if ! git -c core.hooksPath=/dev/null rebase origin/main; then
+      git rebase --abort || true
+      echo '::error::Rebasing the candidate onto main failed; nothing was pushed.'
+      exit 1
     fi
   fi
 }
 
-summary_size=0
-if [ -n "${GITHUB_STEP_SUMMARY:-}" ] && [ -f "$GITHUB_STEP_SUMMARY" ]; then
-  summary_size=$(wc -c < "$GITHUB_STEP_SUMMARY" | tr -d ' ')
-fi
-
-verified=0
-if verify; then
-  verified=1
-fi
-before=$(git rev-parse HEAD)
 sync_main
-if [ "$verified" -eq 0 ] && [ "$(git rev-parse HEAD)" != "$before" ]; then
-  # The retry verified the rebased candidate; drop the superseded attempt's
-  # failure report from this step's summary.
-  if [ -n "${GITHUB_STEP_SUMMARY:-}" ] && [ -f "$GITHUB_STEP_SUMMARY" ]; then
-    truncate -s "$summary_size" "$GITHUB_STEP_SUMMARY" || true
-  fi
-fi
-if [ "$verified" -eq 0 ] && [ "$(git rev-parse HEAD)" = "$before" ]; then
-  record_stage verification
-  echo 'Verification failed and main has not moved; nothing newer to retry against.'
-  exit 1
-fi
 if [ "$(git rev-parse HEAD)" = "$(git rev-parse origin/main)" ]; then
   echo 'No candidate commits remain after synchronization.'
+  printf 'published=false\n' >> "$GITHUB_OUTPUT"
   exit 0
 fi
 
-record_stage credentials
 if [ -z "${GH_TOKEN_FOR_UPDATES:-}" ]; then
   echo '::error::GH_TOKEN_FOR_UPDATES is not set; nothing was pushed.'
   exit 1
@@ -78,18 +32,40 @@ fi
 
 authorization=$(printf 'x-access-token:%s' "$GH_TOKEN_FOR_UPDATES" | base64 | tr -d '\n')
 push() {
-  record_stage push
   GIT_CONFIG_COUNT=2 \
     GIT_CONFIG_KEY_0=http.extraheader GIT_CONFIG_VALUE_0="AUTHORIZATION: basic $authorization" \
     GIT_CONFIG_KEY_1=core.hooksPath GIT_CONFIG_VALUE_1=/dev/null \
     git push -q origin HEAD:refs/heads/main
 }
 
-if ! push; then
-  echo '::notice::Push rejected; synchronizing and verifying once more.'
-  sync_main
-  if [ "$(git rev-parse HEAD)" != "$(git rev-parse origin/main)" ]; then
-    push
+try_publish() {
+  local candidate
+  candidate=$(git rev-parse HEAD)
+  if push; then
+    printf 'published=true\n' >> "$GITHUB_OUTPUT"
+    echo "Published $scope changes."
+    return 0
   fi
+  echo '::notice::Push failed; synchronizing.'
+  sync_main
+  if [ "$(git rev-parse HEAD)" = "$(git rev-parse origin/main)" ]; then
+    if git merge-base --is-ancestor "$candidate" origin/main; then
+      printf 'published=true\n' >> "$GITHUB_OUTPUT"
+      echo "Published $scope changes."
+    else
+      echo 'No candidate commits remain after synchronization.'
+      printf 'published=false\n' >> "$GITHUB_OUTPUT"
+    fi
+    return 0
+  fi
+  return 1
+}
+
+if try_publish; then
+  exit 0
 fi
-echo "Published verified $scope changes."
+if try_publish; then
+  exit 0
+fi
+echo '::error::Push rejected twice; nothing was published.' >&2
+exit 1

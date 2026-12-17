@@ -1,9 +1,14 @@
 #!/usr/bin/env python3
-"""Exercise the merged Actions workflow against disposable Git remotes."""
+import copy
 import json
+import os
 from pathlib import Path
+import re
+import shlex
+import shutil
 import subprocess
 import sys
+import tempfile
 
 
 def workflow_json(path):
@@ -11,22 +16,40 @@ def workflow_json(path):
 
 
 def policy(workflow):
-    assert set(workflow['jobs']) == {'update-dependencies'}, 'maintenance runs as one job'
+    assert set(workflow['jobs']) == {'update-dependencies', 'verify-main'}, 'maintenance publishes and verifies as two jobs'
     assert workflow['permissions'] == {'contents': 'read'}, 'workflow permissions must default to read-only contents'
+    assert 'concurrency' not in workflow, 'concurrency belongs to the jobs, not the whole workflow'
     assert set(re.findall(r'secrets\.(\w+)', json.dumps(workflow))) == {'GH_TOKEN_FOR_UPDATES'}, 'maintenance reads no provider API key'
     dispatch = workflow['on']['workflow_dispatch']['inputs']['part']
     assert dispatch['default'] == 'all'
     assert set(dispatch['options']) == {'all', 'dependencies', 'catalogs'}
     assert [entry['cron'] for entry in workflow['on']['schedule']] == ['7,37 * * * *']
-    assert workflow['concurrency']['cancel-in-progress'] is False
     maintenance = workflow['jobs']['update-dependencies']
-    assert maintenance['timeout-minutes'] >= sum(s.get('timeout-minutes', 0) for s in maintenance['steps']) + 30, 'job timeout leaves no reconciliation and cleanup budget'
+    verify = workflow['jobs']['verify-main']
+    assert maintenance['concurrency'] == {'group': 'update-dependencies', 'cancel-in-progress': False}
+    assert maintenance['outputs']['published'] == '${{ steps.record_publication.outputs.published }}'
+    assert maintenance['timeout-minutes'] >= sum(s.get('timeout-minutes', 0) for s in maintenance['steps']) + 30, 'job timeout leaves no cleanup budget'
+    assert verify['needs'] == 'update-dependencies'
+    assert verify['if'] == "always() && !cancelled() && needs.update-dependencies.outputs.published == 'true'"
+    assert verify['runs-on'] == 'ubuntu-24.04'
+    assert verify['timeout-minutes'] == 240
+    assert verify['permissions'] == {'contents': 'read', 'issues': 'write'}
+    assert verify['concurrency'] == {'group': 'update-dependencies-verify', 'cancel-in-progress': False}
+    verify_step = next(s for s in verify['steps'] if s.get('id') == 'verify')
+    assert verify_step['timeout-minutes'] == 210
+    assert 'bash scripts/ci-update-verify dependencies "$RUNNER_TEMP/verify-logs"' in verify_step['run']
+    report_step = next(s for s in verify['steps'] if s.get('id') == 'report')
+    assert report_step['if'] == "failure() && steps.checkout.outcome == 'success'"
+    assert 'bash scripts/ci-update-report "$RUNNER_TEMP/verify-logs"' in report_step['run']
+    assert report_step['env']['GH_TOKEN'] == '${{ github.token }}'
     for job in workflow['jobs'].values():
         checkout = next(s for s in job['steps'] if s.get('uses', '').startswith('actions/checkout@'))
         assert checkout['with']['ref'] == 'main'
         assert checkout['with']['persist-credentials'] is False
         assert 'GH_TOKEN_FOR_UPDATES' not in json.dumps(job.get('env', {}))
-
+    publish = '\n'.join(s.get('run', '') for s in maintenance['steps'] if s.get('id', '').startswith('publish_'))
+    assert 'ci-update-verify' not in publish, 'publication runs no verification'
+    assert 'failure_stage' not in json.dumps(maintenance), 'publication exposes no verification stage'
 
 
 # Stubs expose only the external Git/Nix/GitHub boundary. All branch, rebase,
@@ -63,22 +86,26 @@ def move_main(snapshot=False):
     subprocess.run([real_git, '-C', other, 'push', '-q', 'origin', 'main'], check=True)
 
 if name == 'sudo':
+    if c.get('fail_verify_setup') and count('sudo') == 3:
+        sys.exit(1)
     sys.exit(0)
 if name == 'gh':
     event('gh', args=args)
-    if args[:2] == ['pr', 'list']:
-        if c.get('query_error'): sys.exit(1)
-        prs = [{'number': 1, 'headRefName': 'unrelated-feature'}]
-        if c.get('open_pr'):
-            prs.append({'number': 7, 'headRefName': c.get('open_branch', 'update-dependencies-fix')})
-        if '--head' in args:
-            prs = [pr for pr in prs if pr['headRefName'] == args[args.index('--head') + 1]]
-        print(subprocess.check_output(['jq', '-r', args[args.index('--jq') + 1]], input=json.dumps(prs), text=True).strip())
-    elif args[:2] in (['pr', 'create'], ['pr', 'edit']):
+    if args[:2] == ['issue', 'list']:
+        if c.get('issue_lookup_fail'): sys.exit(1)
+        issues = [{'number': 3, 'title': 'unrelated issue'}]
+        if c.get('existing_issue'):
+            issues.append({'number': c.get('existing_issue_number', 7), 'title': 'chore(deps): main verification failed'})
+        print(subprocess.check_output(['jq', '-r', args[args.index('--jq') + 1]], input=json.dumps(issues), text=True).strip())
+    elif args[:2] in (['issue', 'create'], ['issue', 'edit']):
         body = pathlib.Path(args[args.index('--body-file') + 1]).read_text()
         if len(body) > 65536:
-            raise SystemExit('GitHub PR body exceeds 65536 characters')
-        (root / 'pr-body.md').write_text(body)
+            raise SystemExit('GitHub issue body exceeds 65536 characters')
+        (root / 'issue-body.md').write_text(body)
+        if args[:2] == ['issue', 'create']:
+            (root / 'issue-created').write_text(args[args.index('--title') + 1])
+        else:
+            (root / 'issue-edited').write_text(args[2])
     else:
         raise SystemExit('unexpected gh operation: ' + repr(args))
     sys.exit(0)
@@ -97,7 +124,10 @@ if name == 'git':
         assert os.environ.get('GIT_CONFIG_KEY_1') == 'core.hooksPath'
         assert os.environ.get('GIT_CONFIG_VALUE_1') == '/dev/null'
     result = subprocess.run([real_git, *args])
-    if is_main_push and result.returncode == 0: event('pushed', sha=head)
+    if is_main_push and result.returncode == 0:
+        if c.get('lost_push_response') == n:
+            sys.exit(1)
+        event('pushed', sha=head)
     sys.exit(result.returncode)
 if name != 'nix': raise SystemExit('unknown stub: ' + name)
 if args[:2] == ['flake', 'update']:
@@ -132,16 +162,15 @@ if args and args[0] in ('fmt', 'flake', 'build'):
     round = int((root / (scope + '-round')).read_text())
     event('verify', scope=scope, command=args[0], args=args, round=round, sha=git('rev-parse', 'HEAD'))
     if c.get('bounded_disk') and scope == 'dependencies':
-        # Each closure is 12 GiB; the runner has 32 GiB. Aggregate builds
-        # protect every closure, while individual unlinked builds permit GC.
         gib = 1024 ** 3
+        closure = 12 * gib
         budget = 32 * gib
         if args[0] == 'flake' and '--no-build' not in args:
             print('No space left on device: aggregate flake check roots all closures')
             sys.exit(1)
         if args[0] == 'build':
             targets = [a for a in args if a.startswith('.#')]
-            active = (5 if '.#vmChecks.all' in targets else len(targets)) * 12 * gib
+            active = (5 if '.#vmChecks.all' in targets else len(targets)) * closure
             disk = root / 'disk-used'
             used = int(disk.read_text()) if disk.exists() else 0
             options = dict(zip(args, args[1:]))
@@ -158,33 +187,22 @@ if args and args[0] in ('fmt', 'flake', 'build'):
     if os.environ.get('GH_TOKEN_FOR_UPDATES'):
         event('secret-leak')
         sys.exit(95)
+    if c.get('interrupt_verify') and args[0] == 'build' and '.#checks.x86_64-linux.host-b' in args:
+        print('INTERRUPTED_TARGET_CONTEXT', flush=True)
+        os.killpg(os.getpgrp(), signal.SIGKILL)
     print('verification ' + scope + ' ' + args[0] + ' round ' + str(round))
     if c.get('large_logs'):
         print('builder diagnostics ' * c.get('log_repeat', 6000))
-    if c.get('timeout_dependency_verify') and scope == 'dependencies' and (not c.get('late_timeout') or '.#vmChecks.second' in args):
-        print('LATE_TARGET_TIMEOUT_CONTEXT', flush=True)
-        if c.get('late_timeout'):
-            # Leave tee alive to preserve output emitted before termination.
-            os.kill(os.getppid(), signal.SIGKILL)
-            sys.exit(1)
-        os.killpg(os.getpgrp(), signal.SIGKILL)
     fail = c.get('verify_fail')
-    if fail == scope or (scope == 'dependencies' and fail == args[0]) or (fail == 'after-rebase' and round > 1) or (fail == 'before-rebase' and round == 1): sys.exit(1)
-    if c.get('interaction_fail') and scope == 'dependencies' and 'new' in pathlib.Path('home/h82/agents/synthetic-catalog.json').read_text(): sys.exit(1)
+    if fail == scope or (scope == 'dependencies' and fail == args[0]): sys.exit(1)
     event('verified-command', scope=scope, command=args[0], sha=git('rev-parse', 'HEAD'))
     sys.exit(0)
 raise SystemExit('unexpected nix arguments: ' + repr(args))
 '''
 
-import copy
-import os
-import re
-import shutil
-import tempfile
-
 
 class Fixture:
-    def __init__(self, workflow, publisher, verifier, part='all', event='workflow_dispatch', **controls):
+    def __init__(self, workflow, publisher, verifier, reporter, part='all', event='workflow_dispatch', **controls):
         self.temp = tempfile.TemporaryDirectory(prefix='update-workflow-')
         self.root = Path(self.temp.name)
         self.repo = self.root / 'checkout'
@@ -207,11 +225,14 @@ class Fixture:
             'home/h82/agents/synthetic-catalog.json': '{"data":[{"id":"old"}]}\n',
             'scripts/ci-update-publish': publisher,
             'scripts/ci-update-verify': verifier,
+            'scripts/ci-update-report': reporter,
         }
         for name, content in files.items():
             path = self.repo / name
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_text(content)
+        for name in ('scripts/ci-update-publish', 'scripts/ci-update-verify', 'scripts/ci-update-report'):
+            (self.repo / name).chmod(0o755)
         self.call('-C', str(self.repo), 'add', '.')
         self.call('-C', str(self.repo), 'commit', '-qm', 'fixture baseline')
         self.call('-C', str(self.repo), 'push', '-q', 'origin', 'main')
@@ -223,15 +244,6 @@ class Fixture:
             (self.repo / 'feature.txt').write_text('must not publish')
             self.call('-C', str(self.repo), 'add', 'feature.txt')
             self.call('-C', str(self.repo), 'commit', '-qm', 'feature-only work')
-        self.reconcile_branch = 'update-dependencies-fix-1729-1'
-        self.old_branch = controls.get('open_branch', 'update-dependencies-fix')
-        if controls.get('open_pr') or controls.get('query_error') or controls.get('closed_pr'):
-            self.call('-C', str(self.other), 'checkout', '-qb', self.old_branch)
-            (self.other / 'human-fix').write_text('preserve')
-            self.call('-C', str(self.other), 'add', '.')
-            self.call('-C', str(self.other), 'commit', '-qm', 'human reconciliation fix')
-            self.call('-C', str(self.other), 'push', '-q', 'origin', self.old_branch)
-            self.fix_head = self.call('--git-dir', str(self.origin), 'rev-parse', self.old_branch).strip()
         self.controls = dict(controls, git=self.git, other=str(self.other))
         (self.control / 'control.json').write_text(json.dumps(self.controls))
         self.bin = self.root / 'bin'
@@ -240,14 +252,30 @@ class Fixture:
             path = self.bin / name
             path.write_text(STUB.replace('PYTHON', sys.executable, 1))
             path.chmod(0o755)
-        self.env.update(PATH=str(self.bin) + os.pathsep + os.environ['PATH'], TEST_CONTROL=str(self.control), GITHUB_WORKSPACE=str(self.repo), RUNNER_TEMP=str(self.root / 'runner'), GITHUB_STEP_SUMMARY=str(self.root / 'summary'), GITHUB_REPOSITORY='example/dotfiles', GITHUB_RUN_ID='1729', GITHUB_RUN_ATTEMPT='1')
+        self.env.update(
+            PATH=str(self.bin) + os.pathsep + os.environ['PATH'],
+            TEST_CONTROL=str(self.control),
+            GITHUB_WORKSPACE=str(self.repo),
+            RUNNER_TEMP=str(self.root / 'runner'),
+            GITHUB_STEP_SUMMARY=str(self.root / 'summary'),
+            GITHUB_SERVER_URL='https://github.com',
+            GITHUB_REPOSITORY='example/dotfiles',
+            GITHUB_RUN_ID='1729',
+            GITHUB_RUN_ATTEMPT='1',
+        )
         Path(self.env['RUNNER_TEMP']).mkdir()
         self.secrets = {'GH_TOKEN_FOR_UPDATES': 'fake-update-token'}
-        if self.controls.get('missing_token'): del self.secrets['GH_TOKEN_FOR_UPDATES']
+        if self.controls.get('missing_token'):
+            del self.secrets['GH_TOKEN_FOR_UPDATES']
         self.workflow = workflow
         self.part = part
         self.event = event
         self.steps = {}
+        self.job_steps = {}
+        self.job_outputs = {}
+        self.job_outcomes = {}
+        self.jobs_run = []
+        self.job_ok = True
         self.ok = True
         self.cancelled = False
         self.log = ''
@@ -260,38 +288,53 @@ class Fixture:
             self.call('-C', str(repo), 'config', key, value)
 
     def value(self, key):
-        if key == 'inputs.part': return self.part
-        if key == 'github.event_name': return self.event
-        if key == 'github.token': return 'fake-read-token'
-        if key == 'runner.temp': return self.env['RUNNER_TEMP']
-        if key.startswith('secrets.'): return self.secrets.get(key.split('.')[1], '')
+        if key == 'inputs.part':
+            return self.part
+        if key == 'github.event_name':
+            return self.event
+        if key == 'github.token':
+            return 'fake-read-token'
+        if key == 'runner.temp':
+            return self.env['RUNNER_TEMP']
+        if key.startswith('secrets.'):
+            return self.secrets.get(key.split('.')[1], '')
         if key.startswith('steps.'):
             _, step, *rest = key.split('.')
             item = self.steps.get(step, {'outcome': 'skipped', 'outputs': {}})
-            if rest == ['outcome']: return item['outcome']
-            if len(rest) == 2 and rest[0] == 'outputs': return item['outputs'].get(rest[1], '')
+            if rest == ['outcome']:
+                return item['outcome']
+            if len(rest) == 2 and rest[0] == 'outputs':
+                return item['outputs'].get(rest[1], '')
+        if key.startswith('needs.'):
+            _, job, kind, output = key.split('.')
+            if kind == 'outputs':
+                return self.job_outputs.get(job, {}).get(output, '')
         raise AssertionError('unknown Actions context: ' + key)
 
     def expression(self, expression):
         expression = expression.strip().removeprefix('${{').removesuffix('}}').strip()
         explicit_status = any(x in expression for x in ('cancelled()', 'success()', 'failure()', 'always()'))
-        expression = expression.replace('!cancelled()', repr(not self.cancelled)).replace('cancelled()', repr(self.cancelled)).replace('always()', 'True').replace('success()', repr(self.ok)).replace('failure()', repr(not self.ok))
+        expression = expression.replace('!cancelled()', repr(not self.cancelled)).replace('cancelled()', repr(self.cancelled)).replace('always()', 'True').replace('success()', repr(self.job_ok)).replace('failure()', repr(not self.job_ok))
+        expression = re.sub(r'\bneeds\.[\w-]+\.outputs\.[\w-]+\b', lambda m: repr(self.value(m[0])), expression)
         expression = re.sub(r'\b(?:steps\.[\w-]+\.(?:outputs\.[\w-]+|outcome)|inputs\.part|github\.(?:event_name|token)|runner\.temp|secrets\.[\w-]+)\b', lambda m: repr(self.value(m[0])), expression)
         expression = expression.replace('&&', ' and ').replace('||', ' or ')
-        return bool(eval(expression, {'__builtins__': {}}, {})) and (explicit_status or self.ok)
+        return bool(eval(expression, {'__builtins__': {}}, {})) and (explicit_status or self.job_ok)
 
     def expand(self, text):
         return re.sub(r'\$\{\{\s*(.*?)\s*\}\}', lambda m: self.value(m[1].strip()), str(text))
 
-    def run(self):
-        job = self.workflow['jobs']['update-dependencies']
-        if not self.expression(job.get('if', 'True')): return self
+    def run_job(self, name, job):
+        self.jobs_run.append(name)
+        self.job_ok = True
+        self.job_steps[name] = {}
         env = dict(self.env)
         env.update({key: self.expand(value) for key, value in job.get('env', {}).items()})
         for index, step in enumerate(job['steps']):
-            name = step.get('id', str(index))
+            step_id = step.get('id', str(index))
             if not self.expression(step.get('if', 'True')):
-                self.steps[name] = {'outcome': 'skipped', 'outputs': {}}
+                item = {'outcome': 'skipped', 'outputs': {}}
+                self.steps[step_id] = item
+                self.job_steps[name][step_id] = item
                 continue
             if 'uses' in step:
                 if step['uses'].startswith('actions/checkout@'):
@@ -299,19 +342,41 @@ class Fixture:
                     self.call('-C', str(self.repo), 'checkout', '-qB', step['with']['ref'], 'origin/main')
                 elif not step['uses'].startswith('cachix/install-nix-action@'):
                     raise AssertionError('unhandled action: ' + step['uses'])
+                item = {'outcome': 'success', 'outputs': {}}
+                self.steps[step_id] = item
+                self.job_steps[name][step_id] = item
                 continue
-            output = self.root / ('output-' + name)
+            output = self.root / ('output-' + name + '-' + step_id)
             output.touch()
             step_env = dict(env, GITHUB_OUTPUT=str(output))
             step_env.update({key: self.expand(value) for key, value in step.get('env', {}).items()})
             cwd = self.expand(step.get('working-directory', str(self.repo)))
             result = subprocess.run(['bash', '--noprofile', '--norc', '-eo', 'pipefail', '-c', step['run']], cwd=cwd, env=step_env, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, start_new_session=True)
-            self.log += '\n' + step.get('name', name) + ':\n' + result.stdout
-            self.steps[name] = {'outcome': 'success' if result.returncode == 0 else 'failure', 'outputs': dict(line.split('=', 1) for line in output.read_text().splitlines() if '=' in line)}
-            if result.returncode and not step.get('continue-on-error', False): self.ok = False
-            if name == 'synthetic_catalog' and self.controls.get('cancel_after_catalog'):
-                self.cancelled = True
+            self.log += '\n' + step.get('name', step_id) + ':\n' + result.stdout
+            item = {'outcome': 'success' if result.returncode == 0 else 'failure', 'outputs': dict(line.split('=', 1) for line in output.read_text().splitlines() if '=' in line)}
+            self.steps[step_id] = item
+            self.job_steps[name][step_id] = item
+            if result.returncode and not step.get('continue-on-error', False):
+                self.job_ok = False
                 self.ok = False
+            if step_id == 'synthetic_catalog' and self.controls.get('cancel_after_catalog'):
+                self.cancelled = True
+                self.job_ok = False
+                self.ok = False
+        self.job_outcomes[name] = 'success' if self.job_ok else 'failure'
+
+    def run(self):
+        update = self.workflow['jobs']['update-dependencies']
+        if self.expression(update.get('if', 'True')):
+            self.run_job('update-dependencies', update)
+            self.job_outputs['update-dependencies'] = {key: self.expand(value) for key, value in update.get('outputs', {}).items()}
+        else:
+            self.job_outcomes['update-dependencies'] = 'skipped'
+        verify = self.workflow['jobs']['verify-main']
+        if self.expression(verify.get('if', 'True')):
+            self.run_job('verify-main', verify)
+        else:
+            self.job_outcomes['verify-main'] = 'skipped'
         return self
 
     @property
@@ -329,8 +394,8 @@ class Fixture:
         self.temp.cleanup()
 
 
-def exercise(workflow, publisher, verifier, name, assertion, **options):
-    fixture = Fixture(workflow, publisher, verifier, **options)
+def exercise(workflow, publisher, verifier, reporter, name, assertion, **options):
+    fixture = Fixture(workflow, publisher, verifier, reporter, **options)
     try:
         fixture.run()
         assert not fixture.events_of('secret-leak'), 'verification inherited a secret'
@@ -348,16 +413,27 @@ def require(condition, message):
     assert condition, message
 
 
-def verify_before_push(f):
-    verified = {}
-    for event in f.events:
-        if event['kind'] == 'verified-command':
-            key = (event['sha'], event['scope'])
-            verified.setdefault(key, set()).add(event['command'])
-        if event['kind'] == 'pushed':
-            catalog = verified.get((event['sha'], 'catalogs'), set()) == {'build'}
-            dependencies = verified.get((event['sha'], 'dependencies'), set()) == {'fmt', 'flake', 'build'}
-            require(catalog or dependencies, 'pushed SHA was not verified')
+def publish_precedes_verification(f):
+    pushes = f.events_of('pushed')
+    verifies = f.events_of('verify')
+    require(pushes, 'nothing was published')
+    require(verifies, 'published main was not verified')
+    kinds = [event['kind'] for event in f.events]
+    require(max(i for i, kind in enumerate(kinds) if kind == 'pushed') < min(i for i, kind in enumerate(kinds) if kind == 'verify'), 'verification ran before publication')
+    main_sha = f.call('--git-dir', str(f.origin), 'rev-parse', 'main').strip()
+    require(all(event['sha'] == main_sha for event in verifies), 'verification did not run on published main')
+    require(f.steps['verify']['outcome'] == 'success', 'post-publication verification did not pass')
+    require(f.job_outcomes.get('verify-main') == 'success', 'verify-main did not succeed')
+
+
+def no_pr_operations(f):
+    require(not [e for e in f.events_of('gh') if e['args'][:1] == ['pr']], 'workflow performed a PR operation')
+
+
+def issue_body(f):
+    path = f.control / 'issue-body.md'
+    require(path.is_file(), 'verification failure did not report an issue')
+    return path.read_text()
 
 
 def bounded_verification(f):
@@ -365,180 +441,226 @@ def bounded_verification(f):
     builds = [e for e in f.events_of('verify') if e['scope'] == 'dependencies' and e['command'] == 'build']
     targets = [a for e in builds for a in e['args'] if a.startswith('.#')]
     require(sorted(targets) == sorted(['.#checks.x86_64-linux.' + n for n in ('light', 'host-a', 'host-b')] + ['.#vmChecks.' + n for n in ('first', 'second')]), 'individual verification skipped or duplicated a check or VM test')
-    verify_before_push(f)
+    publish_precedes_verification(f)
 
 
-def behavioral_tests(workflow, publisher, verifier):
+def behavioral_tests(workflow, publisher, verifier, reporter):
     def happy(f):
         require(f.ok, 'successful workflow failed')
+        require(f.job_outcomes['update-dependencies'] == 'success', 'publication job failed')
         require('new' in f.remote('home/h82/agents/synthetic-catalog.json'), 'snapshot was not published')
         require('updated dependency' in f.remote('tracked.txt'), 'dependency was not published')
-        verify_before_push(f)
-    exercise(workflow, publisher, verifier, 'all parts publish catalog before dependencies', happy)
+        publish_precedes_verification(f)
+        no_pr_operations(f)
+    exercise(workflow, publisher, verifier, reporter, 'all parts publish directly, then verify-main checks main', happy)
+
     for part, selected in [('catalogs', 'synthetic-fetch'), ('dependencies', 'dependency-update')]:
         def selection(f, selected=selected):
             require(f.ok, 'selected run failed')
             other = 'dependency-update' if selected == 'synthetic-fetch' else 'synthetic-fetch'
             require(bool(f.events_of(selected)), 'manual selection did not run its part')
             require(not f.events_of(other), 'manual selection ran another producer')
-        exercise(workflow, publisher, verifier, 'manual ' + part, selection, part=part)
-    exercise(workflow, publisher, verifier, 'scheduled all-parts run', happy, part='', event='schedule')
-    exercise(workflow, publisher, verifier, 'all checks and VMs fit a bounded runner disk', bounded_verification, part='dependencies', bounded_disk=True)
+            publish_precedes_verification(f)
+        exercise(workflow, publisher, verifier, reporter, 'manual ' + part, selection, part=part)
+    exercise(workflow, publisher, verifier, reporter, 'scheduled all-parts run', happy, part='', event='schedule')
+    exercise(workflow, publisher, verifier, reporter, 'all checks and VMs fit a bounded runner disk after publication', bounded_verification, part='dependencies', bounded_disk=True)
+
     def cancelled(f):
         require(not f.events_of('push-attempt'), 'cancelled run reached publication')
         require(f.steps['prepare_dependencies']['outcome'] == 'skipped', 'cancelled run started another producer')
-    exercise(workflow, publisher, verifier, 'cancellation stops publication and cleans candidate worktrees', cancelled, cancel_after_catalog=True)
+        require(not f.events_of('verify'), 'cancelled run verified main')
+        require('verify-main' not in f.jobs_run, 'cancelled run started verify-main')
+    exercise(workflow, publisher, verifier, reporter, 'cancellation stops publication and verify-main', cancelled, cancel_after_catalog=True)
+
     def no_changes(f):
         require(f.ok, 'no-change workflow failed')
         require(not f.events_of('verify') and not f.events_of('push-attempt'), 'no-change run verified or pushed')
-    exercise(workflow, publisher, verifier, 'no candidates skip verification and publication', no_changes, deps_change=False, catalog_change=False)
+        require(f.job_outputs['update-dependencies']['published'] == 'false', 'no-change run reported publication')
+        require('verify-main' not in f.jobs_run, 'no-change run started verify-main')
+    exercise(workflow, publisher, verifier, reporter, 'no candidates skip publication and verify-main', no_changes, deps_change=False, catalog_change=False)
+
     def catalog_failure(f):
         require(not f.ok, 'catalog failure was hidden')
+        require(f.job_outcomes['update-dependencies'] == 'failure', 'catalog failure did not fail the update job')
         require('old' in f.remote('home/h82/agents/synthetic-catalog.json'), 'failed catalog leaked')
         require('updated dependency' in f.remote('tracked.txt'), 'catalog failure blocked dependency publication')
-    exercise(workflow, publisher, verifier, 'catalog fetch failure does not block dependencies', catalog_failure, catalog_fetch_fail=True)
-    exercise(workflow, publisher, verifier, 'catalog verification failure does not block dependencies', catalog_failure, verify_fail='catalogs')
+        publish_precedes_verification(f)
+    exercise(workflow, publisher, verifier, reporter, 'catalog fetch failure does not block dependencies or verification', catalog_failure, catalog_fetch_fail=True)
+
     def synthetic_published(f):
         require(f.ok, 'a successful Synthetic catalog refresh failed the workflow')
         require('new' in f.remote('home/h82/agents/synthetic-catalog.json'), 'Synthetic snapshot was not published')
         log = f.call('--git-dir', str(f.origin), 'log', '--format=%s', f'{f.base}..main').splitlines()
         require(log == ['chore(agents): refresh the synthetic catalog snapshot'], 'the Synthetic snapshot needs its own commit: ' + repr(log))
-        require(f.events_of('synthetic-fetch') and f.events_of('verify'), 'Synthetic snapshot change was not verified')
-        verify_before_push(f)
-    exercise(workflow, publisher, verifier, 'a Synthetic snapshot change alone publishes after verification', synthetic_published, part='catalogs', deps_change=False)
-    def dependency_failure(f):
-        require(not f.ok, 'dependency failure was hidden')
-        require(f.steps['publish_dependencies']['outputs'].get('failure_stage') == 'verification', 'unchanged-main failure lost its verification stage')
-        require('new' in f.remote('home/h82/agents/synthetic-catalog.json'), 'dependency failure blocked catalog publication')
-        require('base dependency' in f.remote('tracked.txt'), 'failed dependency leaked to main')
-        require(any(e['args'][:2] == ['pr', 'create'] for e in f.events_of('gh')), 'dependency failure did not reconcile')
-        require('updated dependency' in f.remote('tracked.txt', f.reconcile_branch), 'reconciliation lost dependency candidate')
-        diff = f.call('--git-dir', str(f.origin), 'diff', '--name-only', f'main...{f.reconcile_branch}').splitlines()
-        require(diff == ['tracked.txt'], 'reconciliation contains catalog or logs: ' + repr(diff))
-        logs = f.root / 'runner/updates/dependencies-logs/1'
-        require('dependencies fmt' in (logs / 'fmt.log').read_text(), 'format log was lost')
-        require('dependencies flake' in (logs / 'check.log').read_text(), 'flake log was lost')
-        require('dependencies build' in (logs / 'vmChecks-first.log').read_text() and 'dependencies build' not in (logs / 'check.log').read_text(), 'VM and flake logs were mixed')
-        require(len([e for e in f.events_of('verify') if e['scope'] == 'dependencies' and e['command'] == 'build']) == 5, 'a failed check skipped remaining checks or VM tests')
-    for target in ('fmt', 'flake', 'build'):
-        exercise(workflow, publisher, verifier, 'individual dependency verification failure: ' + target, dependency_failure, verify_fail=target)
-    exercise(workflow, publisher, verifier, 'catalog/dependency interaction failure retains catalog and reconciles dependencies', dependency_failure, interaction_fail=True)
+        require(f.events_of('synthetic-fetch'), 'Synthetic snapshot change was not fetched')
+        publish_precedes_verification(f)
+    exercise(workflow, publisher, verifier, reporter, 'a Synthetic snapshot change publishes before verification', synthetic_published, part='catalogs', deps_change=False)
+
+    def verification_failure(f, target):
+        require(not f.ok, 'post-publication verification failure was hidden')
+        require(f.job_outcomes['update-dependencies'] == 'success', 'verification failure changed the publication outcome')
+        require('updated dependency' in f.remote('tracked.txt'), 'verification failure removed the published dependency')
+        require(f.steps['verify']['outcome'] == 'failure', 'verify-main did not fail')
+        require(f.job_outcomes['verify-main'] == 'failure', 'verify-main failure was hidden')
+        require(f.steps['report']['outcome'] == 'success', 'verification failure was not reported')
+        body = issue_body(f)
+        require('## Post-publication verification failed' in body, 'issue body lost its heading')
+        require('https://github.com/example/dotfiles/actions/runs/1729' in body, 'issue body lost its run link')
+        require(target in body, 'issue body omitted the failed check: ' + target)
+        no_pr_operations(f)
+    for target, marker in [('fmt', '`fmt`'), ('flake', '`check`'), ('build', '`checks.x86_64-linux-light`')]:
+        exercise(workflow, publisher, verifier, reporter, 'post-publication verification failure: ' + target, lambda f, marker=marker: verification_failure(f, marker), verify_fail=target)
+
     def discovery_failure(f):
         require(not f.ok, 'target discovery failure was hidden')
+        require(f.job_outcomes['update-dependencies'] == 'success', 'discovery failure changed the publication outcome')
+        require('updated dependency' in f.remote('tracked.txt'), 'discovery failure removed the published dependency')
         marker = 'target discovery failed for ' + f.controls['eval_fail']
-        require(marker in (f.control / 'pr-body.md').read_text() and marker in (f.root / 'summary').read_text(), 'target discovery error was omitted from failure reports')
+        require(marker in issue_body(f), 'target discovery error was omitted from the issue')
+        require(marker in (f.root / 'summary').read_text(), 'target discovery error was omitted from the summary')
         require(any(e['command'] == 'build' for e in f.events_of('verify')), 'target discovery failure skipped the independent verification group')
-        require(not f.events_of('push-attempt'), 'target discovery failure published dependencies')
+        no_pr_operations(f)
     for group in ('checks.x86_64-linux', 'vmChecks'):
-        exercise(workflow, publisher, verifier, 'target discovery failure is reported: ' + group, discovery_failure, part='dependencies', eval_fail=group)
+        exercise(workflow, publisher, verifier, reporter, 'target discovery failure is reported: ' + group, discovery_failure, part='dependencies', eval_fail=group)
+
     def bounded_body(f):
-        require(f.steps['reconcile']['outcome'] == 'success', 'large logs prevented reconciliation')
-        body = (f.control / 'pr-body.md').read_text()
-        require(len(body) <= 65536 and 'https://github.com/example/dotfiles/actions/runs/1729' in body, 'reconciliation body lost its bound or full-log link')
-        require('Push a fix to this branch' in body, 'truncation removed repair instructions')
-        before_link = body.split('Full logs: [workflow run](')[0]
-        require(sum(line.startswith('```') for line in before_link.splitlines()) % 2 == 0, 'run link is inside an unclosed code fence')
+        require(f.steps['report']['outcome'] == 'success', 'large logs prevented issue reporting')
+        body = issue_body(f)
+        require(len(body) <= 65536 and 'https://github.com/example/dotfiles/actions/runs/1729' in body, 'issue body lost its bound or full-log link')
+        require('Repair them in a follow-up change' in body, 'truncation removed repair instructions')
+        require(f.job_outcomes['update-dependencies'] == 'success', 'large-log verification failure changed the publication outcome')
+        require('updated dependency' in f.remote('tracked.txt'), 'large-log verification failure removed the published dependency')
         summary = f.root / 'summary'
         require(summary.stat().st_size < 1024 ** 2 and 'workflow run' in summary.read_text(), 'verbose failures overflowed the step summary or lost its run link')
-        require(not f.events_of('push-attempt'), 'failed verification published dependencies')
-    exercise(workflow, publisher, verifier, 'large failure logs still open a reconciliation PR', bounded_body, part='dependencies', verify_fail='build', large_logs=True, log_repeat=60000)
+        no_pr_operations(f)
+    exercise(workflow, publisher, verifier, reporter, 'large failure logs stay bounded in the issue and summary', bounded_body, part='dependencies', verify_fail='build', large_logs=True, log_repeat=60000)
+
     def update_failure(f):
         require(not f.ok, 'updater failure was hidden')
+        require(f.job_outcomes['update-dependencies'] == 'failure', 'updater failure did not fail the update job')
         require('new' in f.remote('home/h82/agents/synthetic-catalog.json'), 'failed updater blocked catalog')
         require('base dependency' in f.remote('tracked.txt'), 'partial updater output leaked')
-    exercise(workflow, publisher, verifier, 'partial failed updater state stays isolated', update_failure, deps_update_fail=True)
-    def preserved(f):
-        require(not f.ok, 'verification failure was hidden')
-        require(f.call('--git-dir', str(f.origin), 'rev-parse', f.old_branch).strip() == f.fix_head, 'human fix was overwritten')
-        require(any(e['args'][:2] == ['pr', 'edit'] for e in f.events_of('gh')), 'open PR did not receive logs')
-    exercise(workflow, publisher, verifier, 'existing reconciliation preserves human commits', preserved, verify_fail='fmt', open_pr=True)
-    exercise(workflow, publisher, verifier, 'existing numbered reconciliation preserves human commits', preserved, verify_fail='fmt', open_pr=True, open_branch='update-dependencies-fix-1700-1')
-    def closed(f):
-        require(f.call('--git-dir', str(f.origin), 'rev-parse', f.old_branch).strip() == f.fix_head, 'closed PR branch was overwritten')
-        require('updated dependency' in f.remote('tracked.txt', f.reconcile_branch), 'new reconciliation lost dependency candidate')
-        require(any(e['args'][:2] == ['pr', 'create'] for e in f.events_of('gh')), 'closed PR prevented new reconciliation')
-    exercise(workflow, publisher, verifier, 'closed reconciliation branch is retained while a new PR is created', closed, verify_fail='fmt', closed_pr=True)
-    def query_failed(f):
-        require(not f.ok, 'failed PR query was hidden')
-        require(f.call('--git-dir', str(f.origin), 'rev-parse', 'update-dependencies-fix').strip() == f.fix_head, 'failed query overwrote branch')
-        require(not any(e['args'][:2] in (['pr', 'edit'], ['pr', 'create']) for e in f.events_of('gh')), 'failed query wrote PR')
-    exercise(workflow, publisher, verifier, 'failed PR lookup is fail-closed', query_failed, verify_fail='fmt', query_error=True)
+        require(f.job_outcomes['verify-main'] == 'success', 'catalog publication did not verify main')
+    exercise(workflow, publisher, verifier, reporter, 'partial failed updater state stays isolated', update_failure, deps_update_fail=True)
+
+    def existing_issue(f):
+        require((f.control / 'issue-edited').read_text() == '7', 'existing verification issue was not updated')
+        require(not (f.control / 'issue-created').exists(), 'existing verification issue was duplicated')
+        require('## Post-publication verification failed' in issue_body(f), 'existing issue lost the failure report')
+        no_pr_operations(f)
+    exercise(workflow, publisher, verifier, reporter, 'existing open verification issue is updated', existing_issue, verify_fail='fmt', existing_issue=True)
+
+    def new_issue(f):
+        require((f.control / 'issue-created').read_text() == 'chore(deps): main verification failed', 'new verification issue has the wrong title')
+        require(not (f.control / 'issue-edited').exists(), 'new verification issue edited an unrelated issue')
+        require('## Post-publication verification failed' in issue_body(f), 'new issue lost the failure report')
+        no_pr_operations(f)
+    exercise(workflow, publisher, verifier, reporter, 'unrelated open issues are ignored and a new issue is created', new_issue, verify_fail='fmt')
+
+    def interrupted(f):
+        require(not f.ok, 'interrupted verification was hidden')
+        require(f.job_outcomes['update-dependencies'] == 'success', 'interrupted verification changed the publication outcome')
+        require('updated dependency' in f.remote('tracked.txt'), 'interrupted verification removed the published dependency')
+        body = issue_body(f)
+        require('checks.x86_64-linux-host-b' in body, 'interrupted verification lost the current target')
+        require('https://github.com/example/dotfiles/actions/runs/1729' in body, 'interrupted verification lost its run link')
+        no_pr_operations(f)
+    exercise(workflow, publisher, verifier, reporter, 'interrupted verification reports its current target', interrupted, part='dependencies', interrupt_verify=True)
+
+    def lookup_failed(f):
+        require(not f.ok, 'failed issue lookup was hidden')
+        require(f.job_outcomes['update-dependencies'] == 'success', 'failed issue lookup changed the publication outcome')
+        require('updated dependency' in f.remote('tracked.txt'), 'failed issue lookup removed the published dependency')
+        require(f.steps['report']['outcome'] == 'failure', 'failed issue lookup did not fail the report step')
+        require(not (f.control / 'issue-body.md').exists(), 'failed issue lookup wrote an issue')
+        writes = [e for e in f.events_of('gh') if e['args'][:2] in (['issue', 'create'], ['issue', 'edit'])]
+        require(not writes, 'failed issue lookup attempted an issue write')
+        no_pr_operations(f)
+    exercise(workflow, publisher, verifier, reporter, 'failed issue lookup is fail-closed', lookup_failed, verify_fail='fmt', issue_lookup_fail=True)
+
     def diverged(f):
         require(f.ok, 'diverged publication failed')
-        require(len([e for e in f.events_of('verify') if e['scope'] == 'catalogs']) == 2, 'rebase tree was not verified again')
         require('concurrent' in f.remote('concurrent.txt'), 'concurrent main commit lost')
-        verify_before_push(f)
-    exercise(workflow, publisher, verifier, 'diverged main is rebased and reverified', diverged, part='catalogs', move_fetch=2)
-    def superseded_failure(f):
-        require(f.ok, 'a failure against a superseded base was not retried')
-        require(not any(e['args'][:2] in (['pr', 'create'], ['pr', 'edit']) for e in f.events_of('gh')), 'superseded failure reached reconciliation')
-        rounds = {e['round'] for e in f.events_of('verify') if e['scope'] == 'dependencies'}
-        require(rounds == {1, 2}, 'superseded failure was not reverified exactly once: ' + repr(rounds))
-        require('verification failed' not in (f.root / 'summary').read_text(), 'superseded failure remained in the step summary')
-        require('concurrent' in f.remote('concurrent.txt'), 'concurrent main commit was lost')
-        verify_before_push(f)
-    exercise(workflow, publisher, verifier, 'a failure against a superseded base retries instead of reconciling', superseded_failure, part='dependencies', move_fetch=2, verify_fail='before-rebase')
-    def rebased_failure(f):
-        require(not f.ok, 'post-rebase failure was hidden')
-        require(not f.events_of('push-attempt'), 'failed rebased candidate reached push')
-        require('old' in f.remote('home/h82/agents/synthetic-catalog.json'), 'failed rebased candidate reached main')
-    exercise(workflow, publisher, verifier, 'failed post-rebase verification pushes nothing', rebased_failure, part='catalogs', move_fetch=2, verify_fail='after-rebase')
-    def conflict(f):
-        require(not f.ok and not f.events_of('push-attempt'), 'conflicted candidate was pushed')
-        require(f.steps['publish_catalogs']['outputs']['failure_stage'] == 'rebase', 'conflict was attributed to verification')
-        require('other' in f.remote('home/h82/agents/synthetic-catalog.json'), 'concurrent snapshot was lost')
-    exercise(workflow, publisher, verifier, 'rebase conflicts abort and push nothing', conflict, part='catalogs', move_fetch=2, conflict=True)
+        require(len(f.events_of('push-attempt')) == 1, 'rebase did not avoid a push rejection')
+        publish_precedes_verification(f)
+    for part in ('catalogs', 'dependencies'):
+        exercise(workflow, publisher, verifier, reporter, 'diverged main is rebased before publication: ' + part, diverged, part=part, move_fetch=2)
+
     def rejected(f):
         require(f.ok, 'one rejected push was not recovered')
         require(len(f.events_of('push-attempt')) == 2, 'publisher did not retry exactly once')
-        verify_before_push(f)
-    exercise(workflow, publisher, verifier, 'rejected push reenters rebase and verification', rejected, part='catalogs', race_pushes=1)
+        publish_precedes_verification(f)
+    exercise(workflow, publisher, verifier, reporter, 'rejected push rebases and retries once', rejected, part='catalogs', race_pushes=1)
+
     def twice(f):
         require(not f.ok, 'two rejected pushes succeeded')
+        require(f.job_outcomes['update-dependencies'] == 'failure', 'rejected publication did not fail the update job')
         require(len(f.events_of('push-attempt')) == 2 and not f.events_of('pushed'), 'publisher exceeded retry bound or published rejected candidate')
-    exercise(workflow, publisher, verifier, 'second rejected push fails without another retry', twice, part='catalogs', race_pushes=2)
-    def dependency_recovery(f):
-        require(not f.ok and not f.events_of('pushed'), 'failed dependency candidate reached main')
-        require(any(e['args'][:2] == ['pr', 'create'] for e in f.events_of('gh')), 'failed dependency candidate did not reconcile')
-        require('updated dependency' in f.remote('tracked.txt', f.reconcile_branch), 'reconciliation lost dependency changes')
-        diff = f.call('--git-dir', str(f.origin), 'diff', '--name-only', f'main...{f.reconcile_branch}').splitlines()
-        require(diff == ['tracked.txt'], 'reconciliation contains unrelated files: ' + repr(diff))
-        verify_before_push(f)
-    exercise(workflow, publisher, verifier, 'dependency rebase conflict aborts before reconciliation', dependency_recovery, part='dependencies', move_fetch=2, dependency_conflict=True)
-    exercise(workflow, publisher, verifier, 'second dependency push rejection retains candidate for reconciliation', dependency_recovery, part='dependencies', race_pushes=2)
-    def dependency_timeout(f):
-        dependency_recovery(f)
-        require(f.steps['publish_dependencies']['outputs']['failure_stage'] == 'verification', 'interruption lost its last publication stage')
-        require('Failure stage: verification' in (f.control / 'pr-body.md').read_text(), 'interruption was not reported in reconciliation')
-    exercise(workflow, publisher, verifier, 'forced termination during dependency verification retains reconciliation', dependency_timeout, part='dependencies', timeout_dependency_verify=True)
-    def late_timeout(f):
-        dependency_timeout(f)
-        body = (f.control / 'pr-body.md').read_text()
-        require('LATE_TARGET_TIMEOUT_CONTEXT' in body, 'passing logs displaced interrupted-target diagnostics')
-        require('Push a fix to this branch' in body and len(body) <= 65536, 'interrupted reconciliation lost its instructions or size bound')
-    exercise(workflow, publisher, verifier, 'late interruption keeps target context after verbose passing checks', late_timeout, part='dependencies', timeout_dependency_verify=True, late_timeout=True, large_logs=True)
+        require('verify-main' not in f.jobs_run, 'rejected publication verified main')
+        no_pr_operations(f)
+    exercise(workflow, publisher, verifier, reporter, 'second rejected push fails without another retry', twice, part='catalogs', race_pushes=2)
+
+    def lost_push_response(f):
+        require(f.ok, 'accepted push with lost response failed the workflow')
+        require(f.job_outputs['update-dependencies']['published'] == 'true', 'accepted push with lost response reported no publication')
+        require('updated dependency' in f.remote('tracked.txt'), 'accepted push with lost response missed the dependency')
+        require(f.job_outcomes['verify-main'] == 'success' and f.steps['verify']['outcome'] == 'success', 'accepted push with lost response did not verify main')
+        no_pr_operations(f)
+    exercise(workflow, publisher, verifier, reporter, 'accepted push with lost response still verifies main', lost_push_response, part='dependencies', lost_push_response=True)
+
+    def retry_lost_push_response(f):
+        require(f.ok, 'accepted retry push with lost response failed the workflow')
+        require(f.job_outputs['update-dependencies']['published'] == 'true', 'accepted retry push with lost response reported no publication')
+        require('updated dependency' in f.remote('tracked.txt'), 'accepted retry push with lost response missed the dependency')
+        require('concurrent' in f.remote('concurrent.txt'), 'accepted retry push with lost response lost concurrent main')
+        require(f.job_outcomes['verify-main'] == 'success' and f.steps['verify']['outcome'] == 'success', 'accepted retry push with lost response did not verify main')
+        no_pr_operations(f)
+    exercise(workflow, publisher, verifier, reporter, 'accepted retry push with lost response still verifies main', retry_lost_push_response, part='dependencies', race_pushes=1, lost_push_response=2)
+
+    def setup_failure(f):
+        require(not f.ok, 'verify-main setup failure was hidden')
+        require(f.job_outcomes['update-dependencies'] == 'success', 'verify-main setup failure changed the publication outcome')
+        require(f.steps['report']['outcome'] == 'success', 'verify-main setup failure was not reported')
+        body = issue_body(f)
+        require('No failed checks were recorded' in body, 'setup failure report lost its empty-checks note')
+        require('https://github.com/example/dotfiles/actions/runs/1729' in body, 'setup failure report lost its run link')
+        no_pr_operations(f)
+    exercise(workflow, publisher, verifier, reporter, 'verify-main setup failure still reports an issue', setup_failure, part='dependencies', fail_verify_setup=True)
+
+    def conflict(f):
+        require(not f.ok, 'conflicted candidate was pushed')
+        require(not f.events_of('push-attempt'), 'conflicted candidate reached push')
+        require('verify-main' not in f.jobs_run, 'conflicted candidate verified main')
+        require('other' in f.remote('home/h82/agents/synthetic-catalog.json') if f.part == 'catalogs' else 'concurrent dependency' in f.remote('tracked.txt'), 'concurrent main content was lost')
+        no_pr_operations(f)
+    exercise(workflow, publisher, verifier, reporter, 'catalog rebase conflict aborts and pushes nothing', conflict, part='catalogs', move_fetch=2, conflict=True)
+    exercise(workflow, publisher, verifier, reporter, 'dependency rebase conflict aborts and pushes nothing', conflict, part='dependencies', move_fetch=2, dependency_conflict=True)
+
     def no_token(f):
         require(not f.ok, 'missing push token succeeded')
         require(not f.events_of('push-attempt') and 'GH_TOKEN_FOR_UPDATES' in f.log, 'missing token pushed or was not named')
         require(not f.events_of('verify') and not f.events_of('dependency-update') and not f.events_of('synthetic-fetch'), 'missing push token started expensive maintenance')
-        require(not f.events_of('gh'), 'missing push token attempted reconciliation')
+        require(not f.events_of('gh'), 'missing push token called GitHub')
     for part in ('catalogs', 'dependencies', 'all'):
-        exercise(workflow, publisher, verifier, 'missing push token stops ' + part + ' before maintenance', no_token, part=part, missing_token=True)
+        exercise(workflow, publisher, verifier, reporter, 'missing push token stops ' + part + ' before maintenance', no_token, part=part, missing_token=True)
+
     def feature(f):
         require(f.ok, 'feature dispatch failed')
-        names=f.call('--git-dir',str(f.origin),'ls-tree','--name-only','main').splitlines()
+        names = f.call('--git-dir', str(f.origin), 'ls-tree', '--name-only', 'main').splitlines()
         require('feature.txt' not in names, 'dispatch published feature commits')
-    exercise(workflow, publisher, verifier, 'dispatch checks out main rather than feature commits', feature, part='catalogs', feature_dispatch=True)
+    exercise(workflow, publisher, verifier, reporter, 'dispatch checks out main rather than feature commits', feature, part='catalogs', feature_dispatch=True)
+
     def same_snapshot(f):
         require(f.ok, 'converged snapshot failed')
         require(not f.events_of('push-attempt'), 'snapshot already on main was pushed again')
-    exercise(workflow, publisher, verifier, 'snapshot changed on main during run needs no duplicate push', same_snapshot, part='catalogs', move_fetch=2, same_snapshot=True)
+        require(f.job_outputs['update-dependencies']['published'] == 'false', 'already-applied snapshot reported publication')
+        require('verify-main' not in f.jobs_run, 'already-applied snapshot verified main')
+    exercise(workflow, publisher, verifier, reporter, 'snapshot changed on main during run needs no duplicate push', same_snapshot, part='catalogs', move_fetch=2, same_snapshot=True)
 
 
-
-def mutation_tests(workflow, publisher, verifier):
-    def caught(name, wf, pub, ver, assertion, expected, **options):
-        f = Fixture(wf, pub, ver, **options)
+def mutation_tests(workflow, publisher, verifier, reporter):
+    def caught(name, wf, pub, ver, rep, assertion, expected, **options):
+        f = Fixture(wf, pub, ver, rep, **options)
         try:
             f.run()
             try:
@@ -552,11 +674,14 @@ def mutation_tests(workflow, publisher, verifier):
         print('update-workflow: mutation caught - ' + name)
 
     def no_push(f):
-        require(not f.events_of('push-attempt'), 'failed verification reached push')
-    def no_heavy(f):
+        require(not f.events_of('push-attempt'), 'failed publication reached push')
+
+    def no_verify(f):
         require(not f.events_of('verify'), 'unchanged run performed verification')
+
     def no_duplicate_push(f):
         require(not f.events_of('push-attempt'), 'already-applied snapshot reached push')
+
     def selected_only(f):
         require(not f.events_of('synthetic-fetch'), 'manual dependencies ran catalogs')
 
@@ -566,50 +691,30 @@ def mutation_tests(workflow, publisher, verifier):
         ('VM group skipped', '    build_targets vmChecks', '    :', 'individual verification skipped or duplicated'),
     ]:
         require(before in verifier, 'missing bounded verification mutation anchor: ' + name)
-        caught(name, workflow, publisher, verifier.replace(before, after, 1), bounded_verification, expected, part='dependencies', bounded_disk=True)
-    initial = 'if verify; then'
-    require(initial in publisher, 'missing initial verification mutation anchor')
-    caught('initial verification removed', workflow, publisher.replace(initial, 'if true; then', 1), verifier, verify_before_push, 'pushed SHA was not verified', part='catalogs')
-    anchor = '      verify\n'
-    require(anchor in publisher, 'missing rebase verification mutation anchor')
-    caught('post-rebase verification removed', workflow, publisher.replace(anchor, '      :\n'), verifier, verify_before_push, 'pushed SHA was not verified', part='catalogs', move_fetch=2)
-    call = 'bash "$helpers/ci-update-verify" "$scope" "$logs/$attempt"'
-    require(call in publisher, 'missing verification failure mutation anchor')
-    caught('verification failure ignored', workflow, publisher.replace(call, call + ' || true'), verifier, no_push, 'failed verification reached push', part='catalogs', verify_fail='catalogs')
-    retry = 'before=$(git rev-parse HEAD)\nsync_main\n'
-    require(retry in publisher, 'missing superseded-base retry mutation anchor')
-    def stale_retried(f):
-        require(f.ok, 'a failure against a superseded base was not retried')
-    caught('superseded-base retry removed', workflow, publisher.replace(retry, 'if [ "$verified" -eq 0 ]; then\n  record_stage verification\n  exit 1\nfi\n' + retry, 1), verifier, stale_retried, 'a failure against a superseded base was not retried', part='dependencies', move_fetch=2, verify_fail='before-rebase')
-    summary_reset = 'truncate -s "$summary_size" "$GITHUB_STEP_SUMMARY"'
-    require(summary_reset in publisher, 'missing superseded summary reset mutation anchor')
-    def clean_summary(f):
-        require('verification failed' not in (f.root / 'summary').read_text(), 'superseded failure remained in the step summary')
-    caught('superseded failure summary retained', workflow, publisher.replace(summary_reset, ':', 1), verifier, clean_summary, 'superseded failure remained in the step summary', part='dependencies', move_fetch=2, verify_fail='before-rebase')
-    wf = copy.deepcopy(workflow)
-    step = next(s for s in wf['jobs']['update-dependencies']['steps'] if s.get('id') == 'publish_catalogs')
-    step['if'] = step['if'].replace("steps.synthetic_catalog.outputs.changed == 'true'", "steps.synthetic_catalog.outputs.changed != 'unknown'")
-    caught('no-change gate removed', wf, publisher, verifier, no_heavy, 'unchanged run performed verification', part='catalogs', catalog_change=False)
+        caught(name, workflow, publisher, verifier.replace(before, after, 1), reporter, bounded_verification, expected, part='dependencies', bounded_disk=True)
+
     wf = copy.deepcopy(workflow)
     next(s for s in wf['jobs']['update-dependencies']['steps'] if s.get('id') == 'prepare_catalogs')['if'] = '!cancelled()'
-    caught('manual selection guard removed', wf, publisher, verifier, selected_only, 'manual dependencies ran catalogs', part='dependencies')
-    start = publisher.index('if [ "$(git rev-parse HEAD)" = "$(git rev-parse origin/main)" ]; then')
-    end = publisher.index('\nfi', start) + len('\nfi')
-    caught('already-applied snapshot guard removed', workflow, publisher[:start] + publisher[end:], verifier, no_duplicate_push, 'already-applied snapshot reached push', part='catalogs', move_fetch=2, same_snapshot=True)
+    caught('manual selection guard removed', wf, publisher, verifier, reporter, selected_only, 'manual dependencies ran catalogs', part='dependencies')
+
     wf = copy.deepcopy(workflow)
     step = next(s for s in wf['jobs']['update-dependencies']['steps'] if s.get('id') == 'publish_catalogs')
     step['if'] = step['if'].replace('!cancelled()', 'always()')
-    caught('cancellation guard removed', wf, publisher, verifier, no_push, 'failed verification reached push', cancel_after_catalog=True)
+    caught('cancellation guard removed', wf, publisher, verifier, reporter, no_push, 'failed publication reached push', cancel_after_catalog=True)
+
     wf = copy.deepcopy(workflow)
     step = next(s for s in wf['jobs']['update-dependencies']['steps'] if s.get('id') == 'prepare_dependencies')
     anchor = 'git worktree add --detach "$RUNNER_TEMP/updates/dependencies" origin/main'
     require(anchor in step['run'], 'missing candidate isolation mutation anchor')
     step['run'] = step['run'].replace(anchor, 'git worktree add --detach "$RUNNER_TEMP/updates/dependencies" "$(git -C "$RUNNER_TEMP/updates/catalogs" rev-parse HEAD)"')
+
     def isolated(f):
         require('old' in f.remote('home/h82/agents/synthetic-catalog.json'), 'failed catalog candidate leaked into dependency publication')
-    caught('dependency candidate isolation removed', wf, publisher, verifier, isolated, 'failed catalog candidate leaked', verify_fail='catalogs')
+        require('updated dependency' in f.remote('tracked.txt'), 'dependency publication did not succeed')
+    caught('dependency candidate isolation removed', wf, publisher, verifier, reporter, isolated, 'failed catalog candidate leaked', part='all', race_pushes=2)
+
     wf = copy.deepcopy(workflow)
-    wf['jobs']['update-dependencies']['timeout-minutes'] = 180
+    wf['jobs']['update-dependencies']['timeout-minutes'] = 90
     try:
         policy(wf)
     except AssertionError as error:
@@ -617,6 +722,22 @@ def mutation_tests(workflow, publisher, verifier):
     else:
         raise AssertionError('job timeout mutation survived')
     print('update-workflow: mutation caught - job timeout truncates sequential step budget')
+
+    wf = copy.deepcopy(workflow)
+    wf['jobs']['verify-main']['if'] = wf['jobs']['verify-main']['if'].replace(" && needs.update-dependencies.outputs.published == 'true'", '')
+    caught('verify-main publication guard removed', wf, publisher, verifier, reporter, no_verify, 'unchanged run performed verification', deps_change=False, catalog_change=False)
+
+    wf = copy.deepcopy(workflow)
+    next(s for s in wf['jobs']['verify-main']['steps'] if s.get('id') == 'report')['if'] = "failure() && steps.verify.outcome == 'success'"
+
+    def reported(f):
+        issue_body(f)
+    caught('verification report step disabled', wf, publisher, verifier, reporter, reported, 'verification failure did not report an issue', verify_fail='fmt')
+
+    start = publisher.index('if [ "$(git rev-parse HEAD)" = "$(git rev-parse origin/main)" ]; then')
+    end = publisher.index('\nfi', start) + len('\nfi')
+    caught('already-applied snapshot guard removed', workflow, publisher[:start] + publisher[end:], verifier, reporter, no_duplicate_push, 'already-applied snapshot reached push', part='catalogs', move_fetch=2, same_snapshot=True)
+
     wf = copy.deepcopy(workflow)
     wf['jobs']['update-dependencies'].setdefault('env', {})['UPDATE_ROOT'] = '${{ runner.temp }}/updates'
     with tempfile.TemporaryDirectory(prefix='update-workflow-validation-') as directory:
@@ -631,12 +752,13 @@ if __name__ == '__main__':
     wf = workflow_json(sys.argv[1])
     policy(wf)
     print('update-workflow: policy passed')
-    if len(sys.argv) == 4:
-        pub, ver = (Path(arg).read_text() for arg in sys.argv[2:])
+    if len(sys.argv) == 5:
+        pub, ver, rep = (Path(arg).read_text() for arg in sys.argv[2:5])
         known = json.loads(os.environ.get('UPDATE_CHECK_NAMES', '[]'))
         if known:
-            import shlex
             targets = [word for word in shlex.split(ver) if word.startswith('.#checks.x86_64-linux.')]
             assert targets and all(target.removeprefix('.#checks.x86_64-linux.') in known for target in targets), 'catalog verifier refers to a removed check'
-        behavioral_tests(wf, pub, ver)
-        mutation_tests(wf, pub, ver)
+        behavioral_tests(wf, pub, ver, rep)
+        mutation_tests(wf, pub, ver, rep)
+    elif len(sys.argv) != 2:
+        raise SystemExit('usage: update-workflow.py WORKFLOW [PUBLISHER VERIFIER REPORTER]')
