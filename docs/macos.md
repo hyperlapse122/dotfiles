@@ -302,6 +302,18 @@ The second command reports `0` once the path is excluded.
 
 macOS hosts use Apple's `container` CLI (`modules/darwin/container.nix`), installed via Homebrew's `container` formula. No Podman machine is configured, and no automatic `minikube` cluster runs at login.
 
+### Bubblewrap test command
+
+`macos-bwrap` runs a command in an ephemeral Apple container Linux guest. It mounts the caller's physical current directory at `/workspace`, installs `bubblewrap` in the guest, and runs the command with the caller's uid and gid. The guest is removed when the command exits, and the next run installs the package again.
+
+Run the namespace smoke test from a checkout:
+
+```sh
+macos-bwrap
+```
+
+Put `--` before a command that starts with an option. Run `macos-bwrap --help` for the command contract.
+
 During activation, `macos-container.sh` checks `container system status`:
 
 - If the runtime API is already running, activation leaves the running API and its kernel untouched.

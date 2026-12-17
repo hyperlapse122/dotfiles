@@ -1,0 +1,66 @@
+#!/bin/sh
+set -eu
+
+smoke_command='bwrap --version && bwrap --unshare-all --ro-bind / / true'
+
+usage() {
+  cat <<EOF
+Usage: macos-bwrap [--] [COMMAND [ARG...]]
+       macos-bwrap -h | --help
+
+Run COMMAND in an ephemeral Apple container Linux guest. The current
+directory is mounted at /workspace. The guest installs bubblewrap, then runs
+COMMAND with the caller's uid and gid.
+
+Without COMMAND, run the namespace smoke test:
+  $smoke_command
+EOF
+}
+
+while [ "$#" -gt 0 ]; do
+  case $1 in
+    -h | --help)
+      usage
+      exit 0
+      ;;
+    --)
+      shift
+      break
+      ;;
+    -*)
+      printf 'macos-bwrap: unknown option: %s\n' "$1" >&2
+      usage >&2
+      exit 64
+      ;;
+    *)
+      break
+      ;;
+  esac
+done
+
+if [ "$#" -eq 0 ]; then
+  set -- sh -c "$smoke_command"
+fi
+
+physical_pwd=$(pwd -P)
+uid=$(id -u)
+gid=$(id -g)
+# shellcheck disable=SC2016
+guest_bootstrap='
+set -eu
+uid=$1
+gid=$2
+shift 2
+apt-get update
+DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends bubblewrap util-linux
+HOME=/tmp
+export HOME
+exec setpriv --reuid="$uid" --regid="$gid" --clear-groups -- "$@"
+'
+
+exec container run --rm \
+  --mount "type=bind,source=$physical_pwd,target=/workspace" \
+  --workdir /workspace \
+  --entrypoint /bin/sh \
+  docker.io/library/node:26.12.1-bookworm \
+  -c "$guest_bootstrap" macos-bwrap "$uid" "$gid" "$@"

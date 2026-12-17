@@ -72,6 +72,10 @@
         bash tests/lint-staged-markdown.sh scripts/lint-staged-markdown .githooks/pre-commit .markdownlint-cli2.jsonc "${tomlVersion}" "${lockVersion}" "${nixpkgsVersion}" "${taskRun}"
         touch $out
       '';
+  macos-bwrap = pkgs.runCommand "macos-bwrap-tests" { nativeBuildInputs = [ pkgs.bash ]; } ''
+    bash ${./macos-bwrap.sh} "${self}/scripts/macos-bwrap"
+    touch $out
+  '';
   ci-docs-only-paths =
     pkgs.runCommand "ci-docs-only-paths-tests" { nativeBuildInputs = [ pkgs.bash ]; }
       ''

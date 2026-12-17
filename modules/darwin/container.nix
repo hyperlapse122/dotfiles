@@ -11,6 +11,7 @@ let
   state = pkgs.writeTextDir "macos-container-state.sh" (
     builtins.readFile ../../scripts/macos-container-state.sh
   );
+  bwrap = pkgs.writeScriptBin "macos-bwrap" (builtins.readFile ../../scripts/macos-bwrap);
   scripts = pkgs.symlinkJoin {
     name = "macos-container-setup";
     paths = [
@@ -20,6 +21,8 @@ let
   };
 in
 {
+  environment.systemPackages = [ bwrap ];
+
   # nix-homebrew leaves the prefix root-owned and omits libexec. Homebrew's
   # post-install sandbox can populate it only after root creates these paths.
   system.activationScripts.setup-homebrew.text = lib.mkAfter ''
