@@ -661,6 +661,46 @@
       }
     },
     "ndk": {
+      "27.1.12297006": {
+        "archives": [
+          {
+            "arch": "all",
+            "os": "linux",
+            "sha1": "6fc476b2e57d7c01ac0c95817746b927035b9749",
+            "size": 663976775,
+            "url": "https://dl.google.com/android/repository/android-ndk-r27b-linux.zip"
+          },
+          {
+            "arch": "all",
+            "os": "macosx",
+            "sha1": "c70c9791b0d258858678f6df31c4319140e2926e",
+            "size": 836151734,
+            "url": "https://dl.google.com/android/repository/android-ndk-r27b-darwin.zip"
+          },
+          {
+            "arch": "all",
+            "os": "windows",
+            "sha1": "3bb7efc850cd0af7707854b7e0d5c3b6a7153703",
+            "size": 781495902,
+            "url": "https://dl.google.com/android/repository/android-ndk-r27b-windows.zip"
+          }
+        ],
+        "displayName": "NDK (Side by side) 27.1.12297006",
+        "license": "android-sdk-license",
+        "name": "ndk",
+        "path": "ndk/27.1.12297006",
+        "revision": "27.1.12297006",
+        "revision-details": {
+          "major:0": "27",
+          "micro:2": "12297006",
+          "minor:1": "1"
+        },
+        "type-details": {
+          "element-attributes": {
+            "xsi:type": "ns5:genericDetailsType"
+          }
+        }
+      },
       "28.2.13676358": {
         "archives": [
           {
