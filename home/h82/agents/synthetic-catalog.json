@@ -44,29 +44,6 @@
       ]
     },
     {
-      "id": "hf:deepseek-ai/DeepSeek-V4.1-Flash-1017",
-      "name": "DeepSeek V4.1 Flash 10/17",
-      "input": [
-        "text",
-        "image"
-      ],
-      "contextLength": 524288,
-      "maxOutput": 65536,
-      "cost": {
-        "input": 0.6,
-        "output": 1.2,
-        "cacheRead": 0.03,
-        "cacheWrite": 0
-      },
-      "efforts": [
-        "none",
-        "low",
-        "high",
-        "xhigh",
-        "max"
-      ]
-    },
-    {
       "id": "hf:deepseek-ai/DeepSeek-V4.1-Flash-1214",
       "name": "DeepSeek V4.1 Flash 12/14",
       "input": [
@@ -216,7 +193,7 @@
     },
     {
       "id": "infinite:small:vision",
-      "name": "DeepSeek V4.1 Flash 10/17",
+      "name": "DeepSeek V4.1 Flash 12/14",
       "input": [
         "text",
         "image"
