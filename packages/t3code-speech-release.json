@@ -117,11 +117,29 @@
       "filename": "cohere-transcribe-03-2026-Q8_0.gguf",
       "hash": "sha256-kxkWZjQy/YlUI6QpGoQAIhgCsoiWfKLUNfxeMUHJ5x4="
     },
+    "handy-computer/cohere-transcribe-2.0-gguf": {
+      "repository": "handy-computer/cohere-transcribe-2.0-gguf",
+      "revision": "c5ee570b152bafdede71a08da15a10526d889209",
+      "filename": "cohere-transcribe-2.0-Q8_0.gguf",
+      "hash": "sha256-VUHt8pbRwurHKqKZ1lOtdQ3BFhyJhuGj31YMPxUH2co="
+    },
+    "handy-computer/cohere-transcribe-2.0-nano-gguf": {
+      "repository": "handy-computer/cohere-transcribe-2.0-nano-gguf",
+      "revision": "e964315c3683c5c767418452ccce0819f455ac11",
+      "filename": "cohere-transcribe-2.0-nano-Q8_0.gguf",
+      "hash": "sha256-KvsWvOA+dfLCWu/D28Dquoc0qYpt2zu6UBR9a2/LzYk="
+    },
     "handy-computer/cohere-transcribe-arabic-07-2026-gguf": {
       "repository": "handy-computer/cohere-transcribe-arabic-07-2026-gguf",
       "revision": "715cbe09ca9b60fc1e497db1e4478fa9fcf4ac21",
       "filename": "cohere-transcribe-arabic-07-2026-Q8_0.gguf",
       "hash": "sha256-kQ3lycV/n9iigOFwH5zZb2N2iHjByp5OzyNjil4P7xY="
+    },
+    "handy-computer/gigaam-multilingual-v2-e2e-rnnt-gguf": {
+      "repository": "handy-computer/gigaam-multilingual-v2-e2e-rnnt-gguf",
+      "revision": "900498822f139362454a97a487a9e9778ca57b01",
+      "filename": "gigaam-multilingual-v2-e2e-rnnt-Q8_0.gguf",
+      "hash": "sha256-eRhpLER5rvmKc99CbffQSHkZZ2iA9c5mfYxIRBPPrwM="
     },
     "handy-computer/gigaam-v3-ctc-gguf": {
       "repository": "handy-computer/gigaam-v3-ctc-gguf",
@@ -146,6 +164,12 @@
       "revision": "8f30356b4607ae2d79353ab7dc9e5eea6dc46b48",
       "filename": "gigaam-v3-rnnt-Q8_0.gguf",
       "hash": "sha256-Ew1URQvikiFEsmXZDUU7eB/Cta2u5SoWlUsA82hiAfc="
+    },
+    "handy-computer/gigaam-v4-e2e-rnnt-gguf": {
+      "repository": "handy-computer/gigaam-v4-e2e-rnnt-gguf",
+      "revision": "442d9ac7b0e71f6db48ad8021600a51bf48509c8",
+      "filename": "gigaam-v4-e2e-rnnt-Q8_0.gguf",
+      "hash": "sha256-3r1hebmUi+ulxgwJRCheV39zJhDdUN7hIziE5LRuPik="
     },
     "handy-computer/granite-4.0-1b-speech-gguf": {
       "repository": "handy-computer/granite-4.0-1b-speech-gguf",
@@ -230,6 +254,12 @@
       "revision": "6d44e540bc31b0de1dbe174a3cea87f53a7f22fb",
       "filename": "nemotron-3.5-asr-streaming-0.6b-Q8_0.gguf",
       "hash": "sha256-uUVFsxOzIj/aeyhXpSaB2oE5NcISdkPR6f8MI9mICJw="
+    },
+    "handy-computer/nemotron-labs-unified-asr-0.6b-gguf": {
+      "repository": "handy-computer/nemotron-labs-unified-asr-0.6b-gguf",
+      "revision": "b4e9896606dea32ab54d35ad8751e54864fb1af2",
+      "filename": "nemotron-labs-unified-asr-0.6b-Q8_0.gguf",
+      "hash": "sha256-U69HmgtyTPU6TGCTG6wYCPXO5tPA/lK70poxCtj9Ziw="
     },
     "handy-computer/nemotron-speech-streaming-en-0.6b-gguf": {
       "repository": "handy-computer/nemotron-speech-streaming-en-0.6b-gguf",
@@ -353,9 +383,9 @@
     },
     "handy-computer/whisper-large-v3-turbo-gguf": {
       "repository": "handy-computer/whisper-large-v3-turbo-gguf",
-      "revision": "5eaf945c7978e564bae5b28a5b1639dd93c2bfb1",
+      "revision": "18ada752005f5fddef499256f9a458d0b37a203a",
       "filename": "whisper-large-v3-turbo-Q8_0.gguf",
-      "hash": "sha256-suMMwoa8nzq6TbkJn8dANUNJfAXOcQDQ2DCR3f0loYM="
+      "hash": "sha256-JXqn7JEhwiwWfV4sSePna0ug5uJ+vBMHTroKgPgZAiA="
     },
     "handy-computer/whisper-medium-gguf": {
       "repository": "handy-computer/whisper-medium-gguf",
