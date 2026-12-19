@@ -1,0 +1,46 @@
+#!/usr/bin/env bash
+# Give a GitHub-hosted Ubuntu runner's Nix every free byte before Nix is
+# installed. Nix keeps both the store and its build directories under /nix,
+# and the Linux host closures (CUDA wheels, unfree CUDA redistributables)
+# outgrow the root disk alone. This pools the root disk's free space and the
+# runner's /mnt disk into one LVM volume mounted at /nix.
+set -euo pipefail
+
+# Space left on the root disk for the checkout, runner logs and $RUNNER_TEMP.
+root_reserve_mib=6144
+
+sudo rm -rf /usr/local/lib/android /usr/share/dotnet /usr/local/.ghcup /usr/lib/jvm \
+  /usr/share/swift /opt/hostedtoolcache /opt/ghc
+
+if [ -e /nix ]; then
+  echo "/nix already exists; run this before installing Nix" >&2
+  exit 1
+fi
+if ! command -v pvcreate > /dev/null; then
+  sudo apt-get install -y --no-install-recommends lvm2
+fi
+
+free_mib() {
+  df --block-size=1M --output=avail "$1" | tail -n 1 | tr -d ' '
+}
+
+add_volume() {
+  local image=$1 size_mib=$2
+  sudo fallocate --length "${size_mib}M" "$image"
+  devices+=("$(sudo losetup --find --show "$image")")
+}
+
+devices=()
+add_volume /nix-root.img "$(($(free_mib /) - root_reserve_mib))"
+if mountpoint --quiet /mnt; then
+  add_volume /mnt/nix-mnt.img "$(($(free_mib /mnt) - 512))"
+fi
+
+sudo pvcreate --quiet "${devices[@]}"
+sudo vgcreate --quiet nix "${devices[@]}"
+sudo lvcreate --quiet --yes --extents 100%FREE --name store nix
+sudo mkfs.ext4 -q -m 0 /dev/nix/store
+sudo mkdir /nix
+sudo mount -o noatime /dev/nix/store /nix
+sudo rmdir /nix/lost+found
+df -h / /mnt /nix

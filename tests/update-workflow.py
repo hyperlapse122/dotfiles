@@ -226,12 +226,15 @@ class Fixture:
             'scripts/ci-update-publish': publisher,
             'scripts/ci-update-verify': verifier,
             'scripts/ci-update-report': reporter,
+            # One privileged call, like the real script's first, keeps the
+            # fail_verify_setup sudo count inside verify-main's setup step.
+            'scripts/ci-make-nix-space': '#!/usr/bin/env bash\nsudo true\n',
         }
         for name, content in files.items():
             path = self.repo / name
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_text(content)
-        for name in ('scripts/ci-update-publish', 'scripts/ci-update-verify', 'scripts/ci-update-report'):
+        for name in ('scripts/ci-update-publish', 'scripts/ci-update-verify', 'scripts/ci-update-report', 'scripts/ci-make-nix-space'):
             (self.repo / name).chmod(0o755)
         self.call('-C', str(self.repo), 'add', '.')
         self.call('-C', str(self.repo), 'commit', '-qm', 'fixture baseline')

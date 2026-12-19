@@ -425,9 +425,7 @@ jobs:
           persist-credentials: false
       - name: Make room for NixOS closures
         shell: bash
-        run: |
-          set -euo pipefail
-          sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc
+        run: bash scripts/ci-make-nix-space
       - name: Enable KVM for the Nix builder
         shell: bash
         run: |
