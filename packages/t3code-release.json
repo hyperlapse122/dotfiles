@@ -1,15 +1,15 @@
 {
-  "version": "0.1.16",
+  "version": "0.1.17",
   "platforms": {
     "x86_64-linux": {
       "asset": "T3-Code-x86_64.AppImage",
-      "sha256": "a2ac3008b3335247ec097d3e09d08caf43ce7187fd40f46f930f0d4e4313c8de",
-      "hash": "sha256-oqwwCLMzUkfsCX0+CdCMr0POcYf9QPRvkw8NTkMTyN4="
+      "sha256": "95b89aa63ab319dca5c8179750d07d23b8fbc1ee0d5069101e7a40997e9269c4",
+      "hash": "sha256-lbiapjqzGdylyBeXUNB9I7j7we4NUGkQHnpAmX6SacQ="
     },
     "aarch64-darwin": {
-      "asset": "T3-Code-0.1.16-arm64.zip",
-      "sha256": "872a5a8b8349c1dca75fa4fc1e03ec0ea113a4daa5bd78e504fcf135248d991a",
-      "hash": "sha256-hypai4NJwdynX6T8HgPsDqETpNqlvXjlBPzxNSSNmRo="
+      "asset": "T3-Code-0.1.17-arm64.zip",
+      "sha256": "2cf1599e22c948f8c1a75cb3776fbb6b9f08c648ab62803cba1afc6e503e80b1",
+      "hash": "sha256-LPFZniLJSPjBp1yzd2+7a58IxkirYoA8uhr8blA+gLE="
     }
   }
 }
