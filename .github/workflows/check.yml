@@ -193,7 +193,7 @@ jobs:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
       - &free-host-build-space
         name: Make room for NixOS closures
-        run: sudo rm -rf /usr/local/lib/android /usr/share/dotnet /usr/local/.ghcup /usr/lib/jvm /usr/share/swift /opt/hostedtoolcache
+        run: bash scripts/ci-make-nix-space
       - &skip-android-xr-tooling
         name: Skip the Android XR image and Android Studio
         # The x86_64 XR headset image (about 8 GiB) and Android Studio Canary
