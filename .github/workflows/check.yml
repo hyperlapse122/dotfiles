@@ -212,6 +212,12 @@ jobs:
       - uses: cachix/install-nix-action@13d8dd58da0234aa297dedd986986ccb8e7f3e24
       - name: Build host check shard
         run: nix build --no-link --keep-going --print-build-logs .#checkShards.hosts
+      - &report-store-usage
+        name: Report the largest store paths
+        if: failure()
+        run: |
+          df -h /
+          sudo du -sx /nix/store/* /nix/var/nix/builds 2>/dev/null | sort -n | tail -n 40 | numfmt --field=1 --from-unit=1024 --to=iec
 
   vm-check-names:
     needs: changes
@@ -317,6 +323,7 @@ jobs:
         run: |
           nix build --no-link \
             ".#nixosConfigurations.${TARGET}.config.system.build.toplevel"
+      - *report-store-usage
 
   build-darwin:
     needs: [changes, hosts]
