@@ -26,7 +26,7 @@ let
     opus = model "hf:deepseek-ai/DeepSeek-V4.1-Flash-1214";
     fable = model "hf:moonshotai/Kimi-K3.1-Pro";
     sonnet = model "hf:Amazon-FMR/Ergo";
-    haiku = model "hf:deepseek-ai/DeepSeek-V4.1-Flash-1017";
+    haiku = model "hf:zai-org/GLM-5.3";
   };
 
   # Every model the snapshot serves, from Artificial Analysis: Intelligence
@@ -34,10 +34,8 @@ let
   #   Kimi K3.1 Pro (max)             47, 38.2 min, 68.2%, 25.5%  -> fable
   #   DeepSeek V4.1 Flash 1214 (max)  41, 14.7 min, 53.0%, 28.4%  -> opus
   #   Amazon Ergo                     38,  7.1 min, 49.0%, 28.8%  -> sonnet
-  #   DeepSeek V4.1 Flash 1017 (max)  32, 10.3 min, 32.3%, 28.2%
-  #   DeepSeek V4.1 Flash 1017 (high) 29,  7.8 min                -> haiku
   #   GLM-5.3 (max)                   32, 21.1 min, 40.9%, 21.6%
-  #   GLM-5.3 (low)                   23, 10.1 min
+  #   GLM-5.3 (low)                   23, 10.1 min                -> haiku
   #   GLM-5.3-Flash (max)             28, 35.5 min, 32.8%, 17.2%
   #   Inkling 2 Mini                  20, 20.0 min
   #   Qwen3.8 27B (xhigh)             20, 28.1 min
@@ -45,10 +43,11 @@ let
   #   GLM-4.7-Flash                   unmeasured
   # fable is the strongest model, so its time does not count against it.
   # opus, sonnet and haiku each take the best score at their speed: opus the
-  # strongest model under 15 min, sonnet and haiku the two strongest under
-  # 8 min. GLM-5.3 takes no seat: DeepSeek 1017 matches its score in half the
-  # time at max, and beats its low effort on both. haiku shares DeepSeek's
-  # family with opus, so the four-seat panels hold three families. Artificial
+  # strongest model under 15 min, sonnet the strongest under 8 min, and haiku
+  # the strongest of the rest under 15 min. Synthetic stopped serving DeepSeek
+  # V4.1 Flash 1017, the old haiku, on 2026-12-18; the only other model under
+  # 8 min is gpt-oss-120b, scoring 4, so haiku moves to GLM-5.3 at low. haiku is
+  # now a fourth family, so the four-seat panels hold four families. Artificial
   # Analysis names no effort for Ergo, so the sonnet roles run it at high, the
   # level the old sonnet ran at.
   roles = [
@@ -82,7 +81,7 @@ let
         "opus"
         "fable"
         "sonnet @high"
-        "haiku @high"
+        "haiku @low"
       ];
     }
     {
@@ -91,7 +90,7 @@ let
         "opus"
         "fable"
         "sonnet @high"
-        "haiku @high"
+        "haiku @low"
       ];
     }
     {
@@ -104,7 +103,7 @@ let
         "opus"
         "fable"
         "sonnet @high"
-        "haiku @high"
+        "haiku @low"
       ];
     }
     {
