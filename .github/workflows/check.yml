@@ -217,7 +217,7 @@ jobs:
         if: failure()
         run: |
           df -h /
-          sudo du -sx /nix/store/* /nix/var/nix/builds 2>/dev/null | sort -n | tail -n 40 | numfmt --field=1 --from-unit=1024 --to=iec
+          sudo du -x -d 1 /nix/store /nix/var/nix/builds | sort -n | tail -n 40 | numfmt --field=1 --from-unit=1024 --to=iec
 
   vm-check-names:
     needs: changes
