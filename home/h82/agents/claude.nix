@@ -215,6 +215,11 @@ in
   # rather than the directory leaves agents the user adds untouched.
   home.file.".claude/agents/advice.md".source = ./claude-agents/advice.md;
 
+  # The per-role pstack model sheet /setup-pstack writes. Claude Code only reads
+  # it, through the @ line the shared instructions render into CLAUDE.md, so a
+  # store symlink is safe; rerunning /setup-pstack means editing the source.
+  home.file.".claude/pstack-models.md".source = ./claude/pstack-models.md;
+
   # A running session drops a stream that stalls after a network switch within
   # a minute instead of Claude Code's 180-second default, so it recovers on the
   # next request once the network recovery daemon has the Mac back online.

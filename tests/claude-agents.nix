@@ -10,6 +10,9 @@
   Home Manager user environment, production and bootstrap alike, with the model,
   effort, tool allowlist, and turn bound it is declared with.
 
+  Also asserts that the pstack model sheet reaches ~/.claude/pstack-models.md,
+  which the rendered CLAUDE.md includes with an @ line.
+
   Verifies, per user environment:
   - exactly one enabled Home Manager file targets .claude/agents/advice.md,
     resolved by `target` rather than attribute name, so a retargeted or
@@ -39,6 +42,7 @@ let
 
   agentTarget = ".claude/agents/advice.md";
   agentsDirectory = ".claude/agents";
+  sheetTarget = ".claude/pstack-models.md";
 
   expected = {
     name = "advice";
@@ -63,6 +67,7 @@ let
       agentFiles = targets agentTarget user;
       agentFile = if lib.length agentFiles == 1 then lib.head agentFiles else null;
       directoryFiles = targets agentsDirectory user;
+      sheetFiles = targets sheetTarget user;
       homeFiles = user.home-files or null;
     in
     lib.optionalString (lib.length agentFiles != 1) ''
@@ -71,6 +76,10 @@ let
     ''
     + lib.optionalString (agentFile != null && !(agentFile.enable or false)) ''
       echo ${esc "home.file for ~/${agentTarget} on ${name} is not enabled"} >&2
+      failed=1
+    ''
+    + lib.optionalString (lib.length sheetFiles != 1) ''
+      echo ${esc "expected 1 home.file for ~/${sheetTarget} on ${name}, found ${toString (lib.length sheetFiles)}"} >&2
       failed=1
     ''
     + lib.optionalString (directoryFiles != [ ]) ''
@@ -86,6 +95,10 @@ let
       else
         ''
           agent=${esc "${homeFiles}/${agentTarget}"}
+          if ! grep -qx 'session hook: on' ${esc "${homeFiles}/${sheetTarget}"}; then
+            echo ${esc "~/${sheetTarget} on ${name} is missing or does not keep the session hook on"} >&2
+            failed=1
+          fi
           if [ ! -f "$agent" ]; then
             echo ${esc "~/${agentTarget} is not materialized on ${name}"} >&2
             failed=1

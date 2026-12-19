@@ -118,6 +118,7 @@ def exercise(template, helper, renderer, kind, receipts):
             assert text.startswith('# Orchestration\n'), harness
             assert ('`Workflow`' in text) == (harness == 'claude'), harness
             assert ('Ultracode' in text) == (harness == 'claude'), harness
+            assert ('@~/.claude/pstack-models.md' in text) == (harness == 'claude'), harness
             check_design_rules(text)
             check_design_rule_mutations(text)
             check_receipt(text, receipts, kind, harness)
