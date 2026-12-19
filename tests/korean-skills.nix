@@ -28,6 +28,8 @@ let
     "platform-lenses"
     "toolchain-lenses"
     "project-skills"
+    "gpui-kit"
+    "gpui-kit-design-guides"
   ];
 
   roots = [

@@ -308,6 +308,8 @@ let
           "platform-lenses"
           "toolchain-lenses"
           "project-skills"
+          "gpui-kit"
+          "gpui-kit-design-guides"
         ]
       ) koreanRoots;
       # Resolved targets of enabled entries, not attribute names. The source is
