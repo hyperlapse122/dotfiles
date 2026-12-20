@@ -310,11 +310,11 @@
         "nixpkgs-darwin-x64": "nixpkgs-darwin-x64"
       },
       "locked": {
-        "lastModified": 1797741386,
-        "narHash": "sha256-Oj8k/S1Lh6A8ht42Q2gDFFf9WHyzguunVx95APZjOrg=",
+        "lastModified": 1797763584,
+        "narHash": "sha256-iezrc5TMz+RSipUUfUz29Xj2fFSFiGaLhay5AoQJivU=",
         "owner": "earendil-works",
         "repo": "pi",
-        "rev": "d3930652743c1b3c40fd7478662c58fef7dc12dd",
+        "rev": "43ea3c5f45fb5d223c3e6f9577150848a3475ad4",
         "type": "github"
       },
       "original": {
@@ -430,11 +430,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1796436265,
-        "narHash": "sha256-FvrkC+tXHYwaAMUzBfKDwbQIvxBHfwhRmUEOt8Tr8gc=",
+        "lastModified": 1796704025,
+        "narHash": "sha256-aE8NIdGrZ/b9c6htSyYU7kl9tEXyLayCduCYMewX1Yw=",
         "owner": "Mic92",
         "repo": "sops-nix",
-        "rev": "c60841d57ffe90c58b845298e873b63cca15afdd",
+        "rev": "031cadb3ecf121a36c6808fd920bc7475e4215e7",
         "type": "github"
       },
       "original": {
