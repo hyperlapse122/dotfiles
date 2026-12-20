@@ -23,6 +23,26 @@ in
 {
   environment.systemPackages = [ bwrap ];
 
+  # socktainer serves the Docker Engine API on ~/.socktainer/container.sock.
+  # The container login service owns the API and kernel lifecycle, so
+  # socktainer never starts them; launchd retries until the API is up.
+  launchd.user.agents.socktainer.serviceConfig = {
+    ProgramArguments = [
+      "${config.homebrew.prefix}/bin/socktainer"
+      "--no-auto-start"
+      "--no-docker-context"
+    ];
+    EnvironmentVariables = {
+      HOME = config.my.user.home;
+      PATH = "${config.homebrew.prefix}/bin:/usr/bin:/bin:/usr/sbin:/sbin";
+    };
+    RunAtLoad = true;
+    KeepAlive = true;
+    ThrottleInterval = 30;
+    StandardOutPath = "${config.my.user.home}/Library/Logs/socktainer.log";
+    StandardErrorPath = "${config.my.user.home}/Library/Logs/socktainer.log";
+  };
+
   # nix-homebrew leaves the prefix root-owned and omits libexec. Homebrew's
   # post-install sandbox can populate it only after root creates these paths.
   system.activationScripts.setup-homebrew.text = lib.mkAfter ''

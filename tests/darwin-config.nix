@@ -487,10 +487,23 @@ let
         && !(agents.minikube.enable or false)
         && !(agents.podman-machine-podman-machine-default.enable or false)
         && !(agents.container-environment.enable or false)
-        && !(sessionVariables ? DOCKER_HOST)
         && !(sessionVariables ? REGISTRY_AUTH_FILE)
         && !(activation ? containersAuth)
       ) "${entry.name}: Podman automation reached Darwin")
+      (check (
+        let
+          sock = "${home}/.socktainer/container.sock";
+          argv = config.launchd.user.agents.socktainer.serviceConfig.ProgramArguments or [ ];
+        in
+        lib.elem "docker" pnames
+        && sessionVariables.DOCKER_HOST or null == "unix://${sock}"
+        &&
+          argv == [
+            "${config.homebrew.prefix}/bin/socktainer"
+            "--no-auto-start"
+            "--no-docker-context"
+          ]
+      ) "${entry.name}: the Docker CLI must reach Apple container through the socktainer agent")
       (check (
         !lib.elem "docker-podman-compat" pnames && lib.elem "kubectl" pnames && lib.elem "minikube" pnames
       ) "${entry.name}: keep Kubernetes clients without Docker compatibility")
@@ -536,6 +549,7 @@ let
       (check (lib.all (name: lib.elem name (map (brew: brew.name) config.homebrew.brews)) [
         "aria2"
         "container"
+        "socktainer"
       ]) "${entry.name}: missing overlay formula")
       (check (
         (lib.any (lib.hasInfix "/bin/macos-xcode") rootLines) == production

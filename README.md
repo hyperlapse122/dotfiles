@@ -48,7 +48,7 @@ nr switch
 - **Decisions**: [decide](docs/decide.md) provides a human CLI and private IPC service for typed judgments, using MLX on macOS, CUDA on NVIDIA NixOS, and OpenRouter elsewhere.
 - **Containers and Kubernetes**:
   - **NixOS (`MS-7D91`)**: rootless Podman (`modules/nixos/services/podman.nix`) and a rootless `minikube` service (`modules/nixos/services/minikube.nix`), plus `kubectl`, `kubernetes-helm`, `k9s`, and `minikube`.
-  - **macOS (`MacBook-Pro-Mac17-9`)**: Apple's `container` CLI (`modules/darwin/container.nix`), with `kubectl`, `kubernetes-helm`, and `minikube` as clients only (no Podman machine and no automatic `minikube` cluster).
+  - **macOS (`MacBook-Pro-Mac17-9`)**: Apple's `container` CLI and the Docker CLI through socktainer (`modules/darwin/container.nix`), with `kubectl`, `kubernetes-helm`, and `minikube` as clients only (no Podman machine and no automatic `minikube` cluster).
 
 ## Installation and operation
 
