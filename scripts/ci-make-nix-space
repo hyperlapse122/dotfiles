@@ -1,0 +1,18 @@
+#!/usr/bin/env bash
+# Free a GitHub-hosted Ubuntu runner's root disk for Nix. Nix keeps both the
+# store and its build directories under /nix on that disk, and the Linux host
+# closures (CUDA wheels, unfree CUDA redistributables, Android SDK images)
+# need nearly all of it.
+set -euo pipefail
+
+df -h /
+sudo swapoff -a
+sudo rm -f /mnt/swapfile /swapfile
+sudo docker system prune --all --force > /dev/null
+sudo rm -rf \
+  /opt/az /opt/ghc /opt/google /opt/hostedtoolcache /opt/microsoft /opt/pipx \
+  /usr/lib/firefox /usr/lib/google-cloud-sdk /usr/lib/jvm /usr/lib/mono \
+  /usr/local/.ghcup /usr/local/aws-cli /usr/local/julia* /usr/local/lib/android \
+  /usr/local/lib/node_modules /usr/local/share/chromium /usr/local/share/powershell \
+  /usr/local/share/vcpkg /usr/share/dotnet /usr/share/miniconda /usr/share/swift
+df -h /
