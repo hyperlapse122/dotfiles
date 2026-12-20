@@ -308,10 +308,13 @@ let
       [ "$(step dockerCredHelpers)" = "" ] || bad "the OrbStack credHelpers merge still runs"
       [ "$(step containersAuth)" = "" ] || bad "Podman auth activation reached Darwin"
       vars=$gen/home-path/etc/profile.d/hm-session-vars.sh
-      if grep -Eq '^export (DOCKER_HOST|REGISTRY_AUTH_FILE|TESTCONTAINERS_DOCKER_SOCKET_OVERRIDE)=' "$vars"; then
+      if grep -Eq '^export (REGISTRY_AUTH_FILE|TESTCONTAINERS_DOCKER_SOCKET_OVERRIDE)=' "$vars"; then
         bad "Podman session variables reached Darwin"
       fi
-      [ ! -e "$gen/home-path/bin/docker" ] || bad "Podman docker wrapper reached Darwin"
+      grep -qxF ${lib.escapeShellArg ''export DOCKER_HOST="unix://${user.home.homeDirectory}/.socktainer/container.sock"''} "$vars" \
+        || bad "DOCKER_HOST must name the socktainer socket"
+      [ -e "$gen/home-path/bin/docker" ] && [ ! -e "$gen/home-path/bin/dockerd" ] \
+        || bad "the Docker CLI must be installed without a daemon"
 
       # A plist with its whitespace removed, so a key and its value are adjacent.
       agent() { tr -d ' \t\n' 2>/dev/null < "$gen/LaunchAgents/org.nix-community.home.$1.plist" || true; }
@@ -594,6 +597,7 @@ let
       else
         grep -Eq '^brew "container"(,|$)' "$brewfile" || bad "container formula missing"
         grep -Eq '^brew "aria2"(,|$)' "$brewfile" || bad "aria2 formula missing"
+        grep -Eq '^brew "socktainer"(,|$)' "$brewfile" || bad "socktainer formula missing"
         casks=$(sed -n 's/^cask "\([^"]*\)".*/\1/p' "$brewfile" | sort | tr '\n' ' ')
         [ "$casks" = ${lib.escapeShellArg "${lib.concatStringsSep " " expectedCasks} "} ] \
           || bad "the Brewfile lists casks: $casks"

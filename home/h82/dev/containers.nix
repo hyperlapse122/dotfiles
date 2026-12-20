@@ -57,4 +57,11 @@ lib.mkMerge [
     '';
   })
 
+  # On macOS the Docker CLI talks to Apple container through socktainer
+  # (modules/darwin/container.nix).
+  (lib.mkIf (config.my.kind == "darwin") {
+    home.packages = [ pkgs.docker-client ];
+    home.sessionVariables.DOCKER_HOST = "unix://${config.home.homeDirectory}/.socktainer/container.sock";
+  })
+
 ]

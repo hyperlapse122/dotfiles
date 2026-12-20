@@ -58,6 +58,7 @@ in
     brews = [
       "aria2"
       "container"
+      "socktainer"
     ]
     ++ formulae;
     onActivation = {
