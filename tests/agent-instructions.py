@@ -120,6 +120,8 @@ def exercise(template, helper, renderer, kind, receipts):
             assert ('`Workflow`' in text) == (harness == 'claude'), harness
             assert ('Ultracode' in text) == (harness == 'claude'), harness
             assert ('@~/.claude/pstack-models.md' in text) == (harness == 'claude'), harness
+            assert ("# pstack model configuration" in text) == (harness == "codex"), harness
+            assert "session hook:" not in text
             check_design_rules(text)
             check_design_rule_mutations(text)
             check_receipt(text, receipts, kind, harness)
@@ -159,6 +161,10 @@ def main():
                 assert destination.is_file() and not destination.is_symlink()
                 assert destination.stat().st_size > 0
                 receipt(body(home, harness), receipts, entry['kind'], harness)
+            sheet = Path(entry["sheet"]).read_text()
+            codex = body(home, "codex")
+            models = codex[codex.index("# pstack model configuration"):]
+            assert sheet == models + "session hook: on\n"
 
 
 if __name__ == '__main__':

@@ -7,6 +7,7 @@
 let
   hostFacts = import ../../../../lib/host-facts.nix { inherit lib; };
   renderer = import ../../../../packages/text-template.nix { inherit pkgs; };
+  pstack = import ./pstack.nix { inherit pkgs; };
 
   helper = (import ../../../../packages/agent-tools.nix { inherit pkgs; }).agentInstructions;
   context = pkgs.writeText "agent-instructions-context.json" (
@@ -26,7 +27,7 @@ let
     [
       "${helper}/bin/agent-instructions"
       "--context ${context}"
-      "--template ${./instructions.md.tmpl}"
+      "--template ${pstack.template}"
       "--renderer ${renderer}/bin/text-template"
     ]
     ++ lib.optional (
@@ -43,6 +44,7 @@ let
 in
 {
   home.file = {
+    ".codex/pstack-models.md".text = pstack.sheet;
     ".local/share/nix-config/refresh-agent-instructions".source = refresh;
   };
 
