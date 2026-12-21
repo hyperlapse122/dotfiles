@@ -1,6 +1,6 @@
 # Agent MCP servers
 
-Claude Code, Codex, and pi declare the same eight MCP servers at user scope. Pi and Codex also declare `figma`; Figma's registration endpoint refuses the client name `pi`, so pi signs in with one client registered once for it, while Codex registers itself. Codex alone declares `node_repl` on x86_64 Linux. Each shared server has one definition in `home/h82/agents/`, and each harness module renders it into the entry shape its own file expects.
+Claude Code, Codex, and pi declare the same eight MCP servers at user scope. Pi and Codex also declare `figma`; Figma's registration endpoint refuses the client name `pi`, so pi signs in with one client registered once for it, while Codex registers itself. Codex alone declares `node_repl` on x86_64 Linux and Apple Silicon macOS. Each shared server has one definition in `home/h82/agents/`, and each harness module renders it into the entry shape its own file expects.
 
 | Server | Definition | What it is |
 | --- | --- | --- |

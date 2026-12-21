@@ -171,8 +171,6 @@ let
             figma = {
               inherit (figma) url;
             };
-          }
-          // lib.optionalAttrs (pkgs.stdenv.hostPlatform.system == "x86_64-linux") {
             node_repl.command = lib.getExe nodeRepl;
           };
         }
