@@ -92,14 +92,34 @@ let
     reviewGuidesEnabled = false;
     speechModelId = "divergent";
     speechAcceleration = "divergent";
+    defaultModelSelection = {
+      instanceId = "claudeAgent";
+      model = "claude-opus-5-5";
+      options = [
+        {
+          id = "effort";
+          value = "xhigh";
+        }
+      ];
+    };
+    fallbackModelSelection = {
+      instanceId = "pi";
+      model = "divergent";
+    };
+    textGenerationModelSelection = {
+      instanceId = "pi";
+      model = "divergent";
+    };
     storageCleanup = {
+      browserArtifactsAfterDays = 3;
+      logsAfterDays = 3;
       worktreeKeepWhen = "divergent";
       worktreeSettledAfterDays = 1;
       worktreeOnMerge = false;
       worktreeOnDelete = false;
       worktreeUnchanged = false;
       # Declared nowhere, so the merge must leave it.
-      browserArtifactsAfterDays = 3;
+      activationUnmanaged = "keep";
     };
     agentFeedback.mode = "divergent";
     sourceControlWritingStyle = {
@@ -176,7 +196,7 @@ let
           [ "activationUnmanaged" ]
           [
             "storageCleanup"
-            "browserArtifactsAfterDays"
+            "activationUnmanaged"
           ]
           [
             "sourceControlWritingStyle"
@@ -273,13 +293,14 @@ let
             !(
               (codexEntry.driver or null) == "codex"
               && (codexEntry.enabled or false) == true
+              && (codexEntry.usageAccess or null) == "allowed"
               && (codexEntry.config.homePath or null) == "~/.codex"
               && (codexEntry.config.setupMode or null) != "managed"
               && (codexEntry.config.setupMode or null) != null
             )
           )
           ''
-            echo 'the Codex instance on ${hostName} must be enabled and declare config.homePath "~/.codex" with a non-managed config.setupMode' >&2
+            echo 'the Codex instance on ${hostName} must be enabled, allow usage access, and declare config.homePath "~/.codex" with a non-managed config.setupMode' >&2
             failed=1
           '';
 

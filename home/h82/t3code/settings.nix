@@ -50,7 +50,7 @@
       enableAgentDeviceAccess = true;
       enableDeviceSupport = true;
       githubStarPromptDismissed = true;
-      idleCompaction = "onReturn";
+      idleCompaction = "beforeCacheExpires";
       snoozeLimitedThreads = true;
       autoResumeLimitedThreads = true;
       sidebarAutoSettleKeepPullRequests = true;
@@ -69,6 +69,20 @@
     # `storageCleanup` or beside `mode` keeps its own default instead of being
     # dropped by a replacement.
     setPaths = [
+      {
+        path = [
+          "storageCleanup"
+          "browserArtifactsAfterDays"
+        ];
+        value = 8;
+      }
+      {
+        path = [
+          "storageCleanup"
+          "logsAfterDays"
+        ];
+        value = 8;
+      }
       {
         path = [
           "storageCleanup"
@@ -124,17 +138,51 @@
     # leftover `options` entry from an earlier pick must not survive a change
     # of model.
     own = {
+      defaultModelSelection = {
+        instanceId = "claudeAgent";
+        model = "claude-opus-5-5";
+        options = [
+          {
+            id = "effort";
+            value = "medium";
+          }
+          {
+            id = "fastMode";
+            value = false;
+          }
+        ];
+      };
       speechPostProcessingModelSelection = {
         instanceId = "pi";
         model = "synthetic/hf:thinkingmachines/Inkling-2-Mini";
       };
       fallbackModelSelection = {
-        instanceId = "pi";
-        model = "synthetic/hf:deepseek-ai/DeepSeek-V4.1-Flash-1214";
+        instanceId = "codex";
+        model = "gpt-6.3-astra";
+        options = [
+          {
+            id = "reasoningEffort";
+            value = "low";
+          }
+          {
+            id = "serviceTier";
+            value = "default";
+          }
+        ];
       };
       textGenerationModelSelection = {
-        instanceId = "pi";
-        model = "synthetic/hf:thinkingmachines/Inkling-2-Mini";
+        instanceId = "codex";
+        model = "gpt-6-luna";
+        options = [
+          {
+            id = "reasoningEffort";
+            value = "medium";
+          }
+          {
+            id = "serviceTier";
+            value = "default";
+          }
+        ];
       };
       reviewGuideModelSelection = {
         instanceId = "pi";
@@ -168,6 +216,7 @@
           codex = {
             driver = "codex";
             enabled = true;
+            usageAccess = "allowed";
             config = {
               homePath = "~/.codex";
               setupMode = "existing";
