@@ -32,6 +32,7 @@
 let
   inherit (pkgs) lib;
 
+  codex = import ../packages/codex.nix { inherit pkgs; };
   configurations = import ./lib/configurations.nix { inherit pkgs self; };
   executeActivation = import ./lib/agent-activation.nix { inherit pkgs; };
   mcp = import ./lib/mcp-servers.nix { inherit pkgs lib; };
@@ -224,8 +225,8 @@ let
           echo 'codex package ships no bin/codex executable on ${hostName}' >&2
           failed=1
         fi
-        if [ ${esc (codexPkg.version or "")} != ${esc pkgs.codex.version} ]; then
-          echo 'codex on ${hostName} is ${esc (codexPkg.version or "")}, expected ${esc pkgs.codex.version}' >&2
+        if [ ${esc codexPkg} != ${esc codex} ]; then
+          echo 'codex on ${hostName} is ${esc codexPkg}, expected ${esc codex}' >&2
           failed=1
         fi
       ''}
@@ -320,7 +321,7 @@ pkgs.runCommand "codex-tests"
     printf '%s' ${esc (runtimeSettings.data or "")} >codex-settings.sh
     printf '%s' ${esc (runtimeTrusts.data or "")} >codex-trusts.sh
 
-    python3 - ${esc runtimeHome} ${esc "${pkgs.codex}/bin/codex"} ${esc "${pkgs.bash}/bin/bash"} <<'PY'
+    python3 - ${esc runtimeHome} ${esc "${codex}/bin/codex"} ${esc "${pkgs.bash}/bin/bash"} <<'PY'
     import json
     import os
     from pathlib import Path

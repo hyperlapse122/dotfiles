@@ -15,7 +15,7 @@ Claude Code, Codex, and pi declare the same eight MCP servers at user scope. Pi 
 | `figma` | `figma-server.nix` | `https://mcp.figma.com/mcp`, Figma's remote design context. Pi and Codex declare it; pi signs in with one client registered once for pi. See [Figma](#figma). |
 | `node_repl` | `codex.nix` | Codex runs JavaScript with Node.js. `packages/node-repl.nix` extracts the server from a pinned ChatGPT release without installing the desktop app. |
 
-The dependency workflow updates Codex CLI through the nixpkgs lock and logs its version before and after the update. It refreshes `packages/node-repl-release.json` from OpenAI's Debian index and Homebrew's ChatGPT cask metadata. If the refresh fails, both platforms keep their previous pins.
+The dependency workflow tracks the latest stable `rust-vX.Y.Z` release from `openai/codex`. It updates `packages/codex-release.json` only when both platform archives have SHA256 digests. It refreshes `packages/node-repl-release.json` from OpenAI's Debian index and Homebrew's ChatGPT cask metadata. If the refresh fails, both platforms keep their previous pins.
 
 ## Where each harness reads them
 

@@ -53,6 +53,7 @@ in
   prezto-release =
     pythonScriptCheck "prezto-release" ../scripts/prezto-release
       ./test_prezto_release.py;
+  codex-release = releaseScriptCheck "codex-release" ../scripts/codex-release ./test_codex_release.py;
   node-repl-release =
     releaseScriptCheck "node-repl-release" ../scripts/node-repl-release
       ./test_node_repl_release.py;

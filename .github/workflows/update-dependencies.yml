@@ -130,10 +130,7 @@ jobs:
           }
 
           # 1. Update flake inputs
-          codex_before=$(nix eval --raw --inputs-from . nixpkgs#codex.version)
           nix flake update
-          codex_after=$(nix eval --raw --inputs-from . nixpkgs#codex.version)
-          echo "Codex CLI (nixpkgs): $codex_before -> $codex_after"
 
           # 2. Update agent plugins. Each edit is scoped to the plugin's own
           # block of the pin file, which holds every plugin's tag and revision.
@@ -175,6 +172,7 @@ jobs:
           # 4. Update Claude Code
           update_harness_release claude-code "Claude Code" packages/claude-code-manifest.json
 
+          update_harness_release codex "Codex CLI" packages/codex-release.json
           update_harness_release node-repl "Codex node_repl" packages/node-repl-release.json
 
           # 5. Update the Android SDK pin
@@ -278,6 +276,7 @@ jobs:
           }
 
           commit_if_pin_changed claude-desktop packages/claude-desktop-version.json
+          commit_if_pin_changed codex packages/codex-release.json
           commit_if_pin_changed claude-code packages/claude-code-manifest.json
           if [ -n "$(git status --porcelain -- packages/acpx-release.json packages/acpx/package-lock.json)" ]; then
             commit_version acpx packages/acpx-release.json packages/acpx/package-lock.json
