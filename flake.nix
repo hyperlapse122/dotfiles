@@ -88,7 +88,7 @@
       flake = false;
     };
     impeccable = {
-      url = "github:pbakaus/impeccable/skill-v4.13.19";
+      url = "github:pbakaus/impeccable/skill-v4.13.20";
       flake = false;
     };
   };
