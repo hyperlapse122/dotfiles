@@ -1,6 +1,7 @@
 { pkgs, inputs }:
 let
   inherit (inputs) self;
+  configurations = builtins.attrValues self.darwinConfigurations;
   entries = pkgs.lib.mapAttrsToList (name: host: {
     inherit name;
     inherit (host.config.my) kind bootstrap;
@@ -9,6 +10,10 @@ let
 in
 import ./shared-checks.nix { inherit pkgs inputs; }
 // {
+  codex = import ./codex.nix {
+    pkgs = (builtins.head configurations).pkgs;
+    inherit self entries;
+  };
   agent-unmanaged = import ./agent-unmanaged.nix { inherit pkgs entries; };
   zsh-prezto = import ./zsh-prezto.nix { inherit pkgs entries; };
   nix-settings = import ./nix-settings.nix {

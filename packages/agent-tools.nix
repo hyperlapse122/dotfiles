@@ -97,6 +97,9 @@ let
     '';
   });
 
+  codexRelease = releaseHelper "codex-release" ../scripts/codex-release;
+  nodeReplRelease = releaseHelper "node-repl-release" ../scripts/node-repl-release;
+
   # Resolves the newest stable Orca release and its deb and macOS zip digests.
   orcaRelease = releaseHelper "orca-release" ../scripts/orca-release;
 
@@ -146,6 +149,8 @@ in
     miseRelease
     crateRelease
     preztoRelease
+    codexRelease
+    nodeReplRelease
     orcaRelease
     t3codeRelease
     npmRelease

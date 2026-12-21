@@ -77,6 +77,8 @@ EOF
 }
 EOF
   printf '{"version": "1.0.0"}\n' >"$clone/packages/claude-desktop-version.json"
+  printf '{"version":"0.177.4"}\n' >"$clone/packages/codex-release.json"
+  printf '{}\n' >"$clone/packages/node-repl-release.json"
   printf '{"version": "1.0.0"}\n' >"$clone/packages/claude-code-manifest.json"
   printf '{"latest": {"cmdline-tools": "19.0"}}\n' >"$clone/packages/android-sdk-repo.json"
   printf '{"version": "2026.10.0"}\n' >"$clone/packages/mise-release.json"
@@ -129,6 +131,20 @@ case "\$*" in
     ;;
   "run .#claude-desktop-release -- --output packages/claude-desktop-version.json")
     printf '{"version": "1.1.0"}\n' >packages/claude-desktop-version.json
+    ;;
+  "run .#codex-release -- --output packages/codex-release.json")
+    if [[ " \${FAIL_SOFT:-} " == *" codex "* ]]; then
+      echo partial >packages/codex-release.json
+      exit 1
+    fi
+    echo '{"version":"0.179.0"}' >packages/codex-release.json
+    ;;
+  "run .#node-repl-release -- --output packages/node-repl-release.json")
+    if [[ " \${FAIL_SOFT:-} " == *" node-repl "* ]]; then
+      echo partial >packages/node-repl-release.json
+      exit 1
+    fi
+    echo '{"x86_64-linux":{"version":"26.12.1"}}' >packages/node-repl-release.json
     ;;
   "run .#claude-code-release -- --output packages/claude-code-manifest.json")
     if [[ " \${FAIL_SOFT:-} " == *" claude-code "* ]]; then
@@ -238,6 +254,10 @@ read -r status clone <<<"$(run_update_step update-all)"
 ((status == 0)) || fail "full update step failed: $(cat "$scratch/update-all-step.log")"
 [[ $(jq -r '.zshLock.archives[0].commit' "$clone/packages/prezto-pin.json") == 2222222222222222222222222222222222222222 ]] ||
   fail 'update step did not refresh the Prezto pin'
+[[ $(jq -r .version "$clone/packages/codex-release.json") == 0.179.0 ]] ||
+  fail 'the update step did not refresh Codex CLI'
+[[ $(jq -r '."x86_64-linux".version' "$clone/packages/node-repl-release.json") == 26.12.1 ]] ||
+  fail 'the update step did not refresh node_repl'
 grep -qx 'changed=true' "$scratch/update-all-output" ||
   fail "update step did not record changed=true: $(cat "$scratch/update-all-output")"
 if grep -q '^::warning' "$scratch/update-all-step.log"; then
@@ -278,14 +298,16 @@ grep -q '"9.9.9"' "$clone/packages/acpx-release.json" &&
 [[ $(wc -l <"$clone/overlay-calls.log") == 2 ]] || fail 'missing imported pin updater'
 pass 'the update step runs flake update, each agent plugin pin/lock update, and all release updaters'
 
-read -r status clone <<<"$(run_update_step update-soft-fail "FAIL_SOFT=orca t3code acpx ollama firecrawl-mcp firecrawl-local")"
+read -r status clone <<<"$(run_update_step update-soft-fail "FAIL_SOFT=codex node-repl orca t3code acpx ollama firecrawl-mcp firecrawl-local")"
 ((status == 0)) || fail "soft-failing updaters aborted the update step: $(cat "$scratch/update-soft-fail-step.log")"
-for title in "Orca update skipped" "T3 Code update skipped" "acpx update skipped" "Ollama update skipped" \
+for title in "Codex CLI update skipped" "Codex node_repl update skipped" "Orca update skipped" "T3 Code update skipped" "acpx update skipped" "Ollama update skipped" \
   "firecrawl-mcp update skipped" "firecrawl-local update skipped"; do
   grep -q "^::warning title=$title::" "$scratch/update-soft-fail-step.log" ||
     fail "missing warning for '$title': $(cat "$scratch/update-soft-fail-step.log")"
 done
 [[ -z $("$git_bin" -C "$clone" status --porcelain \
+  packages/codex-release.json \
+  packages/node-repl-release.json \
   packages/orca-release.json \
   packages/t3code-release.json \
   packages/ollama-release.json \
@@ -296,7 +318,7 @@ done
   packages/firecrawl-local-release.json \
   packages/firecrawl-local/Cargo.lock) ]] ||
   fail "soft-failing updaters left partial changes in their pin or lock files"
-pass 'soft-failing updaters (orca, t3code, acpx, ollama, firecrawl-mcp, firecrawl-local) warn, restore their files, and let the step continue'
+pass 'soft-failing updaters (codex, node-repl, orca, t3code, acpx, ollama, firecrawl-mcp, firecrawl-local) warn, restore their files, and let the step continue'
 
 read -r status clone <<<"$(run_update_step update-speech-catalog-failure "FAIL_SOFT=t3code-speech-catalog")"
 ((status == 0)) || fail "a failing speech catalog refresh aborted the update step: $(cat "$scratch/update-speech-catalog-failure-step.log")"
@@ -340,6 +362,8 @@ push_script=$(jq -r '.run // empty' <<<"$push_step")
 
 read -r origin clone <<<"$(setup_clone pin-bumps)"
 base_sha=$("$git_bin" -C "$clone" rev-parse HEAD)
+echo '{"version":"0.179.0"}' >"$clone/packages/codex-release.json"
+echo '{"x86_64-linux":{"version":"26.12.1"}}' >"$clone/packages/node-repl-release.json"
 printf '{"version": "2.0.0"}\n' >"$clone/packages/ant-release.json"
 printf '{"tag": "v0.40.17"}\n' >"$clone/packages/ollama-release.json"
 printf '{"zshLock":{"archives":[{"commit":"2222222222222222222222222222222222222222"}]}}\n' >"$clone/packages/prezto-pin.json"
@@ -360,8 +384,10 @@ sed -i 's/5555555555555555555555555555555555555555/66666666666666666666666666666
 (cd "$clone" && bash -e -c "$push_script") >"$scratch/pin-bumps-step.log" 2>&1 ||
   fail "the push step failed on the per-pin updates: $(tail -n 5 "$scratch/pin-bumps-step.log")"
 commits=$("$git_bin" -C "$clone" log --reverse --format='%H %s' "$base_sha..HEAD")
-[[ $(wc -l <<<"$commits") == 11 ]] || fail "expected 11 per-pin commits, found: $commits"
+[[ $(wc -l <<<"$commits") == 13 ]] || fail "expected 13 per-pin commits, found: $commits"
 for expected in \
+  'chore(packages): bump codex to 0.179.0|packages/codex-release.json' \
+  'chore(packages): refresh node-repl-release|packages/node-repl-release.json' \
   'chore(packages): bump ant to 2.0.0|packages/ant-release.json' \
   'chore(packages): refresh ollama-release|packages/ollama-release.json' \
   'chore(packages): refresh prezto to 222222222222|packages/prezto-pin.json' \
@@ -379,6 +405,6 @@ for expected in \
   files=$("$git_bin" -C "$clone" show --format= --name-only "$sha" | sort | paste -sd ' ')
   [[ $files == "$want" ]] || fail "'$subject' carries $files, want $want"
 done
-pass 'the Prezto, claude-code, orca, t3code, ollama, acpx, firecrawl-mcp, firecrawl-local, and pstack changes each land as their own commit with only their files'
+pass 'the Prezto, claude-code, codex, node-repl, orca, t3code, ollama, acpx, firecrawl-mcp, firecrawl-local, and pstack changes each land as their own commit with only their files'
 
 python3 "$runner" "$workflow" "$publisher" "$verifier" "$reporter"

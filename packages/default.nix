@@ -5,6 +5,7 @@ let
 in
 {
   agent-browser = import ./agent-browser.nix { inherit pkgs; };
+  codex = import ./codex.nix { inherit pkgs; };
   decide = import ./decide.nix { inherit pkgs; };
   impeccable = import ./impeccable.nix { inherit pkgs inputs; };
   orca = import ./orca.nix { inherit pkgs; };
@@ -28,6 +29,8 @@ in
   overlay-release = pkgs.writeScriptBin "overlay-release" (
     "#!${pkgs.python3}/bin/python3\n" + builtins.readFile ../scripts/overlay-release
   );
+  codex-release = agentTools.codexRelease;
+  node-repl-release = agentTools.nodeReplRelease;
   orca-release = agentTools.orcaRelease;
   npm-release = agentTools.npmRelease;
   crate-release = agentTools.crateRelease;

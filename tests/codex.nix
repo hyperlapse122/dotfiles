@@ -32,6 +32,7 @@
 let
   inherit (pkgs) lib;
 
+  codex = import ../packages/codex.nix { inherit pkgs; };
   configurations = import ./lib/configurations.nix { inherit pkgs self; };
   executeActivation = import ./lib/agent-activation.nix { inherit pkgs; };
   mcp = import ./lib/mcp-servers.nix { inherit pkgs lib; };
@@ -127,6 +128,7 @@ let
       {
         path = [ "mcp_servers" ];
         entries = {
+          node_repl.command = "${import ../packages/node-repl.nix { inherit pkgs; }}/bin/node_repl";
           fff = {
             command = "${pkgs.fff-mcp}/bin/fff-mcp";
             args = [ "--no-update-check" ];
@@ -223,8 +225,8 @@ let
           echo 'codex package ships no bin/codex executable on ${hostName}' >&2
           failed=1
         fi
-        if [ ${esc (codexPkg.version or "")} != ${esc pkgs.codex.version} ]; then
-          echo 'codex on ${hostName} is ${esc (codexPkg.version or "")}, expected ${esc pkgs.codex.version}' >&2
+        if [ ${esc codexPkg} != ${esc codex} ]; then
+          echo 'codex on ${hostName} is ${esc codexPkg}, expected ${esc codex}' >&2
           failed=1
         fi
       ''}
@@ -319,7 +321,8 @@ pkgs.runCommand "codex-tests"
     printf '%s' ${esc (runtimeSettings.data or "")} >codex-settings.sh
     printf '%s' ${esc (runtimeTrusts.data or "")} >codex-trusts.sh
 
-    python3 - ${esc runtimeHome} ${esc "${pkgs.codex}/bin/codex"} ${esc "${pkgs.bash}/bin/bash"} <<'PY'
+    python3 - ${esc runtimeHome} ${esc "${codex}/bin/codex"} ${esc "${pkgs.bash}/bin/bash"} <<'PY'
+    import json
     import os
     from pathlib import Path
     import subprocess
@@ -342,6 +345,8 @@ pkgs.runCommand "codex-tests"
     config = home / ".codex" / "config.toml"
     config.write_text(
         '# keep me\nunrelated = "keep"\n[projects."/scratch/project"]\ntrust_level = "trusted"\n'
+        '[mcp_servers.node_repl]\ncommand = "/missing/node_repl"\n'
+        '[mcp_servers.node_repl.env]\nNODE_REPL_NODE_PATH = "/missing/node"\n'
     )
     env = dict(os.environ, HOME=str(home), CODEX_HOME=str(home / ".codex"))
     env.pop("DRY_RUN", None)
@@ -352,6 +357,28 @@ pkgs.runCommand "codex-tests"
 
     result = run(root / "settings.sh")
     assert result.returncode == 0, result.stderr
+
+    server = tomllib.loads(config.read_text())["mcp_servers"]["node_repl"]
+    requests = [
+        {"id": 1, "method": "initialize", "params": {
+            "protocolVersion": "2025-06-18", "capabilities": {},
+            "clientInfo": {"name": "codex-test", "version": "1"},
+        }},
+        {"method": "notifications/initialized"},
+        {"id": 2, "method": "tools/call", "params": {
+            "name": "js", "arguments": {"code": "nodeRepl.write(6 * 7)"},
+        }},
+    ]
+    result = subprocess.run(
+        [server["command"]], cwd=home,
+        env={**env, "SSL_CERT_FILE": "${pkgs.cacert}/etc/ssl/certs/ca-bundle.crt", **server.get("env", {})},
+        input="".join(json.dumps({"jsonrpc": "2.0", **r}) + "\n" for r in requests),
+        stdout=subprocess.PIPE, text=True, timeout=30, check=True,
+    )
+    replies = [json.loads(line) for line in result.stdout.splitlines()]
+    reply = next(r for r in replies if r.get("id") == 2)
+    assert "NODE_REPL_NODE_PATH" not in server.get("env", {}), server
+    assert reply["result"]["content"][0]["text"] == "42", reply
 
     snapshot = config.read_bytes()
     dry = dict(env, DRY_RUN="1")
@@ -396,7 +423,7 @@ pkgs.runCommand "codex-tests"
     result = subprocess.run([codex, "mcp", "list"], env=env, cwd=home,
                             capture_output=True, text=True)
     assert result.returncode == 0, result.stderr
-    for name in ("fff", "decide", "firecrawl", "deft", "jpi-brain", "second-brain",
+    for name in ("node_repl", "fff", "decide", "firecrawl", "deft", "jpi-brain", "second-brain",
                  "exa", "context7", "figma"):
         assert name in result.stdout, (name, result.stdout)
     document = tomllib.loads(config.read_text())

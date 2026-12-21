@@ -172,6 +172,9 @@ jobs:
           # 4. Update Claude Code
           update_harness_release claude-code "Claude Code" packages/claude-code-manifest.json
 
+          update_harness_release codex "Codex CLI" packages/codex-release.json
+          update_harness_release node-repl "Codex node_repl" packages/node-repl-release.json
+
           # 5. Update the Android SDK pin
           nix run .#android-sdk-release -- --output packages/android-sdk-repo.json
 
@@ -273,6 +276,7 @@ jobs:
           }
 
           commit_if_pin_changed claude-desktop packages/claude-desktop-version.json
+          commit_if_pin_changed codex packages/codex-release.json
           commit_if_pin_changed claude-code packages/claude-code-manifest.json
           if [ -n "$(git status --porcelain -- packages/acpx-release.json packages/acpx/package-lock.json)" ]; then
             commit_version acpx packages/acpx-release.json packages/acpx/package-lock.json
@@ -321,7 +325,7 @@ jobs:
             git commit -m "chore(agents): bump ${BUMPS:-agent plugin pins}"
           fi
 
-          for pin in bun-pin overlay-fonts ollama-release; do
+          for pin in bun-pin overlay-fonts ollama-release node-repl-release; do
             if [ -n "$(git status --porcelain "packages/$pin.json")" ]; then
               git add "packages/$pin.json"
               git commit -m "chore(packages): refresh $pin"

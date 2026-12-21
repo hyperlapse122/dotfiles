@@ -1,0 +1,134 @@
+#!/usr/bin/env python3
+"""Resolve the stable ChatGPT releases that supply node_repl."""
+
+import argparse
+import json
+import re
+import sys
+import tempfile
+from pathlib import Path
+
+from release_pin import Failure, fetch, hex_to_sri, version_tuple
+
+
+APP_ROOT = "https://persistent.oaistatic.com/codex-app-prod"
+LINUX_INDEX = f"{APP_ROOT}/linux/deb/dists/stable/main/binary-amd64/Packages"
+DARWIN_CASK = "https://formulae.brew.sh/api/cask/chatgpt.json"
+VERSION = re.compile(r"[0-9]+(?:\.[0-9]+)*")
+SHA256 = re.compile(r"[0-9a-fA-F]{64}")
+SRI = re.compile(r"sha256-[A-Za-z0-9+/]{42}[AEIMQUYcgkosw048]=")
+
+
+def numeric_version(version):
+    if not isinstance(version, str) or not VERSION.fullmatch(version):
+        raise Failure(f"invalid release version: {version!r}")
+    return version_tuple(version)
+
+
+def release_pin(version, checksum):
+    if not isinstance(checksum, str) or not SHA256.fullmatch(checksum):
+        raise Failure("invalid release SHA256")
+    return {"version": version, "hash": hex_to_sri(checksum)}
+
+
+def linux_pin(body):
+    candidates = []
+    for stanza in re.split(r"\n\s*\n", body.strip()):
+        fields = {}
+        for line in stanza.splitlines():
+            if not line or line[0].isspace():
+                continue
+            key, separator, value = line.partition(":")
+            if separator:
+                fields[key] = value.strip()
+
+        if fields.get("Package") != "chatgpt" or fields.get("Architecture") != "amd64":
+            continue
+
+        version = fields.get("Version")
+        if isinstance(version, str) and VERSION.fullmatch(version):
+            candidates.append(fields)
+
+    if not candidates:
+        raise Failure("no numeric chatgpt amd64 release in Debian Packages index")
+
+    latest = max(candidates, key=lambda fields: numeric_version(fields["Version"]))
+    version = latest["Version"]
+    filename = f"pool/main/c/chatgpt/chatgpt_{version}_amd64.deb"
+    if latest.get("Filename") != filename:
+        raise Failure(f"unexpected Debian package filename for {version}")
+    return release_pin(version, latest.get("SHA256"))
+
+
+def darwin_pin(body):
+    cask = json.loads(body)
+    if not isinstance(cask, dict):
+        raise Failure("expected a Homebrew cask object")
+    version = cask.get("version")
+    numeric_version(version)
+    if cask.get("url") != f"{APP_ROOT}/ChatGPT-darwin-arm64-{version}.zip":
+        raise Failure(f"unexpected Homebrew cask URL for {version}")
+    return release_pin(version, cask.get("sha256"))
+
+
+def update_output(path, resolved):
+    try:
+        current = json.loads(path.read_text(encoding="utf-8"))
+    except FileNotFoundError:
+        current = {}
+    else:
+        if not isinstance(current, dict) or current.keys() != resolved.keys():
+            raise Failure(f"invalid platforms in existing pin {path}")
+        for platform, pin in current.items():
+            if (
+                not isinstance(pin, dict)
+                or pin.keys() != {"version", "hash"}
+                or not isinstance(pin["hash"], str)
+                or not SRI.fullmatch(pin["hash"])
+            ):
+                raise Failure(f"invalid {platform} entry in existing pin {path}")
+            old = numeric_version(pin["version"])
+            if old >= numeric_version(resolved[platform]["version"]):
+                resolved[platform] = pin
+
+    if current == resolved:
+        print(f"{path} is already up to date")
+        return
+
+    temporary = None
+    try:
+        with tempfile.NamedTemporaryFile(
+            mode="w", encoding="utf-8", dir=path.parent, prefix=f".{path.name}.", delete=False
+        ) as stream:
+            temporary = Path(stream.name)
+            stream.write(json.dumps(resolved, indent=2) + "\n")
+        temporary.replace(path)
+    finally:
+        if temporary is not None:
+            temporary.unlink(missing_ok=True)
+    print(f"updated {path}")
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("-o", "--output", type=Path, help="Path to node-repl-release.json")
+    parser.add_argument("--dry-run", action="store_true", help="Print upstream pins without writing")
+    args = parser.parse_args()
+
+    try:
+        resolved = {
+            "x86_64-linux": linux_pin(fetch(LINUX_INDEX)),
+            "aarch64-darwin": darwin_pin(fetch(DARWIN_CASK)),
+        }
+        if args.dry_run or args.output is None:
+            print(json.dumps(resolved, indent=2))
+        else:
+            update_output(args.output, resolved)
+    except (Failure, OSError, ValueError) as exc:
+        print(f"node-repl-release: {exc}", file=sys.stderr)
+        return 1
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

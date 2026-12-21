@@ -14,11 +14,6 @@ let
   # project, `codex plugin add`, and its own settings all write there -- so a
   # read-only store symlink cannot live there. Activation assigns these keys
   # and leaves everything else as Codex wrote it.
-  #
-  # Every update key, not only the startup check: nixpkgs patches off
-  # daemon_auto_start, and the feature table keeps updates, apps, memories, and
-  # Computer Use off wherever Codex reads this file, including T3 Code's
-  # Codex instance, which shares ~/.codex.
   declaredPaths = [
     {
       path = [ "model" ];
@@ -110,6 +105,7 @@ let
   # MCP servers are tables under mcp_servers, beside ones Codex apps and
   # `codex mcp add` write there, so ownEntries upserts only the declared ones.
   # The T3 Code Codex instance shares this file through homePath ~/.codex.
+  nodeRepl = import ../../../packages/node-repl.nix { inherit pkgs; };
   fff = import ./fff-server.nix { inherit pkgs; };
   decide = import ./decide-server.nix { inherit config pkgs; };
   firecrawl = import ./firecrawl-server.nix { inherit config pkgs; };
@@ -170,6 +166,7 @@ let
             figma = {
               inherit (figma) url;
             };
+            node_repl.command = lib.getExe nodeRepl;
           };
         }
       ];
@@ -243,7 +240,7 @@ let
   stateDirectory = "${config.home.homeDirectory}/.codex";
 in
 {
-  home.packages = [ pkgs.codex ];
+  home.packages = [ (import ../../../packages/codex.nix { inherit pkgs; }) ];
   home.file.${pstack.path}.text = pstack.text;
 
   # No executable-existence guard; ordered after installPackages as on
