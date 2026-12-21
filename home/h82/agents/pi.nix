@@ -16,17 +16,8 @@ let
   authFile = "${config.home.homeDirectory}/.pi/agent/auth.json";
   keyDirectory = import ../security/cli-auth-directory.nix config.my;
 
-  # The same pstack pin the claude harness carries, so pi loads the
-  # tree the other harnesses do. The spec names the revision the tag is
-  # expected to point at rather than the mutable tag itself; the agent-plugins
-  # check compares that revision against what flake.lock resolved, so a moved
-  # upstream tag fails a check instead of arriving as a drift.
-  pins = import ./agent-plugin-pins.nix;
-  pstack = pins.pstack;
-  pstackPrefix = "git:github.com/${pstack.upstream}";
-  pstackSpec = "${pstackPrefix}@${pstack.expectedRev}";
-
-  pstackModels = import ./pstack/pi.nix;
+  pstack = (import ./pstack).pi;
+  inherit (pstack) installation;
 
   declared = pkgs.writeText "pi-declared-settings.json" (
     builtins.toJSON {
@@ -38,7 +29,7 @@ let
       # no image input, and the session is where screenshots get pasted. pi
       # has no #variant on its default-model setting, so the effort belongs
       # here, beside defaultModel.
-      set.defaultModel = lib.removePrefix "synthetic/" pstackModels.piModels.opus;
+      set.defaultModel = lib.removePrefix "synthetic/" pstack.sheet.piModels.opus;
       set.defaultProvider = "synthetic";
       set.defaultThinkingLevel = "high";
       # The bash this package set carries, on both hosts. Pi saves whatever
@@ -50,14 +41,16 @@ let
       # catalog. Pi saves whatever list `/scoped-models` last chose, so a model
       # or provider removed here would otherwise stay listed and warn at startup.
       own.enabledModels = map (model: "synthetic/${model.id}") syntheticModels;
-      # The prefix drops every earlier pstack entry -- the mutable ref a manual
-      # `pi install` left behind -- and appends the pinned spec, so a bump
-      # replaces the entry rather than joining a second one.
       prefixEntries = [
         {
           path = [ "packages" ];
-          prefix = pstackPrefix;
-          value = pstackSpec;
+          prefix = installation.legacyPrefix;
+          value = null;
+        }
+        {
+          path = [ "packages" ];
+          prefix = installation.package;
+          value = installation.package;
         }
       ];
     }
@@ -230,7 +223,8 @@ in
 
   # The pstack sheet is read, never written, by the extension, so a store
   # link is safe here.
-  home.file.${pstackModels.path}.text = pstackModels.text;
+  home.file.${installation.path}.source = inputs.${installation.input}.outPath;
+  home.file.${pstack.sheet.path}.text = pstack.sheet.text;
 
   # Pi rewrites its own settings.json (`pi install`, saved preferences), so a
   # store link would block those writes; activation assigns the declared keys

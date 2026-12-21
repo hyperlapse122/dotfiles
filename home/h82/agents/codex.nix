@@ -1,11 +1,25 @@
 {
   config,
+  inputs,
   pkgs,
   lib,
   ...
 }:
 let
-  pstack = import ./pstack/codex.nix;
+  pstack = (import ./pstack).codex;
+  inherit (pstack) installation;
+  codex = import ../../../packages/codex.nix { inherit pkgs; };
+  marketplaceSource = inputs.${installation.input};
+  catalog = builtins.fromJSON (
+    builtins.readFile "${marketplaceSource}/.agents/plugins/marketplace.json"
+  );
+  plugin = lib.findFirst (entry: entry.name == installation.plugin) null catalog.plugins;
+  pluginSource =
+    assert catalog.name == installation.marketplace;
+    assert plugin.source.source == "local";
+    "${marketplaceSource}/${lib.removePrefix "./" plugin.source.path}";
+  pluginCacheBase = "${stateDirectory}/plugins/cache/${installation.marketplace}/${installation.plugin}";
+  pluginCache = "${pluginCacheBase}/${installation.version}";
   merger = "${
     (import ../../../packages/agent-tools.nix { inherit pkgs; }).agentSettings
   }/bin/agent-settings";
@@ -99,6 +113,30 @@ let
         "enabled"
       ];
       value = false;
+    }
+    {
+      path = [
+        "marketplaces"
+        installation.marketplace
+        "source_type"
+      ];
+      value = "local";
+    }
+    {
+      path = [
+        "marketplaces"
+        installation.marketplace
+        "source"
+      ];
+      value = toString marketplaceSource;
+    }
+    {
+      path = [
+        "plugins"
+        installation.id
+        "enabled"
+      ];
+      value = true;
     }
   ];
 
@@ -240,8 +278,8 @@ let
   stateDirectory = "${config.home.homeDirectory}/.codex";
 in
 {
-  home.packages = [ (import ../../../packages/codex.nix { inherit pkgs; }) ];
-  home.file.${pstack.path}.text = pstack.text;
+  home.packages = [ codex ];
+  home.file.${pstack.sheet.path}.text = pstack.sheet.text;
 
   # No executable-existence guard; ordered after installPackages as on
   # claudeSettings in claude.nix: a refusal must fail the rebuild loudly
@@ -254,6 +292,25 @@ in
         --settings ${lib.escapeShellArg "${stateDirectory}/config.toml"} \
         --declared ${declared} \
         --ledger ${lib.escapeShellArg "${stateDirectory}/config-ownership.json"}
+    fi
+  '';
+
+  # Codex plugin add prunes superseded versions and refreshes same-version content.
+  home.activation.codexPlugin = lib.hm.dag.entryAfter [ "codexSettings" ] ''
+    if [[ ! -v DRY_RUN ]]; then
+      (
+        cached_versions=(${lib.escapeShellArg pluginCacheBase}/*/)
+        if [[ ''${#cached_versions[@]} != 1 || ''${cached_versions[0]} != ${lib.escapeShellArg "${pluginCache}/"} ]] ||
+          [[ -L ${lib.escapeShellArg pluginCache} ]] ||
+          ! ${pkgs.diffutils}/bin/diff -qr --no-dereference -- \
+            ${lib.escapeShellArg pluginSource} ${lib.escapeShellArg pluginCache} >/dev/null 2>&1; then
+          cd ${lib.escapeShellArg config.home.homeDirectory}
+          CODEX_HOME=${lib.escapeShellArg stateDirectory} \
+            ${lib.getExe codex} plugin add ${lib.escapeShellArg installation.id}
+          ${pkgs.diffutils}/bin/diff -qr --no-dereference -- \
+            ${lib.escapeShellArg pluginSource} ${lib.escapeShellArg pluginCache}
+        fi
+      )
     fi
   '';
 
