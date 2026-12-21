@@ -8,6 +8,7 @@ let
   roots = [
     ".claude/skills"
     ".pi/agent/skills"
+    ".agents/skills"
   ];
   homes = map (entry: entry.user.home-files or null) configurations.userEntries;
 in

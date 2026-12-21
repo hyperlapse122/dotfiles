@@ -12,15 +12,15 @@
     the source commit.
   - a fixture entry that names a license file gets that file beside SKILL.md.
   - evaluated through the real skills module, each fixture skill is linked into
-    the Claude Code and pi skill roots as a directory with SKILL.md,
+    the Claude Code, pi, and Codex skill roots as a directory with SKILL.md,
     the license file and its text.
   - evaluation fails for two entries with one name, for a name another skill
     already uses, for a name a skill domain already uses, for a name or path
     that could leave the skill root, for an unpinned or malformed commit or
     hash, and for an entry that names both or neither of a license file and a
     license note.
-  - the shipped registry lists the admitted skills, links each into both skill
-    roots, and the agents module list imports the registry module.
+  - the shipped registry lists the admitted skills, links each into every skill
+    root, and the agents module list imports the registry module.
 
   Evaluation failures are forced with deepSeq, because tryEval only catches a
   throw that is actually evaluated.
@@ -37,6 +37,7 @@ let
   roots = [
     ".claude/skills"
     ".pi/agent/skills"
+    ".agents/skills"
   ];
 
   fixtureTree = pkgs.runCommand "community-skill-fixture" { } ''

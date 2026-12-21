@@ -296,6 +296,7 @@ let
             map (root: "--root ${lib.escapeShellArg "${user.home.homeDirectory}/${root}"}") [
               ".claude/skills"
               ".pi/agent/skills"
+              ".agents/skills"
             ]
           )
         }; do

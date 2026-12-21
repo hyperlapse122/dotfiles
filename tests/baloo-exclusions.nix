@@ -37,6 +37,7 @@ let
   defaultPaths = [
     "src"
     "orca"
+    ".agents"
     ".claude"
     ".codex"
     ".pi"

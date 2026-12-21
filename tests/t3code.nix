@@ -114,6 +114,22 @@ let
         enabled = false;
         usageAccess = "denied";
       };
+      codex = {
+        driver = "codex";
+        enabled = false;
+        usageAccess = "denied";
+        config = {
+          homePath = "/divergent";
+          setupMode = "managed";
+        };
+        environment = [
+          {
+            name = "CODEX_HOME";
+            value = "/divergent";
+            sensitive = false;
+          }
+        ];
+      };
     };
     providerModelPreferences = {
       cursor.hiddenModels = [ ];
@@ -243,6 +259,29 @@ let
       # only defaults to the attribute name, so the lookup compares resolved
       # targets rather than attribute names.
       targets = map (file: file.target or "") (lib.attrValues (userConfig.home.file or { }));
+
+      # A Codex instance shares ~/.codex only when its config declares that home
+      # and a non-managed setup mode. The owned provider entry replaces the whole
+      # instance, so a managed home or CODEX_HOME set in the app is replaced.
+      providerRow = lib.findFirst (row: row.path == [ "providerInstances" ]) null (
+        documents.server.ownEntries or [ ]
+      );
+      codexEntry = if providerRow == null then { } else providerRow.entries.codex or { };
+      codexChecks =
+        lib.optionalString
+          (
+            !(
+              (codexEntry.driver or null) == "codex"
+              && (codexEntry.enabled or false) == true
+              && (codexEntry.config.homePath or null) == "~/.codex"
+              && (codexEntry.config.setupMode or null) != "managed"
+              && (codexEntry.config.setupMode or null) != null
+            )
+          )
+          ''
+            echo 'the Codex instance on ${hostName} must be enabled and declare config.homePath "~/.codex" with a non-managed config.setupMode' >&2
+            failed=1
+          '';
 
       mergeChecks =
         merge:
@@ -406,6 +445,7 @@ let
     ''
       ${speechChecks}
       ${runtimeChecks}
+      ${codexChecks}
       ${lib.concatMapStringsSep "\n" mergeChecks (merges documents)}
       ${lib.concatMapStringsSep "\n" (
         merge:

@@ -1,4 +1,4 @@
-# Checks the pinned reference trees, licenses, domain entries, and their materialization in the two harness roots.
+# Checks the pinned reference trees, licenses, domain entries, and their materialization in every harness root.
 {
   pkgs,
   self,
@@ -143,6 +143,7 @@ let
   roots = [
     ".claude/skills"
     ".pi/agent/skills"
+    ".agents/skills"
   ];
 
   registry = import ../home/h82/agents/pinned-skills-pin.nix;

@@ -10,9 +10,9 @@
 # definitions produce. A store path cannot be written down independently, so
 # helperChecks runs each script against a scratch key file to prove what the
 # path does: it reads the key file the host publishes, prints the header of
-# its harness (a bare `Bearer ` for pi, which rejects empty output) or no
-# header when the key is missing or empty, and prints nothing to standard
-# error.
+# its harness (JSON for Claude Code and Codex, and a bare `Bearer ` for pi,
+# which rejects empty output) or no header when the key is missing or empty,
+# and prints nothing to standard error.
 { pkgs, lib }:
 let
   agents = ../../home/h82/agents;

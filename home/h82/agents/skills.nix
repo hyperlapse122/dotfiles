@@ -8,6 +8,8 @@ let
   roots = [
     ".claude/skills"
     ".pi/agent/skills"
+    # Codex's current user skill root; .codex/skills is its retired legacy one.
+    ".agents/skills"
   ];
 in
 {
@@ -54,7 +56,8 @@ in
 
   # One link per root and skill, to the skill directory itself: a harness that
   # skips a symlinked SKILL.md needs the files inside linked as one directory,
-  # not one by one with `recursive = true`.
+  # not one by one with `recursive = true`. Codex follows symlinked skill
+  # directories under ~/.agents/skills.
   config.home.file = lib.listToAttrs (
     lib.concatMap (
       root:

@@ -24,6 +24,7 @@ in
     default = [
       "${home}/src"
       "${home}/orca"
+      "${home}/.agents"
       "${home}/.claude"
       "${home}/.codex"
       "${home}/.pi"

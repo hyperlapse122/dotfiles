@@ -1,4 +1,4 @@
-# Checks the pinned Korean writing references, their licenses, and the exact shared domain targets in the two materialized harness roots.
+# Checks the pinned Korean writing references, their licenses, and the exact shared domain targets in every materialized harness root.
 {
   entries ? null,
   pkgs,
@@ -35,10 +35,10 @@ let
   roots = [
     ".claude/skills"
     ".pi/agent/skills"
+    ".agents/skills"
   ];
 
   forbiddenRoots = [
-    ".agents/skills"
     ".codex/skills"
   ];
 

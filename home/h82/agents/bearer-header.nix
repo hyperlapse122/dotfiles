@@ -6,6 +6,7 @@
 #
 #   bearer = import ./bearer-header.nix { inherit pkgs; };
 #   bearer.claudeHeaders "exa" server   # prints {"Authorization":"Bearer …"} or {}
+#                                       # (Claude Code's headersHelper and Codex's http_headers_helper)
 #   bearer.piAuthorization "exa" server # prints Bearer …
 { pkgs }:
 let

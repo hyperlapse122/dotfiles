@@ -295,6 +295,7 @@ let
       koreanRoots = [
         ".claude/skills"
         ".pi/agent/skills"
+        ".agents/skills"
       ];
       domainTargets = lib.concatMap (
         root:
@@ -321,10 +322,11 @@ let
       koreanUnderRoots = lib.filter (
         target: lib.any (root: underDir root target) koreanRoots
       ) enabledTargets;
-      koreanElsewhere = lib.filter (underDir ".agents/skills") enabledTargets;
+      koreanElsewhere = lib.filter (underDir ".codex/skills") enabledTargets;
       xcodeRoots = [
         ".claude/skills"
         ".pi/agent/skills"
+        ".agents/skills"
       ];
       xcodeStep = name: activation.${name} or { };
       xcodeLines =
@@ -665,7 +667,7 @@ let
         "${entry.name}: the targets under the skill roots must be exactly ${builtins.toJSON domainTargets}, got ${builtins.toJSON (sort koreanUnderRoots)}"
       )
       (check (koreanElsewhere == [ ])
-        "${entry.name}: Korean skills must not be installed under .agents/skills, got ${builtins.toJSON koreanElsewhere}"
+        "${entry.name}: Korean skills must not be installed under the legacy .codex/skills root, got ${builtins.toJSON koreanElsewhere}"
       )
       (check (androidSdkFile != null && androidDataFiles == [ ])
         "${entry.name}: the Android SDK must be linked at ~/Library/Android/sdk, and no android-sdk data file declared"

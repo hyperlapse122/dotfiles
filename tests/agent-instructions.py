@@ -8,6 +8,7 @@ import sys
 import tempfile
 
 DELIVERIES = {'claude': '.claude/CLAUDE.md',
+              'codex': '.codex/AGENTS.md',
               'pi': '.pi/agent/AGENTS.md'}
 
 

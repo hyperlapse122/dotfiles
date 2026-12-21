@@ -15,6 +15,7 @@
     ./agent-check.nix
     ./agent-plugins.nix
     ./claude.nix
+    ./codex.nix
     ./community-skills.nix
     ./fff.nix
     ./pi.nix
