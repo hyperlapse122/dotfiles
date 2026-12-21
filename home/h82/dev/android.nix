@@ -41,7 +41,7 @@ in
   config = lib.mkIf (pkgs.stdenv.hostPlatform.isx86_64 || isDarwin) (
     lib.mkMerge [
       (lib.mkIf (!isDarwin) {
-        xdg.dataFile."android-sdk".source = androidSdk.sdkRoot;
+        xdg.dataFile."android-sdk".source = androidSdk.linuxSdkRoot;
 
         systemd.user.sessionVariables = androidSessionVariables;
       })

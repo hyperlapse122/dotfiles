@@ -152,6 +152,10 @@ let
         fail ${host'}": adb reports platform-tools '$adb_version', expected the pinned ${platformTools}"
       fi
 
+      if [ ! -x "$sdk/cmdline-tools/latest/bin/avdmanager" ]; then
+        fail ${host'}": cmdline-tools/latest does not provide avdmanager"
+      fi
+
       # The emulator reports major.minor.micro.build; the pin names the first three.
       emulator_version=$("$sdk/emulator/emulator" -version 2>&1 | sed -n 's/^Android emulator version \([0-9]*\.[0-9]*\.[0-9]*\).*/\1/p' || true)
       if [ "$emulator_version" != ${escapeShellArg emulator} ]; then

@@ -77,6 +77,15 @@ in
   inherit repo sdkRoot;
   inherit (composition) androidsdk;
 
+  linuxSdkRoot = pkgs.runCommand "android-sdk-linux" { } ''
+    mkdir -p $out/cmdline-tools
+    for entry in ${sdkRoot}/*; do
+      [ "''${entry##*/}" = cmdline-tools ] || ln -s "$entry" "$out/''${entry##*/}"
+    done
+    ln -s ${sdkRoot}/cmdline-tools/${cmdlineToolsVersion} $out/cmdline-tools/${cmdlineToolsVersion}
+    ln -s ${cmdlineToolsVersion} $out/cmdline-tools/latest
+  '';
+
   # The SDK root on macOS, in the layout adb and avdmanager require:
   # cmdline-tools/latest beside the pinned version androidenv installs, and an
   # emulator/emulator that finds the SDK without the session variables.
