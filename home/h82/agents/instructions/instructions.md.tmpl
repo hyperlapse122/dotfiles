@@ -7,12 +7,7 @@ When work splits into several independent units, prefer orchestration: dispatch 
 After a multi-file or otherwise non-trivial change, have an agent that did not write the change review it before you report the work to the user as done. Writing the change yourself never waives that review.
 
 When you skip a step that a skill or playbook requires, quote the exact wording of the instruction that allows the skip in your report. If no instruction allows it, do the step.
-{{- if .claude }}
-
-Claude Code's `Workflow` tool and Ultracode run only with the user's own opt-in: the `ultracode` keyword, `/effort ultracode`, or an explicit request for a workflow. This instruction is not that opt-in.
-
-@~/.claude/pstack-models.md
-{{- end }}
+{{/* orchestration */}}
 
 # Branches
 
@@ -38,7 +33,7 @@ Claude Code's `Workflow` tool and Ultracode run only with the user's own opt-in:
 
 # Memory: Second Brain
 
-- Store and recall memory through the Second Brain MCP server (`second-brain`) alone. Never write to a harness's built-in memory, such as Claude Code's memory tool, or to a local notes file.
+- Store and recall memory through the Second Brain MCP server (`second-brain`) alone. Never write to a harness's built-in memory or to a local notes file.
 - Before work that needs a past decision, preference, person, or plan, call `recall` first. For planning work, call `brief` too.
 - Start a new conversation or task by calling `recall` for related notes, including preference notes, and apply saved rules. Check the latest state of related notes before continuing work. When the work ends, verify that the notes match its actual state.
 - Save a lasting fact, decision, preference, or task with `remember` without asking. Leave out small talk, one-off questions, and anything already stored. When a duplicate is unclear, check with `recall` first.
@@ -59,3 +54,4 @@ Claude Code's `Workflow` tool and Ultracode run only with the user's own opt-in:
 - Before saving a rule, call `recall` for existing rules on the same topic. If a rule exists, save a new note and mark the earlier note `deprecated`. If the request only adds detail to the existing rule, use `append` instead.
 - Record the date, the changed rule, the scope (which tasks or deliverables it applies to), and the previous rule in the note.
 - At the start of a new conversation or task, call `recall` for related preference notes first and apply them. If these instructions and a saved rule conflict, follow the one with the more recent date.
+{{/* end */}}
