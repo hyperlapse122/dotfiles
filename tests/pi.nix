@@ -67,7 +67,7 @@ let
   authFile = ".pi/agent/auth.json";
   settingsFile = ".pi/agent/settings.json";
   agents = ../home/h82/agents;
-  sheetTarget = (import ../home/h82/agents/pi/pstack-models.nix).path;
+  sheetTarget = ".pi/agent/pstack-models.md";
   defaultModel = "hf:deepseek-ai/DeepSeek-V4.1-Flash-1214";
   pins = import ../home/h82/agents/agent-plugin-pins.nix;
   pstackPrefix = "git:github.com/${pins.pstack.upstream}";

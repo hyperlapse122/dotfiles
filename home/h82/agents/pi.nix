@@ -26,11 +26,7 @@ let
   pstackPrefix = "git:github.com/${pstack.upstream}";
   pstackSpec = "${pstackPrefix}@${pstack.expectedRev}";
 
-  # Per-role pstack model choices, written into the sheet the extension reads.
-  # Pi never rewrites the sheet, so a store symlink is safe here unlike
-  # settings.json; piModels.path is the one home-directory path this module links.
-  pstackModels = import ./pi/pstack-models.nix;
-  pstackSheet = pkgs.writeText "pstack-models.md" pstackModels.text;
+  pstackModels = import ./pstack/pi.nix;
 
   declared = pkgs.writeText "pi-declared-settings.json" (
     builtins.toJSON {
@@ -234,7 +230,7 @@ in
 
   # The pstack sheet is read, never written, by the extension, so a store
   # link is safe here.
-  home.file.${pstackModels.path}.source = pstackSheet;
+  home.file.${pstackModels.path}.text = pstackModels.text;
 
   # Pi rewrites its own settings.json (`pi install`, saved preferences), so a
   # store link would block those writes; activation assigns the declared keys

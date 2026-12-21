@@ -6,6 +6,7 @@
   ...
 }:
 let
+  pstack = import ./pstack/claude.nix;
   streamTimeoutEnabled =
     config.my.kind == "darwin" && config.my.networkRecovery.enable && !config.my.bootstrap;
   merger = "${
@@ -218,7 +219,7 @@ in
   # The per-role pstack model sheet /setup-pstack writes. Claude Code only reads
   # it, through the @ line the shared instructions render into CLAUDE.md, so a
   # store symlink is safe; rerunning /setup-pstack means editing the source.
-  home.file.".claude/pstack-models.md".source = ./claude/pstack-models.md;
+  home.file.${pstack.path}.text = pstack.text;
 
   # A running session drops a stream that stalls after a network switch within
   # a minute instead of Claude Code's 180-second default, so it recovers on the
