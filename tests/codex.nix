@@ -342,6 +342,8 @@ pkgs.runCommand "codex-tests"
     config = home / ".codex" / "config.toml"
     config.write_text(
         '# keep me\nunrelated = "keep"\n[projects."/scratch/project"]\ntrust_level = "trusted"\n'
+        '[mcp_servers.node_repl]\ncommand = "/missing/node_repl"\n'
+        '[mcp_servers.node_repl.env]\nNODE_REPL_NODE_PATH = "/missing/node"\n'
     )
     env = dict(os.environ, HOME=str(home), CODEX_HOME=str(home / ".codex"))
     env.pop("DRY_RUN", None)
@@ -352,6 +354,10 @@ pkgs.runCommand "codex-tests"
 
     result = run(root / "settings.sh")
     assert result.returncode == 0, result.stderr
+
+    server = tomllib.loads(config.read_text())["mcp_servers"]["node_repl"]
+    assert os.access(server["command"], os.X_OK), server
+    assert "NODE_REPL_NODE_PATH" not in server.get("env", {}), server
 
     snapshot = config.read_bytes()
     dry = dict(env, DRY_RUN="1")
