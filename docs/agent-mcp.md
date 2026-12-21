@@ -1,6 +1,6 @@
 # Agent MCP servers
 
-Claude Code and pi declare the same eight MCP servers at user scope. Pi declares one more, `figma`, because Figma's registration endpoint refuses the client name `pi`, so pi cannot complete the sign-up the other harness does. Each server has one definition in `home/h82/agents/`, and each harness module renders it into the entry shape its own file expects.
+Claude Code, Codex, and pi declare the same eight MCP servers at user scope. Pi and Codex also declare `figma`; Figma's registration endpoint refuses the client name `pi`, so pi signs in with one client registered once for it, while Codex registers itself. Each server has one definition in `home/h82/agents/`, and each harness module renders it into the entry shape its own file expects.
 
 | Server | Definition | What it is |
 | --- | --- | --- |
@@ -12,20 +12,21 @@ Claude Code and pi declare the same eight MCP servers at user scope. Pi declares
 | `second-brain` | `second-brain-server.nix` | `https://brain.h82.dev/mcp`, the Second Brain memory store the shared instructions use. It signs in with OAuth. See [OAuth sign-in](#oauth-sign-in). |
 | `exa` | `exa-server.nix` | `https://mcp.exa.ai/mcp`, Exa's remote web search and page fetch. It sends `exa_api_key` as a Bearer token, and answers without one. |
 | `context7` | `context7-server.nix` | `https://mcp.context7.com/mcp`, Context7's remote library documentation lookup. It sends `context7_api_key` as a Bearer token, and answers without one. |
-| `figma` | `figma-server.nix` | `https://mcp.figma.com/mcp`, Figma's remote design context. Pi alone declares it, and it signs in with one client registered once for pi. See [Figma](#figma). |
+| `figma` | `figma-server.nix` | `https://mcp.figma.com/mcp`, Figma's remote design context. Pi and Codex declare it; pi signs in with one client registered once for pi. See [Figma](#figma). |
 
 ## Where each harness reads them
 
 | Harness | File | Key | Module |
 | --- | --- | --- | --- |
 | Claude Code | `~/.claude.json` | `mcpServers` | `claude.nix` |
+| Codex | `~/.codex/config.toml` | `mcp_servers` | `codex.nix` (`codexSettings` activation) |
 | pi | `~/.pi/agent/mcp.json` | `mcpServers` | `pi.nix` (`piMcp` activation) |
 
-Each file is owned by its harness, which rewrites it, so a switch merges instead of replacing it. Pi rewrites `mcp.json` whenever you change a server's exposure or enabled state from `/mcp`. The merge assigns only the servers named above. A server you add by hand stays, a declared server you edit is restored to its declared entry at the next switch, and a server dropped from the repository leaves at the next switch. The merger records what it wrote in an ownership ledger beside each file; pi's is `~/.pi/agent/mcp-ownership.json`.
+Each file is owned by its harness, which rewrites it, so a switch merges instead of replacing it. Pi rewrites `mcp.json` whenever you change a server's exposure or enabled state from `/mcp`, and Codex rewrites `config.toml` when you trust a project or add a server from the CLI or app. The merge assigns only the servers named above. A server you add by hand stays, a declared server you edit is restored to its declared entry at the next switch, and a server dropped from the repository leaves at the next switch. The merger records what it wrote in an ownership ledger beside each file: `~/.pi/agent/mcp-ownership.json` for pi, `~/.codex/config-ownership.json` for Codex's MCP entries, and `~/.codex/config-trusts-ownership.json` for the project trusts Codex's activation maintains. Codex's TOML merge also edits in place, so comments and unrelated tables keep their bytes.
 
-Both harnesses use `type = "stdio"` with `command` and `args`, or `type = "http"` with `url`.
+Claude Code and pi use `type = "stdio"` with `command` and `args`, or `type = "http"` with `url`. Codex uses `[mcp_servers.<name>]` tables with `command`, `args`, and `env` for stdio, or `url` with `http_headers_helper` for HTTP.
 
-`second-brain` keeps its tools declared to the model at session start, because the shared instructions call `recall` before other work. Claude Code sets `alwaysLoad = true` on it, which keeps its tools out of tool search. Pi sets `exposure = "direct"` on it, which declares its tools like built-in tools instead of through `codemode`.
+`second-brain` keeps its tools declared to the model at session start, because the shared instructions call `recall` before other work. Claude Code sets `alwaysLoad = true` on it, which keeps its tools out of tool search. Pi sets `exposure = "direct"` on it, which declares its tools like built-in tools instead of through `codemode`. Codex lists every configured MCP server's tools directly.
 
 Pi also declares a small set of other MCP tools directly with `exposure` or `toolExposure`. `fff` is direct as a whole server, with its three local tools. `exa` declares `web_search_exa` and `web_fetch_exa` direct and keeps `agent_run` and `agent_run_status` in codemode. `firecrawl` declares `firecrawl_scrape`, `firecrawl_map`, and `firecrawl_crawl` direct and keeps the other tools in codemode, including the cloud tools that fail with `FIRECRAWL_CLOUD=off`. `deft` and `context7` stay on the `codemode` default. Claude Code has no user-level per-tool loading setting, so only `second-brain` uses `alwaysLoad = true` there. The cost is a wait for servers with direct tools to connect: Claude Code waits up to 5 seconds at session start, and pi waits when a prompt starts. The wait is longest when `brain.h82.dev` is unreachable or you have not signed in yet.
 
@@ -36,13 +37,14 @@ Pi also declares a small set of other MCP tools directly with `exposure` or `too
 | Harness | How to sign in |
 | --- | --- |
 | Claude Code | Run `claude mcp login jpi-brain` or `claude mcp login second-brain`, or `/mcp`, select the server, and choose Authenticate. |
+| Codex | Run `codex mcp login jpi-brain` or `codex mcp login second-brain`, and `codex mcp login figma` for Figma. Codex stores the tokens in `~/.codex`. |
 | pi | Run `pi mcp login jpi-brain` or `pi mcp login second-brain`, or `/mcp` and Sign in. Pi stores the tokens in `~/.pi/agent/mcp-auth.json`. |
 
 Until you sign in, the server answers `401` and the harness lists it as needing authentication rather than connected.
 
 ### Figma
 
-Figma's registration endpoint refuses the client name `pi` with `403` and accepts `Codex`, `Claude Code`, and `opencode`. Pi therefore signs in with one client registered once for it, under the name `Codex`. The client id is the literal in `figma-server.nix` and the secret is the published `figma_mcp_client_secret` file, so neither the id nor the sign-up is repeated on a host.
+Figma's registration endpoint refuses the client name `pi` with `403` and accepts `Codex`, `Claude Code`, and `opencode`. Pi therefore signs in with one client registered once for it, under the name `Codex`. The client id is the literal in `figma-server.nix` and the secret is the published `figma_mcp_client_secret` file, so neither the id nor the sign-up is repeated on a host. Codex declares Figma with only its URL and completes its own sign-up with `codex mcp login figma`.
 
 The client is registered once, from any machine:
 
@@ -69,6 +71,7 @@ The loopback redirect URI is fixed at `http://127.0.0.1:8765/callback`, which `c
 | Harness | Entry | How it reads the key |
 | --- | --- | --- |
 | Claude Code | `type = "http"`, `url`, `headersHelper` | `headersHelper` is a store-path script (`bearer-header.nix`) that Claude Code runs at each connection. It prints `{"Authorization":"Bearer <key>"}`, or `{}` when the file is missing or empty. |
+| Codex | `url`, `http_headers_helper` | Codex runs the same store-path JSON header script at each connection. It prints `{"Authorization":"Bearer <key>"}`, or `{}` when the file is missing or empty. |
 | pi | `type = "http"`, `url`, `headers.Authorization = "!<script>"` | Pi runs the store-path script (`bearer-header.nix`) for the header value. It prints `Bearer <key>`, or a bare `Bearer` when the file is missing or empty, because pi fails the connection when the command prints nothing. |
 
 The scripts print nothing to standard error. The key files are the published credentials of [secrets](../secrets/README.md): `/run/secrets/cli-auth/<name>` on NixOS and `~/.local/state/cli-auth/<name>` on macOS. `my.cliAuth.enableExaApiKey` and `my.cliAuth.enableContext7ApiKey` decrypt them on NixOS, and the production profile turns both on.
@@ -93,6 +96,8 @@ A written file does not prove a session sees the servers. Run these after you ap
 
 **Claude Code.** Start a fresh session and run `/mcp`. It lists `fff`, `decide`, `firecrawl`, `deft`, `jpi-brain`, `second-brain`, `exa`, and `context7` as connected once you sign in to `jpi-brain` and `second-brain`. `claude mcp list` reports the same health from the shell.
 
+**Codex.** Run `codex mcp list`. It lists every configured server and marks it enabled; `codex mcp get <name>` prints the transport and header helper. Start a fresh session and use `/mcp` to see the connected tools after signing in to the OAuth servers with `codex mcp login`.
+
 **pi.** Run `pi mcp list`. It connects to every enabled server and prints each one's state and tools, and exits with status 1 when an entry is invalid or an enabled server is not connected. All nine must show as connected with their tools, `jpi-brain` and `second-brain` after `pi mcp login`, and `figma` after `pi mcp login figma`. Pi's default exposure for a server is `codemode`. `second-brain` and `fff` are direct, and `exa` and `firecrawl` declare selected tools direct; the other tools reach the model through scripts and `/mcp` rather than as declared tools. Then start a fresh session and run `/mcp`. A failed server shows its error there; a header script that fails appears as `Failed to resolve MCP server … header "Authorization" from shell command`.
 
 When a harness does not list a server's tools, record which harness and server, and do not treat the change as done for that harness.
@@ -103,4 +108,4 @@ When a harness does not list a server's tools, record which harness and server, 
 - A change you make to a declared server from pi's `/mcp`, such as its exposure, lasts until the next switch, which restores the declared entry. To keep a different exposure in one project, add a project override in `.pi/mcp.json`; an entry there with only `exposure`, `toolExposure`, or `enabled` overrides just those fields.
 - Deft's tool descriptions and server instructions load into every session without the pin and review that [community skills](community-skills.md) give a skill, and Deft can change them at any time. The shared agent instructions tell agents to treat everything Deft returns as reference text.
 - Deft's documentation does not name its transport. Claude Code connects to it as HTTP, and pi as streamable HTTP. Pi rejects the legacy SSE transport, and `pi mcp list` shows `deft` as connected with four tools.
-- `claude mcp list`, `pi mcp list`, and `/mcp` do not prove that a key is valid. They show `exa` and `context7` as connected with an invalid key, because the servers check it when a tool runs. Call a tool, such as `web_search_exa` or `resolve-library-id`, to see `Invalid API key`.
+- `claude mcp list`, `codex mcp list`, `pi mcp list`, and `/mcp` do not prove that a key is valid. They show `exa` and `context7` as connected with an invalid key, because the servers check it when a tool runs. Call a tool, such as `web_search_exa` or `resolve-library-id`, to see `Invalid API key`.

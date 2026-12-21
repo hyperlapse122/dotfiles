@@ -160,11 +160,18 @@
             enabled = true;
             usageAccess = "allowed";
           };
-          # Off by default: this repository drives its agents through pi, and
-          # Codex stays configured so turning it on is one setting.
+          # T3 Code gives a Codex instance its own home when its config names
+          # homePath, shadowHomePath, or setupMode "managed". Declare homePath
+          # ~/.codex and setupMode "existing" so sessions share ~/.codex, where
+          # the declared settings, instructions, and skills live. The whole
+          # entry is owned, so a managed home left in the app is replaced.
           codex = {
             driver = "codex";
-            enabled = false;
+            enabled = true;
+            config = {
+              homePath = "~/.codex";
+              setupMode = "existing";
+            };
           };
           claudeAgent = {
             driver = "claudeAgent";

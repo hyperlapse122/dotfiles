@@ -1,4 +1,4 @@
-# Checks the adapted test-audit reference, its support files, attribution, and delivery under engineering-lenses in the two harness roots.
+# Checks the adapted test-audit reference, its support files, attribution, and delivery under engineering-lenses in every harness root.
 {
   pkgs,
   self,
@@ -13,6 +13,7 @@ let
   roots = [
     ".claude/skills"
     ".pi/agent/skills"
+    ".agents/skills"
   ];
 
   upstream = "openclaw/openclaw";

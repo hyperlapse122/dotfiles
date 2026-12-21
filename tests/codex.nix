@@ -1,0 +1,431 @@
+/*
+  Check interface:
+
+    import ./tests/codex.nix { inherit pkgs self; }
+
+  Asserts that Codex reaches user `h82` on every Home Manager user
+  environment `tests/lib/configurations.nix` yields.
+
+  Verifies, per configuration:
+  - the `codex` package is installed with an executable `bin/codex`.
+  - `home.activation.codexSettings` exists, runs after installPackages,
+    names the packaged merger, uses TOML mode with a ledger, and does not
+    swallow its exit status. No Home Manager file targets ~/.codex/config.toml,
+    since Codex rewrites it.
+  - the declared settings are applied over a divergent seed, preserving
+    comments and undeclared keys, and repeated activation is idempotent.
+  - the MCP declarations render to the server definitions in
+    home/h82/agents/*-server.nix, with store paths for stdio servers and
+    JSON header helpers for exa and context7.
+  - `home.activation.codexProjectTrusts` runs after codexSettings, adds
+    trusted projects for git checkouts under ~/src and ~/.t3/worktrees while
+    preserving manual entries, prunes a repository that disappears, and
+    leaves the file untouched on a dry run.
+  - the built Codex binary accepts the merged config, lists the declared MCP
+    servers, and reads a skill linked under ~/.agents/skills.
+*/
+{
+  pkgs,
+  self,
+  entries ? null,
+}:
+let
+  inherit (pkgs) lib;
+
+  configurations = import ./lib/configurations.nix { inherit pkgs self; };
+  executeActivation = import ./lib/agent-activation.nix { inherit pkgs; };
+  mcp = import ./lib/mcp-servers.nix { inherit pkgs lib; };
+  esc = value: lib.escapeShellArg (toString value);
+
+  expectedSetPaths = [
+    {
+      path = [ "model" ];
+      value = "gpt-6.3-astra";
+    }
+    {
+      path = [ "model_reasoning_effort" ];
+      value = "low";
+    }
+    {
+      path = [ "service_tier" ];
+      value = "default";
+    }
+    {
+      path = [
+        "agents"
+        "default_subagent_model"
+      ];
+      value = "gpt-6.1-terra";
+    }
+    {
+      path = [
+        "agents"
+        "default_subagent_reasoning_effort"
+      ];
+      value = "medium";
+    }
+    {
+      path = [ "check_for_update_on_startup" ];
+      value = false;
+    }
+    {
+      path = [
+        "features"
+        "in_app_updates"
+      ];
+      value = false;
+    }
+    {
+      path = [
+        "features"
+        "daemon_auto_start"
+      ];
+      value = false;
+    }
+    {
+      path = [
+        "features"
+        "apps"
+      ];
+      value = false;
+    }
+    {
+      path = [
+        "features"
+        "memories"
+      ];
+      value = false;
+    }
+    {
+      path = [
+        "features"
+        "computer_use"
+      ];
+      value = false;
+    }
+    {
+      path = [
+        "plugins"
+        "computer-use@openai-bundled"
+        "enabled"
+      ];
+      value = false;
+    }
+    {
+      path = [
+        "plugins"
+        "unified-computer-use@openai-bundled"
+        "enabled"
+      ];
+      value = false;
+    }
+  ];
+
+  expectedDeclared = servers: {
+    setPaths = expectedSetPaths;
+    ownEntries = [
+      {
+        path = [ "mcp_servers" ];
+        entries = {
+          fff = {
+            command = "${pkgs.fff-mcp}/bin/fff-mcp";
+            args = [ "--no-update-check" ];
+          };
+          decide = {
+            command = servers.decide;
+            tool_timeout_sec = 1800;
+            env_vars = [
+              "XDG_RUNTIME_DIR"
+              "XDG_CACHE_HOME"
+              "XDG_CONFIG_HOME"
+              "DECIDE_SOCKET"
+              "DECIDE_MODEL"
+              "DECIDE_TIMEOUT"
+            ];
+          };
+          firecrawl = {
+            command = servers.firecrawl;
+            args = [ "mcp" ];
+            env.FIRECRAWL_CLOUD = "off";
+          };
+          deft = {
+            url = "https://usedeft.dev/mcp";
+          };
+          jpi-brain = {
+            url = "https://brain.jpi.app/mcp";
+          };
+          second-brain = {
+            url = "https://brain.h82.dev/mcp";
+          };
+          exa = {
+            url = servers.exa.url;
+            http_headers_helper = servers.exa.claudeHeaders;
+          };
+          context7 = {
+            url = servers.context7.url;
+            http_headers_helper = servers.context7.claudeHeaders;
+          };
+          figma = {
+            url = "https://mcp.figma.com/mcp";
+          };
+        };
+      }
+    ];
+  };
+
+  seed = {
+    activationUnmanaged = "keep";
+    model = "old-model";
+    model_reasoning_effort = "low";
+    service_tier = "priority";
+    unrelated = "keep me";
+    features = {
+      apps = true;
+      computer_use = true;
+      in_app_updates = true;
+      daemon_auto_start = true;
+      memories = true;
+    };
+    agents = {
+      default_subagent_model = "old-child";
+      default_subagent_reasoning_effort = "low";
+      max_threads = 3;
+    };
+    plugins."example@local".enabled = true;
+    plugins."computer-use@openai-bundled".enabled = true;
+    plugins."unified-computer-use@openai-bundled".enabled = true;
+    mcp_servers.local.command = "local-mcp-server";
+    projects."/scratch/project".trust_level = "trusted";
+  };
+
+  assertUser =
+    entry:
+    let
+      hostName = entry.name;
+      userConfig = entry.user;
+      home = userConfig.home.homeDirectory or "";
+      servers = mcp.servers userConfig;
+      codexPkg = lib.findFirst (p: (p.pname or "") == "codex") null (userConfig.home.packages or [ ]);
+      settings = userConfig.home.activation.codexSettings or null;
+      trusts = userConfig.home.activation.codexProjectTrusts or null;
+      settingsScript = if settings == null then "" else (settings.data or "");
+      trustScript = if trusts == null then "" else (trusts.data or "");
+      targets = map (file: file.target or "") (lib.attrValues (userConfig.home.file or { }));
+      declared = expectedDeclared servers;
+    in
+    ''
+      ${lib.optionalString (codexPkg == null) ''
+        echo 'missing codex in user packages on ${hostName}' >&2
+        failed=1
+      ''}
+      ${lib.optionalString (codexPkg != null) ''
+        if [ ! -x ${codexPkg}/bin/codex ]; then
+          echo 'codex package ships no bin/codex executable on ${hostName}' >&2
+          failed=1
+        fi
+        if [ ${esc (codexPkg.version or "")} != ${esc pkgs.codex.version} ]; then
+          echo 'codex on ${hostName} is ${esc (codexPkg.version or "")}, expected ${esc pkgs.codex.version}' >&2
+          failed=1
+        fi
+      ''}
+      ${lib.optionalString (settings == null) ''
+        echo 'missing home.activation.codexSettings on ${hostName}' >&2
+        failed=1
+      ''}
+      ${lib.optionalString (settings != null) ''
+        if [ ${
+          esc (lib.boolToString (lib.elem "installPackages" (settings.after or [ ])))
+        } != "true" ]; then
+          echo 'home.activation.codexSettings must run after installPackages on ${hostName}' >&2
+          failed=1
+        fi
+        for needle in '/bin/agent-settings' '--format toml' '--declared' '--ledger'; do
+          if ! grep -qF -- "$needle" <<<${esc settingsScript}; then
+            echo "codexSettings activation lacks $needle on ${hostName}" >&2
+            failed=1
+          fi
+        done
+      ''}
+      ${lib.optionalString (trusts == null) ''
+        echo 'missing home.activation.codexProjectTrusts on ${hostName}' >&2
+        failed=1
+      ''}
+      ${lib.optionalString (trusts != null) ''
+        if [ ${esc (lib.boolToString (lib.elem "codexSettings" (trusts.after or [ ])))} != "true" ]; then
+          echo 'home.activation.codexProjectTrusts must run after codexSettings on ${hostName}' >&2
+          failed=1
+        fi
+        for needle in '/bin/agent-settings' 'codex-project-trusts' 'config-trusts-ownership.json'; do
+          if ! grep -qF -- "$needle" <<<${esc trustScript}; then
+            echo "codexProjectTrusts activation lacks $needle on ${hostName}" >&2
+            failed=1
+          fi
+        done
+      ''}
+      ${lib.optionalString (lib.elem ".codex/config.toml" targets) ''
+        echo 'Home Manager must not target ~/.codex/config.toml on ${hostName}; Codex rewrites it' >&2
+        failed=1
+      ''}
+      ${lib.optionalString (settings != null) (executeActivation {
+        script = settingsScript;
+        inherit home;
+        contract = {
+          file = ".codex/config.toml";
+          format = "toml";
+          declared = declared;
+          inherit seed;
+          preservePaths = [
+            [ "unrelated" ]
+            [
+              "agents"
+              "max_threads"
+            ]
+            [
+              "mcp_servers"
+              "local"
+              "command"
+            ]
+            [
+              "projects"
+              "/scratch/project"
+              "trust_level"
+            ]
+          ];
+        };
+      })}
+    '';
+
+  firstEntry = lib.head (if entries == null then configurations.userEntries else entries);
+  runtimeHome = firstEntry.user.home.homeDirectory or "";
+  runtimeServers = mcp.servers firstEntry.user;
+  runtimeSettings = firstEntry.user.home.activation.codexSettings or { data = ""; };
+  runtimeTrusts = firstEntry.user.home.activation.codexProjectTrusts or { data = ""; };
+in
+pkgs.runCommand "codex-tests"
+  {
+    nativeBuildInputs = [
+      pkgs.bash
+      pkgs.python3
+    ];
+  }
+  ''
+    ${lib.optionalString (entries == null) configurations.guard}
+    failed=0
+    ${lib.concatMapStringsSep "\n" assertUser (
+      if entries == null then configurations.userEntries else entries
+    )}
+
+    mkdir -p codex-runtime
+    printf '%s' ${esc (runtimeSettings.data or "")} >codex-settings.sh
+    printf '%s' ${esc (runtimeTrusts.data or "")} >codex-trusts.sh
+
+    python3 - ${esc runtimeHome} ${esc "${pkgs.codex}/bin/codex"} ${esc "${pkgs.bash}/bin/bash"} <<'PY'
+    import os
+    from pathlib import Path
+    import subprocess
+    import sys
+    import tempfile
+    import tomllib
+
+    original_home, codex, bash = sys.argv[1:]
+    root = Path.cwd() / "codex-runtime"
+    home = root / "home"
+    (home / ".codex").mkdir(parents=True)
+    work = root / "work"
+    work.mkdir()
+
+    settings_script = Path("codex-settings.sh").read_text().replace(original_home, str(home))
+    trust_script = Path("codex-trusts.sh").read_text().replace(original_home, str(home))
+    (root / "settings.sh").write_text(settings_script)
+    (root / "trusts.sh").write_text(trust_script)
+
+    config = home / ".codex" / "config.toml"
+    config.write_text(
+        '# keep me\nunrelated = "keep"\n[projects."/scratch/project"]\ntrust_level = "trusted"\n'
+    )
+    env = dict(os.environ, HOME=str(home), CODEX_HOME=str(home / ".codex"))
+    env.pop("DRY_RUN", None)
+
+    def run(script):
+        return subprocess.run([bash, "-euo", "pipefail", str(script)], env=env, cwd=home,
+                              capture_output=True, text=True)
+
+    result = run(root / "settings.sh")
+    assert result.returncode == 0, result.stderr
+
+    snapshot = config.read_bytes()
+    dry = dict(env, DRY_RUN="1")
+    result = subprocess.run([bash, "-euo", "pipefail", str(root / "trusts.sh")], env=dry,
+                            cwd=home, capture_output=True, text=True)
+    assert result.returncode == 0, result.stderr
+    assert config.read_bytes() == snapshot, "dry run changed config.toml"
+
+    repo = home / "src" / "example" / "repo"
+    worktree = home / "src" / "example" / "worktree"
+    t3worktree = home / ".t3" / "worktrees" / "app" / "branch"
+    plain = home / "src" / "example" / "plain"
+    for directory in (repo / ".git", worktree, t3worktree):
+        directory.mkdir(parents=True, exist_ok=True)
+    (worktree / ".git").write_text("gitdir: /tmp/fake\n")
+    (t3worktree / ".git").write_text("gitdir: /tmp/fake\n")
+    plain.mkdir(parents=True, exist_ok=True)
+
+    result = run(root / "trusts.sh")
+    assert result.returncode == 0, result.stderr
+    applied = config.read_bytes()
+    text = applied.decode()
+    assert "# keep me" in text, "trust activation dropped a comment"
+    document = tomllib.loads(text)
+    for path in (repo, worktree, t3worktree):
+        assert document["projects"][str(path)]["trust_level"] == "trusted", path
+    assert str(plain) not in document["projects"]
+    assert document["projects"]["/scratch/project"]["trust_level"] == "trusted"
+    assert document["unrelated"] == "keep"
+
+    result = run(root / "trusts.sh")
+    assert result.returncode == 0, result.stderr
+    assert config.read_bytes() == applied, "trust activation is not idempotent"
+
+    (worktree / ".git").unlink()
+    result = run(root / "trusts.sh")
+    assert result.returncode == 0, result.stderr
+    document = tomllib.loads(config.read_text())
+    assert str(worktree) not in document["projects"], "removed repository was not pruned"
+    assert document["projects"]["/scratch/project"]["trust_level"] == "trusted"
+
+    result = subprocess.run([codex, "mcp", "list"], env=env, cwd=home,
+                            capture_output=True, text=True)
+    assert result.returncode == 0, result.stderr
+    for name in ("fff", "decide", "firecrawl", "deft", "jpi-brain", "second-brain",
+                 "exa", "context7", "figma"):
+        assert name in result.stdout, (name, result.stdout)
+    document = tomllib.loads(config.read_text())
+    for name in ("exa", "context7"):
+        helper = document["mcp_servers"][name]["http_headers_helper"]
+        assert helper.endswith("-" + name + "-mcp-headers"), (name, helper)
+        assert os.access(helper, os.X_OK), helper
+    result = subprocess.run([codex, "mcp", "get", "exa"], env=env, cwd=home,
+                            capture_output=True, text=True)
+    assert result.returncode == 0, result.stderr
+    assert "http_headers_helper:" in result.stdout, result.stdout
+
+    # Codex follows a symlinked skill directory linked into ~/.agents/skills.
+    source_skill = root / "probe-skill-source"
+    source_skill.mkdir(parents=True)
+    (source_skill / "SKILL.md").write_text(
+        "---\nname: probe-skill\ndescription: A probe skill for the listing check.\n---\nProbe.\n"
+    )
+    skill_root = home / ".agents" / "skills"
+    skill_root.mkdir(parents=True)
+    (skill_root / "probe-skill").symlink_to(source_skill)
+    result = subprocess.run([codex, "debug", "prompt-input", "hello"], env=env, cwd=work,
+                            capture_output=True, text=True)
+    assert result.returncode == 0, result.stderr
+    assert result.stdout.count("- probe-skill:") == 1, result.stdout[:4000]
+    PY
+
+    if [ "$failed" != "0" ]; then
+      exit 1
+    fi
+    touch $out
+  ''
