@@ -1,6 +1,6 @@
 # Agent MCP servers
 
-Claude Code, Codex, and pi declare the same eight MCP servers at user scope. Pi and Codex also declare `figma`; Figma's registration endpoint refuses the client name `pi`, so pi signs in with one client registered once for it, while Codex registers itself. Each server has one definition in `home/h82/agents/`, and each harness module renders it into the entry shape its own file expects.
+Claude Code, Codex, and pi declare the same eight MCP servers at user scope. Pi and Codex also declare `figma`; Figma's registration endpoint refuses the client name `pi`, so pi signs in with one client registered once for it, while Codex registers itself. Codex alone declares `node_repl` on x86_64 Linux. Each shared server has one definition in `home/h82/agents/`, and each harness module renders it into the entry shape its own file expects.
 
 | Server | Definition | What it is |
 | --- | --- | --- |
@@ -13,6 +13,7 @@ Claude Code, Codex, and pi declare the same eight MCP servers at user scope. Pi 
 | `exa` | `exa-server.nix` | `https://mcp.exa.ai/mcp`, Exa's remote web search and page fetch. It sends `exa_api_key` as a Bearer token, and answers without one. |
 | `context7` | `context7-server.nix` | `https://mcp.context7.com/mcp`, Context7's remote library documentation lookup. It sends `context7_api_key` as a Bearer token, and answers without one. |
 | `figma` | `figma-server.nix` | `https://mcp.figma.com/mcp`, Figma's remote design context. Pi and Codex declare it; pi signs in with one client registered once for pi. See [Figma](#figma). |
+| `node_repl` | `codex.nix` | Codex runs JavaScript with Node.js. `packages/node-repl.nix` extracts the server from a pinned ChatGPT release without installing the desktop app. |
 
 ## Where each harness reads them
 

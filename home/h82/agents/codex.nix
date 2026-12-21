@@ -110,6 +110,7 @@ let
   # MCP servers are tables under mcp_servers, beside ones Codex apps and
   # `codex mcp add` write there, so ownEntries upserts only the declared ones.
   # The T3 Code Codex instance shares this file through homePath ~/.codex.
+  nodeRepl = import ../../../packages/node-repl.nix { inherit pkgs; };
   fff = import ./fff-server.nix { inherit pkgs; };
   decide = import ./decide-server.nix { inherit config pkgs; };
   firecrawl = import ./firecrawl-server.nix { inherit config pkgs; };
@@ -170,6 +171,9 @@ let
             figma = {
               inherit (figma) url;
             };
+          }
+          // lib.optionalAttrs (pkgs.stdenv.hostPlatform.system == "x86_64-linux") {
+            node_repl.command = lib.getExe nodeRepl;
           };
         }
       ];

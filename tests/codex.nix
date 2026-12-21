@@ -127,6 +127,7 @@ let
       {
         path = [ "mcp_servers" ];
         entries = {
+          node_repl.command = "${import ../packages/node-repl.nix { inherit pkgs; }}/bin/node_repl";
           fff = {
             command = "${pkgs.fff-mcp}/bin/fff-mcp";
             args = [ "--no-update-check" ];
@@ -320,6 +321,7 @@ pkgs.runCommand "codex-tests"
     printf '%s' ${esc (runtimeTrusts.data or "")} >codex-trusts.sh
 
     python3 - ${esc runtimeHome} ${esc "${pkgs.codex}/bin/codex"} ${esc "${pkgs.bash}/bin/bash"} <<'PY'
+    import json
     import os
     from pathlib import Path
     import subprocess
@@ -356,8 +358,26 @@ pkgs.runCommand "codex-tests"
     assert result.returncode == 0, result.stderr
 
     server = tomllib.loads(config.read_text())["mcp_servers"]["node_repl"]
-    assert os.access(server["command"], os.X_OK), server
+    requests = [
+        {"id": 1, "method": "initialize", "params": {
+            "protocolVersion": "2025-06-18", "capabilities": {},
+            "clientInfo": {"name": "codex-test", "version": "1"},
+        }},
+        {"method": "notifications/initialized"},
+        {"id": 2, "method": "tools/call", "params": {
+            "name": "js", "arguments": {"code": "nodeRepl.write(6 * 7)"},
+        }},
+    ]
+    result = subprocess.run(
+        [server["command"]], cwd=home,
+        env={**env, "SSL_CERT_FILE": "${pkgs.cacert}/etc/ssl/certs/ca-bundle.crt", **server.get("env", {})},
+        input="".join(json.dumps({"jsonrpc": "2.0", **r}) + "\n" for r in requests),
+        stdout=subprocess.PIPE, text=True, timeout=30, check=True,
+    )
+    replies = [json.loads(line) for line in result.stdout.splitlines()]
+    reply = next(r for r in replies if r.get("id") == 2)
     assert "NODE_REPL_NODE_PATH" not in server.get("env", {}), server
+    assert reply["result"]["content"][0]["text"] == "42", reply
 
     snapshot = config.read_bytes()
     dry = dict(env, DRY_RUN="1")
@@ -402,7 +422,7 @@ pkgs.runCommand "codex-tests"
     result = subprocess.run([codex, "mcp", "list"], env=env, cwd=home,
                             capture_output=True, text=True)
     assert result.returncode == 0, result.stderr
-    for name in ("fff", "decide", "firecrawl", "deft", "jpi-brain", "second-brain",
+    for name in ("node_repl", "fff", "decide", "firecrawl", "deft", "jpi-brain", "second-brain",
                  "exa", "context7", "figma"):
         assert name in result.stdout, (name, result.stdout)
     document = tomllib.loads(config.read_text())
