@@ -24,30 +24,19 @@ jobs:
       cancel-in-progress: false
     outputs:
       published: ${{ steps.record_publication.outputs.published }}
+      base: ${{ steps.initialize.outputs.base }}
     steps:
-      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: main
           fetch-depth: 0
           persist-credentials: false
-      - name: Make room for NixOS closures
-        shell: bash
-        run: |
-          set -euo pipefail
-          sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc
-      - name: Enable KVM for the Nix builder
-        shell: bash
-        run: |
-          set -euo pipefail
-          sudo chmod 666 /dev/kvm || true
-      - uses: cachix/install-nix-action@f0447bf06aa65bf41cbcb8dc59be1676534b620c
-        with:
-          extra_nix_config: |
-            system-features = nixos-test benchmark big-parallel kvm
+      - uses: cachix/install-nix-action@f0447bf06aa65bf41cbcb8dc59be1676534b620c # v32.1.1
       - name: Initialize maintenance
         shell: bash
         run: |
           set -euo pipefail
+          printf 'base=%s\n' "$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
           mkdir -p "$RUNNER_TEMP/updates"
           if [ -z "${GH_TOKEN_FOR_UPDATES:-}" ]; then
             echo '::error::Set the GH_TOKEN_FOR_UPDATES repository secret before running maintenance; it must publish commits to main.'
@@ -421,31 +410,22 @@ jobs:
       group: update-dependencies-verify
       cancel-in-progress: false
     steps:
-      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         id: checkout
         with:
           ref: main
           fetch-depth: 0
           persist-credentials: false
-      - name: Make room for NixOS closures
-        shell: bash
-        run: bash scripts/ci-make-nix-space
-      - name: Enable KVM for the Nix builder
-        shell: bash
-        run: |
-          set -euo pipefail
-          sudo chmod 666 /dev/kvm || true
-      - uses: cachix/install-nix-action@f0447bf06aa65bf41cbcb8dc59be1676534b620c
-        with:
-          extra_nix_config: |
-            system-features = nixos-test benchmark big-parallel kvm
+      - uses: cachix/install-nix-action@f0447bf06aa65bf41cbcb8dc59be1676534b620c # v32.1.1
       - name: Verify published main
         id: verify
         shell: bash
         run: |
           set -euo pipefail
-          bash scripts/ci-update-verify dependencies "$RUNNER_TEMP/verify-logs"
+          bash scripts/ci-update-verify dependencies "$RUNNER_TEMP/verify-logs" "$BASE"
         timeout-minutes: 210
+        env:
+          BASE: ${{ needs.update-dependencies.outputs.base }}
       - name: Report verification failure
         id: report
         if: "failure() && steps.checkout.outcome == 'success'"

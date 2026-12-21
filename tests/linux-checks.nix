@@ -79,7 +79,7 @@ let
   checks =
     sharedChecks
     // import ./python-script-checks.nix { inherit pkgs; }
-    // import ./workflow-checks.nix { inherit pkgs self; }
+    // import ./workflow-checks.nix { inherit pkgs; }
     // import ./shell-script-checks.nix {
       inherit
         pkgs

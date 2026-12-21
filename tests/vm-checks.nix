@@ -8,7 +8,7 @@
   `legacyPackages.x86_64-linux.vmChecks`, outside `checks`, so `nix flake
   check` stays fast and runs without KVM. Build one with
   `nix build .#vmChecks.<name>`, or every one with `nix build .#vmChecks.all`.
-  CI builds each in the `vm-checks` matrix of .github/workflows/check.yml.
+  These VM checks run locally when needed.
 
   A new VM test belongs here, not in `checks`; the `vm-checks-guard` check
   fails when one is registered there.

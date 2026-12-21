@@ -152,8 +152,8 @@
   # doctor, routing, shape, new-work, and the like) are not installed.
   impeccable = {
     input = "impeccable";
-    ref = "skill-v4.13.19";
-    expectedRev = "6df22262fda8ad18dafced5b4f5ab5c77c5250e3";
+    ref = "skill-v4.13.20";
+    expectedRev = "d2467a4db581015a38ace64c73ed188ce4e1fd00";
     referencePath = "plugin/skills/impeccable/reference";
     references = [
       "adapt.md"

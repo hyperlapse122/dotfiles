@@ -3,6 +3,7 @@ set -euo pipefail
 
 scope=$1
 logs=$2
+base=$3
 mkdir -p "$logs"
 failed=0
 
@@ -30,37 +31,10 @@ check() {
   return "$status"
 }
 
-discover_targets() {
-  local group=$1
-  nix eval --json ".#$group" --apply builtins.attrNames |
-    jq -er --arg group "$group" '.[] | select($group != "vmChecks" or . != "all")' \
-      > "$logs/$group.names"
-}
-
-build_targets() {
-  local group=$1 name
-  if ! check "$group-targets" discover_targets "$group"; then
-    return 0
-  fi
-  while IFS= read -r name; do
-    # Keep only the current closure live so Nix can reclaim earlier builds.
-    check "$group-$name" nix build --no-link --print-build-logs \
-      --option min-free 8589934592 --option max-free 17179869184 \
-      ".#$group.$name" || true
-  done < "$logs/$group.names"
-}
-
 case "$scope" in
-  dependencies)
+  dependencies|catalogs)
     check fmt nix fmt -- --ci || true
-    check check nix flake check --no-build --print-build-logs || true
-    build_targets checks.x86_64-linux
-    build_targets vmChecks
-    ;;
-  catalogs)
-    check catalog nix build --no-link --print-build-logs \
-      .#checks.x86_64-linux.synthetic-models-watch \
-      .#checks.x86_64-linux.pi || true
+    check tooling nix develop .#agent-check -c ./scripts/agent-check --range "$base" HEAD || true
     ;;
   *) printf 'Unknown verification scope: %s\n' "$scope" >&2; exit 2 ;;
 esac

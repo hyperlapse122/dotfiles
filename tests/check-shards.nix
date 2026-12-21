@@ -1,4 +1,3 @@
-# Keep host closures together. Distribute the remaining checks across the light CI jobs.
 {
   pkgs,
   checks,

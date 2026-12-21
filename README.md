@@ -82,8 +82,7 @@ done
 
 ### Continuous integration (`.github/workflows/check.yml`)
 
-- **Every pull request** runs the checkout's `./scripts/agent-check` on its committed change range, `fmt` (`nix fmt -- --ci`), path classification (`changes` via `scripts/ci-docs-only-paths`), `markdown-lint` (standalone on docs-only pull requests), `flake-check` (`nix flake check --no-build`), and the `light-*` shards of `checkShards` (`tests/check-shards.nix`). Enable the commit hooks with `git config core.hooksPath .githooks`; `./scripts/agent-check --help` lists the modes.
-- **Heavy closure builds** — `host-checks` (`.#checkShards.hosts`), `vm-checks` (`.#vmChecks.*`), `build` (`.#nixosConfigurations.<host>.config.system.build.toplevel`), and `build-darwin` (`.#darwinConfigurations.<host>.system` and `.#checks.aarch64-darwin.*` on `macos-26`) — run on a push to `main`, a manual `workflow_dispatch`, and every pull request that is not docs-only.
+Every pull request runs `./scripts/agent-check` on its committed change range and `nix fmt -- --ci`. Enable the commit hooks with `git config core.hooksPath .githooks`. The Actions workflow does not build host configurations or run NixOS VM tests. Run those locally when needed.
 
 ### Scheduled maintenance (`.github/workflows/update-dependencies.yml`)
 
@@ -91,7 +90,7 @@ One workflow runs dependency updates and the Synthetic catalog refresh every 30 
 
 Catalog changes publish first, followed by dependency changes through the same direct push helper. Neither part waits for the full verification gate, so a scheduled run publishes in minutes. A failure in one part does not stop the other selected parts. Each candidate rebases onto changed `main` before its push.
 
-The separate `verify-main` job checks out the published `main` and runs formatting, flake evaluation, every `checks.x86_64-linux` target, and the VM tests. When a check fails, it opens or updates the `chore(deps): main verification failed` issue. Verification never blocks publication, and the workflow has no reconciliation PR path.
+The separate `verify-main` job checks out the published `main` and runs formatting and tooling checks. When a check fails, it opens or updates the `chore(deps): main verification failed` issue. Verification never blocks publication, and the workflow has no reconciliation PR path.
 
 This workflow replaces `model-catalogs.yml` and `synthetic-models.yml`; external dispatch callers should use the new selection input. The merged `update-dependencies-reconcile` check owns updater, direct-publication, post-publication verification and issue-reporting, and selection coverage, including guard-removal mutations.
 

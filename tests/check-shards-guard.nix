@@ -7,11 +7,10 @@
   included, and `members` is the shard membership from
   tests/check-shards.nix.
 
-  Fails when a check is in no shard, so CI would never build it; when a
+  Fails when a check is in no shard; when a
   check is in more than one shard; when a shard names something that is not
-  a check; or when a shard is empty, or there is no shard at all. CI builds
-  the checks only through the shards, so a gap here is a check that silently
-  stops running.
+  a check; or when a shard is empty, or there is no shard at all. This
+  ensures shard builds include every check.
 
   Only names reach the builder, never a check derivation, so building the
   guard builds no other check. Every problem is listed before it fails.
@@ -40,12 +39,12 @@ pkgs.runCommand "check-shards-guard-tests" { } ''
   fail=0
 
   if [ ${toString (lib.length (lib.attrNames members))} -eq 0 ]; then
-    echo "check-shards-guard: no shard is defined, so CI builds no check" >&2
+    echo "check-shards-guard: no shard is defined, so no shard builds a check" >&2
     fail=1
   fi
 
   for name in ${lib.escapeShellArgs missing}; do
-    echo "check-shards-guard: checks.$name is in no shard, so CI never builds it" >&2
+    echo "check-shards-guard: checks.$name is in no shard, so no shard builds it" >&2
     fail=1
   done
 

@@ -37,7 +37,7 @@ def policy(workflow):
     assert verify['concurrency'] == {'group': 'update-dependencies-verify', 'cancel-in-progress': False}
     verify_step = next(s for s in verify['steps'] if s.get('id') == 'verify')
     assert verify_step['timeout-minutes'] == 210
-    assert 'bash scripts/ci-update-verify dependencies "$RUNNER_TEMP/verify-logs"' in verify_step['run']
+    assert 'bash scripts/ci-update-verify dependencies "$RUNNER_TEMP/verify-logs" "$BASE"' in verify_step['run']
     report_step = next(s for s in verify['steps'] if s.get('id') == 'report')
     assert report_step['if'] == "failure() && steps.checkout.outcome == 'success'"
     assert 'bash scripts/ci-update-report "$RUNNER_TEMP/verify-logs"' in report_step['run']
@@ -85,10 +85,6 @@ def move_main(snapshot=False):
     subprocess.run([real_git, '-C', other, 'commit', '-qm', 'concurrent main change'], check=True)
     subprocess.run([real_git, '-C', other, 'push', '-q', 'origin', 'main'], check=True)
 
-if name == 'sudo':
-    if c.get('fail_verify_setup') and count('sudo') == 3:
-        sys.exit(1)
-    sys.exit(0)
 if name == 'gh':
     event('gh', args=args)
     if args[:2] == ['issue', 'list']:
@@ -147,47 +143,15 @@ if args[:2] == ['run', '.#synthetic-models-watch']:
         pathlib.Path(args[args.index('--snapshot') + 1]).write_text('{"data":[{"id":"new"}]}\n')
     sys.exit(1 if c.get('catalog_fetch_fail') else 0)
 if args and args[0] == 'run': sys.exit(0)
-if args[:2] == ['eval', '--json']:
-    group = args[2].removeprefix('.#')
-    if c.get('eval_fail') == group:
-        raise SystemExit('target discovery failed for ' + group)
-    names = {'checks.x86_64-linux': ['light', 'host-a', 'host-b'], 'vmChecks': ['all', 'first', 'second']}[group]
-    print(json.dumps(names))
-    sys.exit(0)
-if args and args[0] in ('fmt', 'flake', 'build'):
+if args and args[0] in ('fmt', 'develop'):
     scope = 'catalogs' if pathlib.Path.cwd().name == 'catalogs' else 'dependencies'
-    if scope == 'catalogs':
-        assert {a for a in args if a.startswith('.#')} == {'.#checks.x86_64-linux.synthetic-models-watch', '.#checks.x86_64-linux.pi'}, 'catalog verification targets changed'
     if scope == 'catalogs' or args[0] == 'fmt': count(scope + '-round')
     round = int((root / (scope + '-round')).read_text())
     event('verify', scope=scope, command=args[0], args=args, round=round, sha=git('rev-parse', 'HEAD'))
-    if c.get('bounded_disk') and scope == 'dependencies':
-        gib = 1024 ** 3
-        closure = 12 * gib
-        budget = 32 * gib
-        if args[0] == 'flake' and '--no-build' not in args:
-            print('No space left on device: aggregate flake check roots all closures')
-            sys.exit(1)
-        if args[0] == 'build':
-            targets = [a for a in args if a.startswith('.#')]
-            active = (5 if '.#vmChecks.all' in targets else len(targets)) * closure
-            disk = root / 'disk-used'
-            used = int(disk.read_text()) if disk.exists() else 0
-            options = dict(zip(args, args[1:]))
-            min_free = int(options.get('min-free', '0'))
-            max_free = int(options.get('max-free', '0'))
-            if min_free > 0 and budget - used - active < min_free and max_free > min_free:
-                used = min(used, max(0, budget - max_free))
-            if used + active > budget:
-                print('No space left on device: completed closures were not reclaimed')
-                sys.exit(1)
-            if '--no-link' not in args:
-                raise SystemExit('verification rooted completed closures')
-            disk.write_text(str(used + active))
     if os.environ.get('GH_TOKEN_FOR_UPDATES'):
         event('secret-leak')
         sys.exit(95)
-    if c.get('interrupt_verify') and args[0] == 'build' and '.#checks.x86_64-linux.host-b' in args:
+    if c.get('interrupt_verify') and args[0] == 'develop':
         print('INTERRUPTED_TARGET_CONTEXT', flush=True)
         os.killpg(os.getpgrp(), signal.SIGKILL)
     print('verification ' + scope + ' ' + args[0] + ' round ' + str(round))
@@ -226,15 +190,12 @@ class Fixture:
             'scripts/ci-update-publish': publisher,
             'scripts/ci-update-verify': verifier,
             'scripts/ci-update-report': reporter,
-            # One privileged call, like the real script's first, keeps the
-            # fail_verify_setup sudo count inside verify-main's setup step.
-            'scripts/ci-make-nix-space': '#!/usr/bin/env bash\nsudo true\n',
         }
         for name, content in files.items():
             path = self.repo / name
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_text(content)
-        for name in ('scripts/ci-update-publish', 'scripts/ci-update-verify', 'scripts/ci-update-report', 'scripts/ci-make-nix-space'):
+        for name in ('scripts/ci-update-publish', 'scripts/ci-update-verify', 'scripts/ci-update-report'):
             (self.repo / name).chmod(0o755)
         self.call('-C', str(self.repo), 'add', '.')
         self.call('-C', str(self.repo), 'commit', '-qm', 'fixture baseline')
@@ -251,7 +212,7 @@ class Fixture:
         (self.control / 'control.json').write_text(json.dumps(self.controls))
         self.bin = self.root / 'bin'
         self.bin.mkdir()
-        for name in ('git', 'nix', 'gh', 'sudo'):
+        for name in ('git', 'nix', 'gh'):
             path = self.bin / name
             path.write_text(STUB.replace('PYTHON', sys.executable, 1))
             path.chmod(0o755)
@@ -425,6 +386,8 @@ def publish_precedes_verification(f):
     require(max(i for i, kind in enumerate(kinds) if kind == 'pushed') < min(i for i, kind in enumerate(kinds) if kind == 'verify'), 'verification ran before publication')
     main_sha = f.call('--git-dir', str(f.origin), 'rev-parse', 'main').strip()
     require(all(event['sha'] == main_sha for event in verifies), 'verification did not run on published main')
+    checks = [event for event in verifies if event['command'] == 'develop']
+    require(len(checks) == 1 and checks[0]['args'][-3:] == ['--range', f.base, 'HEAD'], 'tooling check did not cover the entire published range')
     require(f.steps['verify']['outcome'] == 'success', 'post-publication verification did not pass')
     require(f.job_outcomes.get('verify-main') == 'success', 'verify-main did not succeed')
 
@@ -437,14 +400,6 @@ def issue_body(f):
     path = f.control / 'issue-body.md'
     require(path.is_file(), 'verification failure did not report an issue')
     return path.read_text()
-
-
-def bounded_verification(f):
-    require(f.ok, 'bounded dependency verification exhausted runner disk')
-    builds = [e for e in f.events_of('verify') if e['scope'] == 'dependencies' and e['command'] == 'build']
-    targets = [a for e in builds for a in e['args'] if a.startswith('.#')]
-    require(sorted(targets) == sorted(['.#checks.x86_64-linux.' + n for n in ('light', 'host-a', 'host-b')] + ['.#vmChecks.' + n for n in ('first', 'second')]), 'individual verification skipped or duplicated a check or VM test')
-    publish_precedes_verification(f)
 
 
 def behavioral_tests(workflow, publisher, verifier, reporter):
@@ -466,7 +421,6 @@ def behavioral_tests(workflow, publisher, verifier, reporter):
             publish_precedes_verification(f)
         exercise(workflow, publisher, verifier, reporter, 'manual ' + part, selection, part=part)
     exercise(workflow, publisher, verifier, reporter, 'scheduled all-parts run', happy, part='', event='schedule')
-    exercise(workflow, publisher, verifier, reporter, 'all checks and VMs fit a bounded runner disk after publication', bounded_verification, part='dependencies', bounded_disk=True)
 
     def cancelled(f):
         require(not f.events_of('push-attempt'), 'cancelled run reached publication')
@@ -511,20 +465,8 @@ def behavioral_tests(workflow, publisher, verifier, reporter):
         require('https://github.com/example/dotfiles/actions/runs/1729' in body, 'issue body lost its run link')
         require(target in body, 'issue body omitted the failed check: ' + target)
         no_pr_operations(f)
-    for target, marker in [('fmt', '`fmt`'), ('flake', '`check`'), ('build', '`checks.x86_64-linux-light`')]:
+    for target, marker in [('fmt', '`fmt`'), ('develop', '`tooling`')]:
         exercise(workflow, publisher, verifier, reporter, 'post-publication verification failure: ' + target, lambda f, marker=marker: verification_failure(f, marker), verify_fail=target)
-
-    def discovery_failure(f):
-        require(not f.ok, 'target discovery failure was hidden')
-        require(f.job_outcomes['update-dependencies'] == 'success', 'discovery failure changed the publication outcome')
-        require('updated dependency' in f.remote('tracked.txt'), 'discovery failure removed the published dependency')
-        marker = 'target discovery failed for ' + f.controls['eval_fail']
-        require(marker in issue_body(f), 'target discovery error was omitted from the issue')
-        require(marker in (f.root / 'summary').read_text(), 'target discovery error was omitted from the summary')
-        require(any(e['command'] == 'build' for e in f.events_of('verify')), 'target discovery failure skipped the independent verification group')
-        no_pr_operations(f)
-    for group in ('checks.x86_64-linux', 'vmChecks'):
-        exercise(workflow, publisher, verifier, reporter, 'target discovery failure is reported: ' + group, discovery_failure, part='dependencies', eval_fail=group)
 
     def bounded_body(f):
         require(f.steps['report']['outcome'] == 'success', 'large logs prevented issue reporting')
@@ -536,7 +478,7 @@ def behavioral_tests(workflow, publisher, verifier, reporter):
         summary = f.root / 'summary'
         require(summary.stat().st_size < 1024 ** 2 and 'workflow run' in summary.read_text(), 'verbose failures overflowed the step summary or lost its run link')
         no_pr_operations(f)
-    exercise(workflow, publisher, verifier, reporter, 'large failure logs stay bounded in the issue and summary', bounded_body, part='dependencies', verify_fail='build', large_logs=True, log_repeat=60000)
+    exercise(workflow, publisher, verifier, reporter, 'large failure logs stay bounded in the issue and summary', bounded_body, part='dependencies', verify_fail='develop', large_logs=True, log_repeat=60000)
 
     def update_failure(f):
         require(not f.ok, 'updater failure was hidden')
@@ -565,7 +507,7 @@ def behavioral_tests(workflow, publisher, verifier, reporter):
         require(f.job_outcomes['update-dependencies'] == 'success', 'interrupted verification changed the publication outcome')
         require('updated dependency' in f.remote('tracked.txt'), 'interrupted verification removed the published dependency')
         body = issue_body(f)
-        require('checks.x86_64-linux-host-b' in body, 'interrupted verification lost the current target')
+        require('tooling' in body, 'interrupted verification lost the current target')
         require('https://github.com/example/dotfiles/actions/runs/1729' in body, 'interrupted verification lost its run link')
         no_pr_operations(f)
     exercise(workflow, publisher, verifier, reporter, 'interrupted verification reports its current target', interrupted, part='dependencies', interrupt_verify=True)
@@ -619,16 +561,6 @@ def behavioral_tests(workflow, publisher, verifier, reporter):
         require(f.job_outcomes['verify-main'] == 'success' and f.steps['verify']['outcome'] == 'success', 'accepted retry push with lost response did not verify main')
         no_pr_operations(f)
     exercise(workflow, publisher, verifier, reporter, 'accepted retry push with lost response still verifies main', retry_lost_push_response, part='dependencies', race_pushes=1, lost_push_response=2)
-
-    def setup_failure(f):
-        require(not f.ok, 'verify-main setup failure was hidden')
-        require(f.job_outcomes['update-dependencies'] == 'success', 'verify-main setup failure changed the publication outcome')
-        require(f.steps['report']['outcome'] == 'success', 'verify-main setup failure was not reported')
-        body = issue_body(f)
-        require('No failed checks were recorded' in body, 'setup failure report lost its empty-checks note')
-        require('https://github.com/example/dotfiles/actions/runs/1729' in body, 'setup failure report lost its run link')
-        no_pr_operations(f)
-    exercise(workflow, publisher, verifier, reporter, 'verify-main setup failure still reports an issue', setup_failure, part='dependencies', fail_verify_setup=True)
 
     def conflict(f):
         require(not f.ok, 'conflicted candidate was pushed')
@@ -687,14 +619,6 @@ def mutation_tests(workflow, publisher, verifier, reporter):
 
     def selected_only(f):
         require(not f.events_of('synthetic-fetch'), 'manual dependencies ran catalogs')
-
-    for name, before, after, expected in [
-        ('aggregate flake build', 'check --no-build', 'check', 'bounded dependency verification exhausted runner disk'),
-        ('GC threshold removed', 'min-free 8589934592', 'min-free 0', 'bounded dependency verification exhausted runner disk'),
-        ('VM group skipped', '    build_targets vmChecks', '    :', 'individual verification skipped or duplicated'),
-    ]:
-        require(before in verifier, 'missing bounded verification mutation anchor: ' + name)
-        caught(name, workflow, publisher, verifier.replace(before, after, 1), reporter, bounded_verification, expected, part='dependencies', bounded_disk=True)
 
     wf = copy.deepcopy(workflow)
     next(s for s in wf['jobs']['update-dependencies']['steps'] if s.get('id') == 'prepare_catalogs')['if'] = '!cancelled()'
@@ -757,10 +681,6 @@ if __name__ == '__main__':
     print('update-workflow: policy passed')
     if len(sys.argv) == 5:
         pub, ver, rep = (Path(arg).read_text() for arg in sys.argv[2:5])
-        known = json.loads(os.environ.get('UPDATE_CHECK_NAMES', '[]'))
-        if known:
-            targets = [word for word in shlex.split(ver) if word.startswith('.#checks.x86_64-linux.')]
-            assert targets and all(target.removeprefix('.#checks.x86_64-linux.') in known for target in targets), 'catalog verifier refers to a removed check'
         behavioral_tests(wf, pub, ver, rep)
         mutation_tests(wf, pub, ver, rep)
     elif len(sys.argv) != 2:
