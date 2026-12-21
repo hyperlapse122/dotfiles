@@ -17,6 +17,123 @@
       "name": "gpui-kit-design-guides",
       "path": "skills/gpui-kit-design-guides",
       "licenseNote": "Documentation prose and original illustrations are CC BY 4.0 (LICENSE-DOCS.md, https://creativecommons.org/licenses/by/4.0/); code and code examples are Apache-2.0 (LICENSE-APACHE). Adapted from GPUI Kit (https://gpui-kit.com)"
+    },
+    {
+      "owner": "elevenlabs",
+      "repo": "skills",
+      "rev": "0b96c4747da23706eb3dcd1a305f3424417d3c10",
+      "hash": "sha256-C4yS04CA7SYA2yAXCArhJ4vDHU62W8OTv/enU7/ZDas=",
+      "name": "agents",
+      "path": "agents",
+      "license": "LICENSE"
+    },
+    {
+      "owner": "elevenlabs",
+      "repo": "skills",
+      "rev": "0b96c4747da23706eb3dcd1a305f3424417d3c10",
+      "hash": "sha256-C4yS04CA7SYA2yAXCArhJ4vDHU62W8OTv/enU7/ZDas=",
+      "name": "dubbing",
+      "path": "dubbing",
+      "license": "LICENSE"
+    },
+    {
+      "owner": "elevenlabs",
+      "repo": "skills",
+      "rev": "0b96c4747da23706eb3dcd1a305f3424417d3c10",
+      "hash": "sha256-C4yS04CA7SYA2yAXCArhJ4vDHU62W8OTv/enU7/ZDas=",
+      "name": "migration",
+      "path": "migration",
+      "license": "LICENSE"
+    },
+    {
+      "owner": "elevenlabs",
+      "repo": "skills",
+      "rev": "0b96c4747da23706eb3dcd1a305f3424417d3c10",
+      "hash": "sha256-C4yS04CA7SYA2yAXCArhJ4vDHU62W8OTv/enU7/ZDas=",
+      "name": "music",
+      "path": "music",
+      "license": "LICENSE"
+    },
+    {
+      "owner": "elevenlabs",
+      "repo": "skills",
+      "rev": "0b96c4747da23706eb3dcd1a305f3424417d3c10",
+      "hash": "sha256-C4yS04CA7SYA2yAXCArhJ4vDHU62W8OTv/enU7/ZDas=",
+      "name": "onboarding",
+      "path": "onboarding",
+      "license": "LICENSE"
+    },
+    {
+      "owner": "elevenlabs",
+      "repo": "skills",
+      "rev": "0b96c4747da23706eb3dcd1a305f3424417d3c10",
+      "hash": "sha256-C4yS04CA7SYA2yAXCArhJ4vDHU62W8OTv/enU7/ZDas=",
+      "name": "realtime",
+      "path": "realtime",
+      "license": "LICENSE"
+    },
+    {
+      "owner": "elevenlabs",
+      "repo": "skills",
+      "rev": "0b96c4747da23706eb3dcd1a305f3424417d3c10",
+      "hash": "sha256-C4yS04CA7SYA2yAXCArhJ4vDHU62W8OTv/enU7/ZDas=",
+      "name": "setup-api-key",
+      "path": "setup-api-key",
+      "license": "LICENSE"
+    },
+    {
+      "owner": "elevenlabs",
+      "repo": "skills",
+      "rev": "0b96c4747da23706eb3dcd1a305f3424417d3c10",
+      "hash": "sha256-C4yS04CA7SYA2yAXCArhJ4vDHU62W8OTv/enU7/ZDas=",
+      "name": "sound-effects",
+      "path": "sound-effects",
+      "license": "LICENSE"
+    },
+    {
+      "owner": "elevenlabs",
+      "repo": "skills",
+      "rev": "0b96c4747da23706eb3dcd1a305f3424417d3c10",
+      "hash": "sha256-C4yS04CA7SYA2yAXCArhJ4vDHU62W8OTv/enU7/ZDas=",
+      "name": "speech-engine",
+      "path": "speech-engine",
+      "license": "LICENSE"
+    },
+    {
+      "owner": "elevenlabs",
+      "repo": "skills",
+      "rev": "0b96c4747da23706eb3dcd1a305f3424417d3c10",
+      "hash": "sha256-C4yS04CA7SYA2yAXCArhJ4vDHU62W8OTv/enU7/ZDas=",
+      "name": "speech-to-text",
+      "path": "speech-to-text",
+      "license": "LICENSE"
+    },
+    {
+      "owner": "elevenlabs",
+      "repo": "skills",
+      "rev": "0b96c4747da23706eb3dcd1a305f3424417d3c10",
+      "hash": "sha256-C4yS04CA7SYA2yAXCArhJ4vDHU62W8OTv/enU7/ZDas=",
+      "name": "text-to-speech",
+      "path": "text-to-speech",
+      "license": "LICENSE"
+    },
+    {
+      "owner": "elevenlabs",
+      "repo": "skills",
+      "rev": "0b96c4747da23706eb3dcd1a305f3424417d3c10",
+      "hash": "sha256-C4yS04CA7SYA2yAXCArhJ4vDHU62W8OTv/enU7/ZDas=",
+      "name": "voice-changer",
+      "path": "voice-changer",
+      "license": "LICENSE"
+    },
+    {
+      "owner": "elevenlabs",
+      "repo": "skills",
+      "rev": "0b96c4747da23706eb3dcd1a305f3424417d3c10",
+      "hash": "sha256-C4yS04CA7SYA2yAXCArhJ4vDHU62W8OTv/enU7/ZDas=",
+      "name": "voice-isolator",
+      "path": "voice-isolator",
+      "license": "LICENSE"
     }
   ]
 }

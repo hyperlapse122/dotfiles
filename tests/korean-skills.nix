@@ -28,9 +28,10 @@ let
     "platform-lenses"
     "toolchain-lenses"
     "project-skills"
-    "gpui-kit"
-    "gpui-kit-design-guides"
-  ];
+  ]
+  ++
+    map (skill: skill.name)
+      (builtins.fromJSON (builtins.readFile ../home/h82/agents/community-skills.json)).skills;
 
   roots = [
     ".claude/skills"

@@ -187,10 +187,34 @@ let
   ];
 
   shippedNames = lib.sort lib.lessThan (map (entry: entry.name) shipped.skills);
-  expectedShippedNames = [
-    "gpui-kit"
-    "gpui-kit-design-guides"
+  elevenLabsNames = [
+    "agents"
+    "dubbing"
+    "migration"
+    "music"
+    "onboarding"
+    "realtime"
+    "setup-api-key"
+    "sound-effects"
+    "speech-engine"
+    "speech-to-text"
+    "text-to-speech"
+    "voice-changer"
+    "voice-isolator"
   ];
+  elevenLabsSource = pkgs.fetchFromGitHub {
+    owner = "elevenlabs";
+    repo = "skills";
+    rev = "0b96c4747da23706eb3dcd1a305f3424417d3c10";
+    hash = "sha256-C4yS04CA7SYA2yAXCArhJ4vDHU62W8OTv/enU7/ZDas=";
+  };
+  expectedShippedNames = lib.sort lib.lessThan (
+    elevenLabsNames
+    ++ [
+      "gpui-kit"
+      "gpui-kit-design-guides"
+    ]
+  );
   shippedSkillNames = lib.sort lib.lessThan (builtins.attrNames shippedConfig.my.agentSkills);
   shippedLinks = lib.sort lib.lessThan (builtins.attrNames shippedConfig.home.file);
   expectedShippedLinks = lib.sort lib.lessThan (
@@ -266,6 +290,12 @@ pkgs.runCommand "community-skills-tests" { } ''
     echo 'the shipped registry must link ${lib.concatStringsSep ", " expectedShippedLinks}, got:' "${lib.concatStringsSep " " shippedLinks}" >&2
     failed=1
   ''}
+  ${lib.concatMapStringsSep "\n" (name: ''
+    skill=${shippedConfig.my.agentSkills.${name}}
+    grep -qx 'name: ${name}' "$skill/SKILL.md" || failed=1
+    diff -r --exclude=LICENSE ${elevenLabsSource}/${name} "$skill" || failed=1
+    cmp "$skill/LICENSE" ${elevenLabsSource}/LICENSE || failed=1
+  '') elevenLabsNames}
   ${lib.optionalString (!lib.hasInfix "./community-skills.nix" defaultImports) ''
     echo 'home/h82/agents/default.nix must import the community skill registry module' >&2
     failed=1

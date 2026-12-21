@@ -154,6 +154,7 @@ let
   fff = import ./fff-server.nix { inherit pkgs; };
   decide = import ./decide-server.nix { inherit config pkgs; };
   deft = import ./deft-server.nix;
+  elevenlabs = import ./elevenlabs-server.nix;
   jpiBrain = import ./jpi-brain-server.nix;
   secondBrain = import ./second-brain-server.nix;
   exa = import ./exa-server.nix { inherit config; };
@@ -181,6 +182,10 @@ let
           entries.deft = {
             type = "http";
             inherit (deft) url;
+          };
+          entries.elevenlabs = {
+            type = "http";
+            inherit (elevenlabs) url;
           };
           # No Authorization header, so the harness signs in with OAuth.
           entries.jpi-brain = {

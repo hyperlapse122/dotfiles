@@ -177,6 +177,9 @@ let
           deft = {
             url = "https://usedeft.dev/mcp";
           };
+          elevenlabs = {
+            url = "https://api.elevenlabs.io/v1/mcp";
+          };
           jpi-brain = {
             url = "https://brain.jpi.app/mcp";
           };
@@ -514,8 +517,8 @@ pkgs.runCommand "codex-tests"
     result = subprocess.run([codex, "mcp", "list"], env=env, cwd=home,
                             capture_output=True, text=True)
     assert result.returncode == 0, result.stderr
-    for name in ("node_repl", "fff", "decide", "firecrawl", "deft", "jpi-brain", "second-brain",
-                 "exa", "context7", "figma"):
+    for name in ("node_repl", "fff", "decide", "firecrawl", "deft", "elevenlabs", "jpi-brain",
+                 "second-brain", "exa", "context7", "figma"):
         assert name in result.stdout, (name, result.stdout)
     document = tomllib.loads(config.read_text())
     for name in ("exa", "context7"):

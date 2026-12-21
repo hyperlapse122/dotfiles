@@ -148,6 +148,7 @@ let
   decide = import ./decide-server.nix { inherit config pkgs; };
   firecrawl = import ./firecrawl-server.nix { inherit config pkgs; };
   deft = import ./deft-server.nix;
+  elevenlabs = import ./elevenlabs-server.nix;
   jpiBrain = import ./jpi-brain-server.nix;
   secondBrain = import ./second-brain-server.nix;
   exa = import ./exa-server.nix { inherit config; };
@@ -186,6 +187,9 @@ let
             };
             deft = {
               inherit (deft) url;
+            };
+            elevenlabs = {
+              inherit (elevenlabs) url;
             };
             jpi-brain = {
               inherit (jpiBrain) url;
