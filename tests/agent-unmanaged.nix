@@ -13,7 +13,7 @@ let
         # The links Home Manager places under ~/.pi, all of which pi only reads:
         # the pstack sheet and one directory link per shared skill.
         piLinks = [
-          (import ../home/h82/agents/pi/pstack-models.nix).path
+          ".pi/agent/pstack-models.md"
         ]
         ++ map (name: ".pi/agent/skills/${name}") (builtins.attrNames entry.user.my.agentSkills);
       }) entries

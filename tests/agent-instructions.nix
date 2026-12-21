@@ -10,7 +10,7 @@
 }:
 let
   inherit (pkgs) lib;
-  pstack = import ../home/h82/agents/instructions/pstack.nix { inherit pkgs; };
+  template = import ../home/h82/agents/instructions/template.nix { inherit pkgs; };
   configurations = import ./lib/configurations.nix { inherit pkgs self; };
   userEntries =
     if entries == null then
@@ -97,7 +97,7 @@ pkgs.runCommand "agent-instructions-tests"
         failed=1
       ''
     }
-    if ! python3 ${./agent-instructions.py} ${pstack.template} ${manifest} ${
+    if ! python3 ${./agent-instructions.py} ${template} ${manifest} ${
       (import ../packages/agent-tools.nix { inherit pkgs; }).agentInstructions
     }/bin/agent-instructions ${
       (import ../packages/text-template.nix { inherit pkgs; })

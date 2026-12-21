@@ -50,74 +50,6 @@ let
   # now a fourth family, so the four-seat panels hold four families. Artificial
   # Analysis names no effort for Ergo, so the sonnet roles run it at high, the
   # level the old sonnet ran at.
-  roles = [
-    {
-      name = "feature, refactoring";
-      models = [ "sonnet @high" ];
-    }
-    {
-      name = "bug-fix";
-      models = [ "opus" ];
-    }
-    {
-      name = "perf-issue";
-      models = [ "opus" ];
-    }
-    {
-      name = "hillclimb";
-      models = [ "opus" ];
-    }
-    {
-      name = "judgment and prose";
-      models = [ "opus" ];
-    }
-    {
-      name = "strongest judgment";
-      models = [ "fable" ];
-    }
-    {
-      name = "arena runners";
-      models = [
-        "opus"
-        "fable"
-        "sonnet @high"
-        "haiku @low"
-      ];
-    }
-    {
-      name = "arena cross-judge pool";
-      models = [
-        "opus"
-        "fable"
-        "sonnet @high"
-        "haiku @low"
-      ];
-    }
-    {
-      name = "swarm workers";
-      models = [ "opus" ];
-    }
-    {
-      name = "interrogate reviewers";
-      models = [
-        "opus"
-        "fable"
-        "sonnet @high"
-        "haiku @low"
-      ];
-    }
-    {
-      name = "thermos reviewers";
-      models = [ "opus" ];
-    }
-    {
-      name = "no-comments reviewer";
-      models = [ "opus" ];
-    }
-  ];
-
-  line = role: "${role.name}: ${builtins.concatStringsSep ", " role.models}";
-
   # The alias order is the one /setup-pstack documents, so the sheet reads
   # the same way every time.
   piModelLine = builtins.concatStringsSep ", " (
@@ -129,24 +61,26 @@ let
     ]
   );
 in
-{
-  inherit roles piModels;
-
-  # The relative path Home Manager links the sheet at, relative to the home
-  # directory. Pi never rewrites the sheet, so a symlink is safe here.
+import ./render.nix {
   path = ".pi/agent/pstack-models.md";
-
-  text = ''
-    # pstack model configuration
-
-    Per-role model overrides for pstack skills. Each pstack SKILL.md names its defaults in a Models section; the values below override those defaults. The values are declared in the dotfiles' `home/h82/agents/pi/pstack-models.nix`; edit that file and rebuild rather than this generated sheet. A value of `inherit-parent` or `auto` runs that role on the parent session's model; an alias entry in a panel list counts toward that panel's fan-out. A role value is `<alias>`, running at the sheet's `default effort`, or `<alias> @<level>`, running at that level. `default effort` itself fills in `session` if this line is removed, which starts from the session's thinking level. `session hook: off` stops the pstack Pi extension adding the poteto-mode mandate to the system prompt; any other value, or no line, leaves it on. `pi agent host: t3` makes the extension's `agent` tool start each subagent as a T3 Code child thread through T3 Code's `delegate_task` when Pi runs inside T3 Code (T3 Code sets `T3_MCP_URL` and `T3_MCP_BEARER_TOKEN`); outside T3 Code it starts a `pi --mode rpc` child as before. The root session's default model and effort are pi's own settings, not this sheet; see the declaration in `home/h82/agents/pi.nix`.
+  defaultModel = "opus";
+  featureModel = "sonnet @high";
+  strongestModel = "fable";
+  panel = [
+    "opus"
+    "fable"
+    "sonnet @high"
+    "haiku @low"
+  ];
+  defaultEffort = "max";
+  prefix = ''
+    Per-role model overrides for pstack skills. Each pstack SKILL.md names its defaults in a Models section; the values below override those defaults. The values are declared in the dotfiles' `home/h82/agents/pstack/pi.nix`; edit that file and rebuild rather than this generated sheet. A value of `inherit-parent` or `auto` runs that role on the parent session's model; an alias entry in a panel list counts toward that panel's fan-out. A role value is `<alias>`, running at the sheet's `default effort`, or `<alias> @<level>`, running at that level. `default effort` itself fills in `session` if this line is removed, which starts from the session's thinking level. `session hook: off` stops the pstack Pi extension adding the poteto-mode mandate to the system prompt; any other value, or no line, leaves it on. `pi agent host: t3` makes the extension's `agent` tool start each subagent as a T3 Code child thread through T3 Code's `delegate_task` when Pi runs inside T3 Code (T3 Code sets `T3_MCP_URL` and `T3_MCP_BEARER_TOKEN`); outside T3 Code it starts a `pi --mode rpc` child as before. The root session's default model and effort are pi's own settings, not this sheet; see the declaration in `home/h82/agents/pi.nix`.
 
     pi models: ${piModelLine}
 
-    ${builtins.concatStringsSep "\n" (map line roles)}
-
-    default effort: max
-    session hook: on
-    pi agent host: t3
   '';
+  footer = "pi agent host: t3\n";
+}
+// {
+  inherit piModels;
 }
