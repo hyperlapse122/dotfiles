@@ -7,7 +7,6 @@
 let
   hostFacts = import ../../../../lib/host-facts.nix { inherit lib; };
   renderer = import ../../../../packages/text-template.nix { inherit pkgs; };
-  pstack = import ../pstack/codex.nix;
   template = import ./template.nix { inherit pkgs; };
 
   helper = (import ../../../../packages/agent-tools.nix { inherit pkgs; }).agentInstructions;
@@ -44,10 +43,7 @@ let
   '';
 in
 {
-  home.file = {
-    ${pstack.path}.text = pstack.text;
-    ".local/share/nix-config/refresh-agent-instructions".source = refresh;
-  };
+  home.file.".local/share/nix-config/refresh-agent-instructions".source = refresh;
 
   home.activation.agentInstructions = (
     lib.hm.dag.entryAfter

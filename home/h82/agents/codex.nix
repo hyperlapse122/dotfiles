@@ -5,6 +5,7 @@
   ...
 }:
 let
+  pstack = import ./pstack/codex.nix;
   merger = "${
     (import ../../../packages/agent-tools.nix { inherit pkgs; }).agentSettings
   }/bin/agent-settings";
@@ -243,6 +244,7 @@ let
 in
 {
   home.packages = [ pkgs.codex ];
+  home.file.${pstack.path}.text = pstack.text;
 
   # No executable-existence guard; ordered after installPackages as on
   # claudeSettings in claude.nix: a refusal must fail the rebuild loudly

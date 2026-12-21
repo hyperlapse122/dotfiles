@@ -1,9 +1,28 @@
 { pkgs }:
 let
-  codex = import ../pstack/codex.nix;
-in
-pkgs.writeText "instructions.md.tmpl" ''
-  ${builtins.readFile ./instructions.md.tmpl}{{- if .codex }}
+  inherit (pkgs) lib;
+  fragments = {
+    claude.orchestration = builtins.readFile ./fragments/claude.md;
+    codex.end = (import ../pstack/codex.nix).models;
+    pi = { };
+  };
+  slots = [
+    "orchestration"
+    "end"
+  ];
+  renderSlot =
+    slot:
+    lib.concatMapAttrsStringSep "" (
+      harness: content:
+      lib.optionalString (content ? ${slot}) ''
+        {{- if .${harness} }}
 
-  ${codex.models}{{- end }}
-''
+        ${content.${slot}}{{- end }}
+      ''
+    ) fragments;
+in
+pkgs.writeText "instructions.md.tmpl" (
+  builtins.replaceStrings (map (slot: "{{/* ${slot} */}}\n") slots) (map renderSlot slots) (
+    builtins.readFile ./instructions.md.tmpl
+  )
+)
