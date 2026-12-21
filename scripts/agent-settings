@@ -27,10 +27,10 @@ The declared document is a JSON object with these fields:
                                     one entry in the list at path: replaces the
                                     entry whose `key` field equals value[key],
                                     else appends value; other entries stay
-  prefixEntries [{path: [key, ...], prefix: string, value: string}]
+  prefixEntries [{path: [key, ...], prefix: string, value: string|null}]
                                     one string entry in the list at path:
                                     drops every string entry starting with
-                                    prefix, then appends value; other entries
+                                    prefix, then appends a non-null value. Other entries
                                     stay. Several may
                                     share a list when no prefix starts
                                     another
@@ -265,7 +265,7 @@ def prefix_entries(entries, assign, owned, paths, upserts, declared):
         check_path(path, declared)
         if not isinstance(prefix, str) or not prefix:
             raise ValueError('declared prefix must be a non-empty string: {}'.format(describe(path)))
-        if not isinstance(value, str) or not value.startswith(prefix):
+        if value is not None and (not isinstance(value, str) or not value.startswith(prefix)):
             raise ValueError('declared prefix entry must be a string under its prefix: {}'.format(describe(path)))
         check_top_level(path, assign, owned)
         check_disjoint(path, assigned_paths(paths, upserts, []))
@@ -396,7 +396,8 @@ def apply(current, assign, paths, owned=None, upserts=None, prefixes=None, entry
                 describe(path), json.dumps(prefix, ensure_ascii=False)))
         entries[:] = [entry for entry in entries
                       if not (isinstance(entry, str) and entry.startswith(prefix))]
-        entries.append(value)
+        if value is not None:
+            entries.append(value)
     return merged
 
 

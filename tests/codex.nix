@@ -120,6 +120,30 @@ let
       ];
       value = false;
     }
+    {
+      path = [
+        "marketplaces"
+        "pstack-claude"
+        "source_type"
+      ];
+      value = "local";
+    }
+    {
+      path = [
+        "marketplaces"
+        "pstack-claude"
+        "source"
+      ];
+      value = toString self.inputs.pstack-plugin;
+    }
+    {
+      path = [
+        "plugins"
+        "pstack@pstack-claude"
+        "enabled"
+      ];
+      value = true;
+    }
   ];
 
   expectedDeclared = servers: {
@@ -209,6 +233,7 @@ let
       servers = mcp.servers userConfig;
       codexPkg = lib.findFirst (p: (p.pname or "") == "codex") null (userConfig.home.packages or [ ]);
       settings = userConfig.home.activation.codexSettings or null;
+      plugin = userConfig.home.activation.codexPlugin or { };
       trusts = userConfig.home.activation.codexProjectTrusts or null;
       settingsScript = if settings == null then "" else (settings.data or "");
       trustScript = if trusts == null then "" else (trusts.data or "");
@@ -247,6 +272,10 @@ let
             failed=1
           fi
         done
+      ''}
+      ${lib.optionalString (!(lib.elem "codexSettings" (plugin.after or [ ]))) ''
+        echo 'home.activation.codexPlugin must run after codexSettings on ${hostName}' >&2
+        failed=1
       ''}
       ${lib.optionalString (trusts == null) ''
         echo 'missing home.activation.codexProjectTrusts on ${hostName}' >&2
@@ -301,6 +330,7 @@ let
   runtimeHome = firstEntry.user.home.homeDirectory or "";
   runtimeServers = mcp.servers firstEntry.user;
   runtimeSettings = firstEntry.user.home.activation.codexSettings or { data = ""; };
+  runtimePlugin = firstEntry.user.home.activation.codexPlugin or { data = ""; };
   runtimeTrusts = firstEntry.user.home.activation.codexProjectTrusts or { data = ""; };
 in
 pkgs.runCommand "codex-tests"
@@ -319,12 +349,14 @@ pkgs.runCommand "codex-tests"
 
     mkdir -p codex-runtime
     printf '%s' ${esc (runtimeSettings.data or "")} >codex-settings.sh
+    printf '%s' ${esc (runtimePlugin.data or "")} >codex-plugin.sh
     printf '%s' ${esc (runtimeTrusts.data or "")} >codex-trusts.sh
 
     python3 - ${esc runtimeHome} ${esc "${codex}/bin/codex"} ${esc "${pkgs.bash}/bin/bash"} <<'PY'
     import json
     import os
     from pathlib import Path
+    import shutil
     import subprocess
     import sys
     import tempfile
@@ -341,6 +373,8 @@ pkgs.runCommand "codex-tests"
     trust_script = Path("codex-trusts.sh").read_text().replace(original_home, str(home))
     (root / "settings.sh").write_text(settings_script)
     (root / "trusts.sh").write_text(trust_script)
+    plugin_script = root / "plugin.sh"
+    plugin_script.write_text(Path("codex-plugin.sh").read_text().replace(original_home, str(home)))
 
     config = home / ".codex" / "config.toml"
     config.write_text(
@@ -357,6 +391,63 @@ pkgs.runCommand "codex-tests"
 
     result = run(root / "settings.sh")
     assert result.returncode == 0, result.stderr
+
+    source = Path("${self.inputs.pstack-plugin}")
+    marketplace = "pstack-claude"
+    plugin_id = "pstack@pstack-claude"
+    pinned_plugin = source / "plugins" / "pstack"
+    manifest = Path(".codex-plugin/plugin.json")
+    version = json.loads((pinned_plugin / manifest).read_text())["version"]
+    cache = home / ".codex" / "plugins" / "cache" / marketplace / "pstack" / version
+
+    old_source = root / "old-source"
+    for relative in (Path(".agents/plugins"), Path("plugins/pstack")):
+        shutil.copytree(source / relative, old_source / relative)
+    old_plugin = old_source / "plugins" / "pstack"
+    old_plugin.chmod(0o755)
+    (old_plugin / "old-source-marker").touch()
+    config.write_text(
+        config.read_text().replace(str(source), str(old_source))
+        + '\n[plugins."other@local"]\nenabled = false\n'
+    )
+    subprocess.run(
+        [codex, "plugin", "add", plugin_id], cwd=home, env=env, check=True,
+        capture_output=True, text=True,
+    )
+    assert (cache / "old-source-marker").is_file()
+    old_config = config.read_bytes()
+    subprocess.run(
+        [bash, "-euo", "pipefail", str(plugin_script)], cwd=home,
+        env={**env, "DRY_RUN": "1"}, check=True,
+    )
+    assert config.read_bytes() == old_config
+    assert (cache / "old-source-marker").is_file()
+
+    for script in (root / "settings.sh", plugin_script):
+        result = run(script)
+        assert result.returncode == 0, result.stderr
+
+    config_text = config.read_text()
+    document = tomllib.loads(config_text)
+    assert document["marketplaces"][marketplace]["source"] == str(source)
+    assert document["plugins"][plugin_id]["enabled"] is True
+    assert document["plugins"]["other@local"]["enabled"] is False
+    assert "# keep me" in config_text
+    assert (cache / manifest).read_bytes() == (pinned_plugin / manifest).read_bytes()
+    assert (cache / "skills" / "poteto-mode" / "SKILL.md").is_file()
+    assert not (cache / "old-source-marker").exists()
+
+    newer_cache = cache.parent / "9999.0.0"
+    shutil.copytree(cache, newer_cache)
+    result = run(plugin_script)
+    assert result.returncode == 0, result.stderr
+    assert not newer_cache.exists()
+
+    cache_mtime = (cache / manifest).stat().st_mtime_ns
+    result = run(plugin_script)
+    assert result.returncode == 0, result.stderr
+    assert (cache / manifest).stat().st_mtime_ns == cache_mtime
+    assert config.read_text() == config_text
 
     server = tomllib.loads(config.read_text())["mcp_servers"]["node_repl"]
     requests = [

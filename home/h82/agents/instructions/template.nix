@@ -3,7 +3,7 @@ let
   inherit (pkgs) lib;
   fragments = {
     claude.orchestration = builtins.readFile ./fragments/claude.md;
-    codex.end = (import ../pstack/codex.nix).models;
+    codex.end = (import ../pstack).codex.sheet.models;
     pi = { };
   };
   slots = [

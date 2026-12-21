@@ -71,7 +71,7 @@ let
   defaultModel = "hf:deepseek-ai/DeepSeek-V4.1-Flash-1214";
   pins = import ../home/h82/agents/agent-plugin-pins.nix;
   pstackPrefix = "git:github.com/${pins.pstack.upstream}";
-  pstackSpec = "${pstackPrefix}@${pins.pstack.expectedRev}";
+  pstackPath = ".local/share/agent-plugins/pi-pstack";
 
   # pi lists every snapshot row except the syn:* and infinite:* aliases,
   # offering each advertised effort under the pi level of the same name.
@@ -200,7 +200,12 @@ let
       {
         path = [ "packages" ];
         prefix = pstackPrefix;
-        value = pstackSpec;
+        value = null;
+      }
+      {
+        path = [ "packages" ];
+        prefix = "~/${pstackPath}/";
+        value = "~/${pstackPath}/";
       }
     ];
   };
@@ -368,6 +373,13 @@ let
         echo 'Home Manager must not target ~/${authFile} or ~/${modelsFile} on ${hostName}; pi locks and writes them' >&2
         failed=1
       fi
+      ${lib.optionalString
+        (toString (userConfig.home.file.${pstackPath}.source or "") != toString self.inputs.pstack-plugin)
+        ''
+          echo 'pi must link the pinned pstack source on ${hostName}' >&2
+          failed=1
+        ''
+      }
       ${lib.optionalString (settings == null) ''
         echo 'missing home.activation.piSettings on ${hostName}' >&2
         failed=1
@@ -383,10 +395,25 @@ let
           contract = {
             file = settingsFile;
             declared = piSettingsDeclared;
+            expected =
+              piSettingsDeclared.set
+              // piSettingsDeclared.own
+              // {
+                activationUnmanaged = "keep";
+                packages = [
+                  "npm:other"
+                  "~/${pstackPath}/"
+                ];
+              };
             # A list an earlier Pi saved, naming a provider since removed.
             seed = {
               activationUnmanaged = "keep";
               defaultModel = "divergent";
+              packages = [
+                pstackPrefix
+                "${pstackPrefix}@old"
+                "npm:other"
+              ];
               enabledModels = [
                 "anthropic/claude-opus-4-5"
                 "ollama/pi-qwen3:4b-instruct-32k"
