@@ -130,6 +130,9 @@ if name == 'git':
         event('pushed', sha=head)
     sys.exit(result.returncode)
 if name != 'nix': raise SystemExit('unknown stub: ' + name)
+if args == ['eval', '--raw', '--inputs-from', '.', 'nixpkgs#codex.version']:
+    print('0.177.4')
+    sys.exit(0)
 if args[:2] == ['flake', 'update']:
     event('dependency-update')
     if c.get('deps_change', True): pathlib.Path('tracked.txt').write_text('updated dependency\n')

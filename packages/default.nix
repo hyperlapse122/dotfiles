@@ -28,6 +28,7 @@ in
   overlay-release = pkgs.writeScriptBin "overlay-release" (
     "#!${pkgs.python3}/bin/python3\n" + builtins.readFile ../scripts/overlay-release
   );
+  node-repl-release = agentTools.nodeReplRelease;
   orca-release = agentTools.orcaRelease;
   npm-release = agentTools.npmRelease;
   crate-release = agentTools.crateRelease;
