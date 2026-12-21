@@ -27,8 +27,8 @@
     }
     {
       input = "anthropic-skills";
-      ref = "dbd4588f9e1033efb41dad4bef2f7947c8993d44";
-      expectedRev = "dbd4588f9e1033efb41dad4bef2f7947c8993d44";
+      ref = "c82f95bc9d46711013adb11f692bcd915f559ce0";
+      expectedRev = "c82f95bc9d46711013adb11f692bcd915f559ce0";
       skills = [
         {
           name = "frontend-design";
@@ -39,8 +39,8 @@
     }
     {
       input = "vercel-agent-skills";
-      ref = "agent-skills-1a2c79d4e6c4a2283dc2c614b6538cbe1ed5ca62";
-      expectedRev = "1a2c79d4e6c4a2283dc2c614b6538cbe1ed5ca62";
+      ref = "agent-skills-18e8440f8e9eebe072fe1617bf19af957e942a97";
+      expectedRev = "18e8440f8e9eebe072fe1617bf19af957e942a97";
       skills = map (skill: skill // { license = null; }) [
         {
           name = "web-design-guidelines";
@@ -64,8 +64,8 @@
     }
     {
       input = "expo-skills";
-      ref = "8a0dc4fa57ae345923c357e1451cbcd8b6f2a7db";
-      expectedRev = "8a0dc4fa57ae345923c357e1451cbcd8b6f2a7db";
+      ref = "759923e0f388dbdab41d014a47fbf87a74bf6621";
+      expectedRev = "759923e0f388dbdab41d014a47fbf87a74bf6621";
       skills =
         map
           (name: {
@@ -86,8 +86,8 @@
     }
     {
       input = "playwright-best-practices-skill";
-      ref = "283d5cbc5d11aac1abda058b16ad22c317d54dc0";
-      expectedRev = "283d5cbc5d11aac1abda058b16ad22c317d54dc0";
+      ref = "0b75b5835a87de1fdd202ba965f3bc5a27738fdf";
+      expectedRev = "0b75b5835a87de1fdd202ba965f3bc5a27738fdf";
       skills = [
         {
           name = "playwright-best-practices";
@@ -118,8 +118,8 @@
     }
     {
       input = "kergoth-dotfiles";
-      ref = "7f61f919d27e3016b64c37ce09b7006199ad7878";
-      expectedRev = "7f61f919d27e3016b64c37ce09b7006199ad7878";
+      ref = "aa4333fce85b8a971ae2b3ffefc0da64f05c1d30";
+      expectedRev = "aa4333fce85b8a971ae2b3ffefc0da64f05c1d30";
       skills = [
         {
           name = "cli-design";
@@ -152,8 +152,8 @@
   # doctor, routing, shape, new-work, and the like) are not installed.
   impeccable = {
     input = "impeccable";
-    ref = "skill-v4.13.18";
-    expectedRev = "a298c522abcf1b4640b05982050d46b808d155df";
+    ref = "skill-v4.13.19";
+    expectedRev = "6df22262fda8ad18dafced5b4f5ab5c77c5250e3";
     referencePath = "plugin/skills/impeccable/reference";
     references = [
       "adapt.md"

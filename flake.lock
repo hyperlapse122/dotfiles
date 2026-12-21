@@ -3,17 +3,17 @@
     "anthropic-skills": {
       "flake": false,
       "locked": {
-        "lastModified": 1791571549,
-        "narHash": "sha256-+UIqBnzyeIOvJSKYaDaE3GYPEpLw7qQqyUw5S971AfU=",
+        "lastModified": 1796405336,
+        "narHash": "sha256-nRGOpLtU+chTbXIm5j9nKTLWFhGz4I16NF3f0GAZibU=",
         "owner": "anthropics",
         "repo": "skills",
-        "rev": "dbd4588f9e1033efb41dad4bef2f7947c8993d44",
+        "rev": "c82f95bc9d46711013adb11f692bcd915f559ce0",
         "type": "github"
       },
       "original": {
         "owner": "anthropics",
         "repo": "skills",
-        "rev": "dbd4588f9e1033efb41dad4bef2f7947c8993d44",
+        "rev": "c82f95bc9d46711013adb11f692bcd915f559ce0",
         "type": "github"
       }
     },
@@ -89,17 +89,17 @@
     "expo-skills": {
       "flake": false,
       "locked": {
-        "lastModified": 1793044739,
-        "narHash": "sha256-uIrmv1tfJ2wUdNX6+SJpozn6xpZWxqOtCQzCV9IVljU=",
+        "lastModified": 1797521506,
+        "narHash": "sha256-qbnHS5qrM7/PGU5G+Uy8hY/rSBZLKdggOBtgGRDLPG0=",
         "owner": "expo",
         "repo": "skills",
-        "rev": "8a0dc4fa57ae345923c357e1451cbcd8b6f2a7db",
+        "rev": "759923e0f388dbdab41d014a47fbf87a74bf6621",
         "type": "github"
       },
       "original": {
         "owner": "expo",
         "repo": "skills",
-        "rev": "8a0dc4fa57ae345923c357e1451cbcd8b6f2a7db",
+        "rev": "759923e0f388dbdab41d014a47fbf87a74bf6621",
         "type": "github"
       }
     },
@@ -126,11 +126,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1797701612,
-        "narHash": "sha256-vsrt3LMW0FZYh1oYJD2IWq3IHsS3ec9Js1DhaBrWd3U=",
+        "lastModified": 1797815796,
+        "narHash": "sha256-DVhh6FBWhNCP/NzgtHKktI8FXm163JDjpX1DCwShFcg=",
         "owner": "nix-community",
         "repo": "home-manager",
-        "rev": "3c830b3ed879d0919da958ec9f3e30ab54e736bc",
+        "rev": "1292bd7ad19090ec8257dbbc5ad5eda19e065f0a",
         "type": "github"
       },
       "original": {
@@ -142,16 +142,16 @@
     "impeccable": {
       "flake": false,
       "locked": {
-        "lastModified": 1797348574,
-        "narHash": "sha256-7A4gBJxHJzQ3f28W0Wrp9IWHs9iTnoeYqaRgP4ppuRo=",
+        "lastModified": 1797451403,
+        "narHash": "sha256-gGRtTc7McslHqbwyFnHwrjA3LCtq6slY+JBxLK/cnl4=",
         "owner": "pbakaus",
         "repo": "impeccable",
-        "rev": "a298c522abcf1b4640b05982050d46b808d155df",
+        "rev": "6df22262fda8ad18dafced5b4f5ab5c77c5250e3",
         "type": "github"
       },
       "original": {
         "owner": "pbakaus",
-        "ref": "skill-v4.13.18",
+        "ref": "skill-v4.13.19",
         "repo": "impeccable",
         "type": "github"
       }
@@ -159,17 +159,17 @@
     "kergoth-dotfiles": {
       "flake": false,
       "locked": {
-        "lastModified": 1793139403,
-        "narHash": "sha256-jB9R4bHTK8v54VTHzkK+33kuS/od389z8asv8N9O/PA=",
+        "lastModified": 1797460178,
+        "narHash": "sha256-hilrh3BSvdvwqvX0Z614O3dwd/mtFiHljWgPfkFNGQc=",
         "owner": "kergoth",
         "repo": "dotfiles",
-        "rev": "7f61f919d27e3016b64c37ce09b7006199ad7878",
+        "rev": "aa4333fce85b8a971ae2b3ffefc0da64f05c1d30",
         "type": "github"
       },
       "original": {
         "owner": "kergoth",
         "repo": "dotfiles",
-        "rev": "7f61f919d27e3016b64c37ce09b7006199ad7878",
+        "rev": "aa4333fce85b8a971ae2b3ffefc0da64f05c1d30",
         "type": "github"
       }
     },
@@ -310,11 +310,11 @@
         "nixpkgs-darwin-x64": "nixpkgs-darwin-x64"
       },
       "locked": {
-        "lastModified": 1797808560,
-        "narHash": "sha256-NfX5e15bioLZPJdkNnSUYv9wD7zh/wczNb0W7nFuqNc=",
+        "lastModified": 1797815709,
+        "narHash": "sha256-61QdMU9arx1/pKGNN4A6AtCNMs0qc+ErC96+RwxUJ98=",
         "owner": "earendil-works",
         "repo": "pi",
-        "rev": "35e8250230f930e6231f4775fb145f073a05c563",
+        "rev": "bf7339f5bdaf8e9a3c52297b7934ae2733029efc",
         "type": "github"
       },
       "original": {
@@ -326,17 +326,17 @@
     "playwright-best-practices-skill": {
       "flake": false,
       "locked": {
-        "lastModified": 1784613716,
-        "narHash": "sha256-0h3lYL/1V2eaT04xozTI5ADbjza4xtpr+Knf/j2D+ko=",
+        "lastModified": 1794124859,
+        "narHash": "sha256-lbHObXN6BB6QH5u5gsgeOsrefG2zF4p1HzBr8LtuGrc=",
         "owner": "currents-dev",
         "repo": "playwright-best-practices-skill",
-        "rev": "283d5cbc5d11aac1abda058b16ad22c317d54dc0",
+        "rev": "0b75b5835a87de1fdd202ba965f3bc5a27738fdf",
         "type": "github"
       },
       "original": {
         "owner": "currents-dev",
         "repo": "playwright-best-practices-skill",
-        "rev": "283d5cbc5d11aac1abda058b16ad22c317d54dc0",
+        "rev": "0b75b5835a87de1fdd202ba965f3bc5a27738fdf",
         "type": "github"
       }
     },
@@ -463,16 +463,16 @@
     "vercel-agent-skills": {
       "flake": false,
       "locked": {
-        "lastModified": 1793137202,
-        "narHash": "sha256-uujS8sGulF6STR4adqYCHBxPY9pHddXfFfX6UqAG24c=",
+        "lastModified": 1796992437,
+        "narHash": "sha256-Rb5i3wzD1HGmRdugEaF2CumdKrvGhL836EwHmWmFawQ=",
         "owner": "vercel-labs",
         "repo": "agent-skills",
-        "rev": "1a2c79d4e6c4a2283dc2c614b6538cbe1ed5ca62",
+        "rev": "18e8440f8e9eebe072fe1617bf19af957e942a97",
         "type": "github"
       },
       "original": {
         "owner": "vercel-labs",
-        "ref": "agent-skills-1a2c79d4e6c4a2283dc2c614b6538cbe1ed5ca62",
+        "ref": "agent-skills-18e8440f8e9eebe072fe1617bf19af957e942a97",
         "repo": "agent-skills",
         "type": "github"
       }

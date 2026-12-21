@@ -56,7 +56,7 @@
     # home/h82/agents/pinned-skills-pin.nix records the revision each must
     # resolve to, and the pinned-skills check compares it with flake.lock.
     anthropic-skills = {
-      url = "github:anthropics/skills/dbd4588f9e1033efb41dad4bef2f7947c8993d44";
+      url = "github:anthropics/skills/c82f95bc9d46711013adb11f692bcd915f559ce0";
       flake = false;
     };
     modern-web-guidance = {
@@ -64,15 +64,15 @@
       flake = false;
     };
     vercel-agent-skills = {
-      url = "github:vercel-labs/agent-skills/agent-skills-1a2c79d4e6c4a2283dc2c614b6538cbe1ed5ca62";
+      url = "github:vercel-labs/agent-skills/agent-skills-18e8440f8e9eebe072fe1617bf19af957e942a97";
       flake = false;
     };
     expo-skills = {
-      url = "github:expo/skills/8a0dc4fa57ae345923c357e1451cbcd8b6f2a7db";
+      url = "github:expo/skills/759923e0f388dbdab41d014a47fbf87a74bf6621";
       flake = false;
     };
     playwright-best-practices-skill = {
-      url = "github:currents-dev/playwright-best-practices-skill/283d5cbc5d11aac1abda058b16ad22c317d54dc0";
+      url = "github:currents-dev/playwright-best-practices-skill/0b75b5835a87de1fdd202ba965f3bc5a27738fdf";
       flake = false;
     };
     ux-writing-skill = {
@@ -80,7 +80,7 @@
       flake = false;
     };
     kergoth-dotfiles = {
-      url = "github:kergoth/dotfiles/7f61f919d27e3016b64c37ce09b7006199ad7878";
+      url = "github:kergoth/dotfiles/aa4333fce85b8a971ae2b3ffefc0da64f05c1d30";
       flake = false;
     };
     caldo-skills = {
@@ -88,7 +88,7 @@
       flake = false;
     };
     impeccable = {
-      url = "github:pbakaus/impeccable/skill-v4.13.18";
+      url = "github:pbakaus/impeccable/skill-v4.13.19";
       flake = false;
     };
   };
