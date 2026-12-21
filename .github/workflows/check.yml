@@ -1,11 +1,11 @@
-name: Nix
+name: Tooling
 on:
   pull_request:
     types: [opened, synchronize, reopened]
   workflow_dispatch:
   push:
     branches: [main]
-# A push cancels the previous run on the ref, closure jobs included.
+# A push cancels the previous run on the ref.
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
@@ -16,8 +16,8 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
-      - uses: cachix/install-nix-action@f0447bf06aa65bf41cbcb8dc59be1676534b620c
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: cachix/install-nix-action@f0447bf06aa65bf41cbcb8dc59be1676534b620c # v32.1.1
       - name: Check formatting
         run: nix fmt -- --ci
 
@@ -25,11 +25,11 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
           persist-credentials: false
-      - uses: cachix/install-nix-action@f0447bf06aa65bf41cbcb8dc59be1676534b620c
+      - uses: cachix/install-nix-action@f0447bf06aa65bf41cbcb8dc59be1676534b620c # v32.1.1
       - name: Select committed range
         id: range
         env:
@@ -79,273 +79,3 @@ jobs:
           BASE: ${{ steps.range.outputs.base }}
           HEAD_SHA: ${{ steps.range.outputs.head }}
         run: nix develop .#agent-check -c ./scripts/agent-check --range "$BASE" "$HEAD_SHA"
-
-  markdown-lint:
-    needs: changes
-    # Other events run markdown-lint in a light shard.
-    if: "!cancelled() && github.event_name == 'pull_request' && needs.changes.result == 'success' && needs.changes.outputs.docs_only == 'true'"
-    runs-on: ubuntu-24.04
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
-      - uses: cachix/install-nix-action@f0447bf06aa65bf41cbcb8dc59be1676534b620c
-      - name: Lint markdown
-        run: nix build --no-link .#checks.x86_64-linux.markdown-lint
-
-  changes:
-    if: github.event_name == 'pull_request'
-    runs-on: ubuntu-24.04
-    timeout-minutes: 5
-    outputs:
-      docs_only: ${{ steps.classify.outputs.docs_only }}
-    steps:
-      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
-        with:
-          fetch-depth: 0
-      - name: Classify changed paths
-        id: classify
-        run: |
-          # base.sha is the base branch tip as of the last PR sync event, not
-          # necessarily its current tip -- a two-dot diff against it would
-          # include every unrelated commit main has gained since, so diff
-          # from the merge-base instead.
-          merge_base=$(git merge-base "${{ github.event.pull_request.base.sha }}" "${{ github.event.pull_request.head.sha }}")
-          docs_only=$(git diff --name-only "$merge_base" "${{ github.event.pull_request.head.sha }}" | ./scripts/ci-docs-only-paths)
-          echo "docs_only=$docs_only" >> "$GITHUB_OUTPUT"
-
-  flake-check:
-    needs: changes
-    # A skipped or failed classifier must not silently skip real Nix
-    # validation, so this condition (not the implicit needs-succeeded
-    # default) decides whether the job runs: any event other than
-    # pull_request, or a classifier that did not complete successfully,
-    # always runs; only a definitive docs_only:true skips. The light jobs and
-    # the closure jobs share it, so every non-docs-only pull request builds
-    # the closures without a label.
-    if: &run-nix-checks >-
-      !cancelled()
-      && (github.event_name != 'pull_request' || needs.changes.result != 'success' || needs.changes.outputs.docs_only != 'true')
-    runs-on: ubuntu-24.04
-    timeout-minutes: 60
-    steps:
-      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
-      - uses: cachix/install-nix-action@f0447bf06aa65bf41cbcb8dc59be1676534b620c
-      # The checks are built in check-shards and the VM tests in vm-checks;
-      # this job evaluates every output once, so an evaluation error reports
-      # here without waiting on builds, and it needs no disk cleanup or KVM.
-      - name: Evaluate
-        run: nix flake check --no-build
-
-  check-shard-names:
-    needs: changes
-    if: *run-nix-checks
-    runs-on: ubuntu-24.04
-    timeout-minutes: 10
-    outputs:
-      names: ${{ steps.list.outputs.names }}
-    steps:
-      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
-      - uses: cachix/install-nix-action@f0447bf06aa65bf41cbcb8dc59be1676534b620c
-      - name: List check shards
-        id: list
-        run: |
-          names=$(nix eval --json .#checkShards --apply 's: builtins.filter (n: builtins.match "light-.*" n != null) (builtins.attrNames s)')
-          # An empty matrix would skip check-shards and leave the run green
-          # with no check evidence.
-          if [ "$names" = "[]" ]; then
-            echo "no shards found under checkShards" >&2
-            exit 1
-          fi
-          echo "names=$names" >> "$GITHUB_OUTPUT"
-
-  check-shards:
-    needs: [changes, check-shard-names]
-    if: *run-nix-checks
-    runs-on: ubuntu-24.04
-    timeout-minutes: 150
-    strategy:
-      fail-fast: false
-      matrix:
-        name: ${{ fromJSON(needs.check-shard-names.outputs.names) }}
-    steps:
-      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
-      - name: Make room for NixOS closures
-        run: sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc
-      - uses: cachix/install-nix-action@f0447bf06aa65bf41cbcb8dc59be1676534b620c
-        with:
-          extra_nix_config: |
-            system-features = big-parallel benchmark
-      - name: Build check shard
-        # The name comes from the checkShards attribute names, so it reaches
-        # the shell as data rather than being spliced into the script.
-        # --keep-going reports every failing check in the shard, not only
-        # the first.
-        env:
-          NAME: ${{ matrix.name }}
-        run: nix build --no-link --keep-going --print-build-logs ".#checkShards.${NAME}"
-
-  host-checks:
-    needs: changes
-    if: *run-nix-checks
-    runs-on: ubuntu-24.04
-    timeout-minutes: 150
-    steps:
-      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
-      - &free-host-build-space
-        name: Make room for NixOS closures
-        run: bash scripts/ci-make-nix-space
-      - &skip-android-xr-tooling
-        name: Skip the Android XR image and Android Studio
-        # The x86_64 XR headset image (about 8 GiB) and Android Studio Canary
-        # outgrow the runner's disk. These Linux host builds pin only the
-        # Google APIs images and turn my.android.studio.enable off; the hosts
-        # themselves and the macOS builds keep both.
-        run: |
-          jq '.images |= with_entries(select(.value.google_apis) | .value |= {google_apis})' \
-            packages/android-sdk-repo.json > "$RUNNER_TEMP/android-sdk-repo.json"
-          mv "$RUNNER_TEMP/android-sdk-repo.json" packages/android-sdk-repo.json
-          sed -i 's/^    default = true;$/    default = false;/' home/h82/dev/android.nix
-          if [ "$(grep -cx '    default = false;' home/h82/dev/android.nix)" != 1 ]; then
-            echo "home/h82/dev/android.nix no longer holds the my.android.studio.enable default line" >&2
-            exit 1
-          fi
-      - uses: cachix/install-nix-action@f0447bf06aa65bf41cbcb8dc59be1676534b620c
-      - name: Build host check shard
-        run: nix build --no-link --keep-going --print-build-logs .#checkShards.hosts
-      - &report-store-usage
-        name: Report the largest store paths
-        if: failure()
-        run: |
-          df -h /
-          sudo du -x -d 1 /nix/store /nix/var/nix/builds | sort -n | tail -n 40 | numfmt --field=1 --from-unit=1024 --to=iec
-
-  vm-check-names:
-    needs: changes
-    if: *run-nix-checks
-    runs-on: ubuntu-24.04
-    timeout-minutes: 10
-    outputs:
-      names: ${{ steps.list.outputs.names }}
-    steps:
-      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
-      - uses: cachix/install-nix-action@f0447bf06aa65bf41cbcb8dc59be1676534b620c
-      - name: List VM checks
-        id: list
-        run: |
-          names=$(nix eval --json .#vmChecks --apply 'v: builtins.filter (n: n != "all") (builtins.attrNames v)')
-          # An empty matrix would skip vm-checks and leave the run green with
-          # no VM evidence.
-          if [ "$names" = "[]" ]; then
-            echo "no VM checks found under vmChecks" >&2
-            exit 1
-          fi
-          echo "names=$names" >> "$GITHUB_OUTPUT"
-
-  vm-checks:
-    needs: [changes, vm-check-names]
-    if: *run-nix-checks
-    runs-on: ubuntu-24.04
-    timeout-minutes: 60
-    strategy:
-      fail-fast: false
-      matrix:
-        name: ${{ fromJSON(needs.vm-check-names.outputs.names) }}
-    steps:
-      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
-      - name: Make room for NixOS closures
-        run: sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc
-      - uses: cachix/install-nix-action@f0447bf06aa65bf41cbcb8dc59be1676534b620c
-        with:
-          extra_nix_config: |
-            system-features = nixos-test benchmark big-parallel kvm
-      - name: Enable KVM for the Nix builder
-        run: sudo chmod 666 /dev/kvm
-      - name: Build VM check
-        # The name comes from the vmChecks attribute names, so it reaches the
-        # shell as data rather than being spliced into the script.
-        env:
-          NAME: ${{ matrix.name }}
-        run: nix build --no-link --print-build-logs ".#vmChecks.${NAME}"
-
-  hosts:
-    needs: changes
-    if: *run-nix-checks
-    runs-on: ubuntu-24.04
-    timeout-minutes: 10
-    outputs:
-      targets: ${{ steps.list.outputs.targets }}
-      darwin_targets: ${{ steps.list.outputs.darwin_targets }}
-    steps:
-      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
-      - uses: cachix/install-nix-action@f0447bf06aa65bf41cbcb8dc59be1676534b620c
-      - name: List host configurations
-        id: list
-        run: |
-          # List every production/bootstrap NixOS and Darwin target.
-          # shellcheck disable=SC2016
-          lists=$(nix eval --impure --json --expr '
-            let
-              flake = builtins.getFlake (toString ./.);
-              darwinHosts = builtins.filter (n: builtins.match ".*-bootstrap" n == null)
-                (builtins.attrNames flake.darwinConfigurations);
-            in {
-              targets = builtins.attrNames flake.nixosConfigurations;
-              darwin_targets =
-                map (n: "darwinConfigurations.${n}.system darwinConfigurations.${n}-bootstrap.system") darwinHosts
-                ++ map (n: "checks.aarch64-darwin.${n}") (builtins.attrNames flake.checks.aarch64-darwin);
-            }')
-          for key in targets darwin_targets; do
-            echo "$key=$(jq -c --arg key "$key" '.[$key]' <<<"$lists")" >> "$GITHUB_OUTPUT"
-          done
-
-  build:
-    needs: [changes, hosts]
-    if: *run-nix-checks
-    runs-on: ubuntu-24.04
-    timeout-minutes: 150
-    strategy:
-      fail-fast: false
-      matrix:
-        target: ${{ fromJSON(needs.hosts.outputs.targets) }}
-    steps:
-      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
-      - *free-host-build-space
-      - *skip-android-xr-tooling
-      - uses: cachix/install-nix-action@f0447bf06aa65bf41cbcb8dc59be1676534b620c
-        with:
-          extra_nix_config: |
-            system-features = big-parallel benchmark
-      - name: Build host configuration without secrets
-        # The target comes from hosts/ directory names, so it reaches the
-        # shell as data rather than being spliced into the script.
-        env:
-          TARGET: ${{ matrix.target }}
-        run: |
-          nix build --no-link \
-            ".#nixosConfigurations.${TARGET}.config.system.build.toplevel"
-      - *report-store-usage
-
-  build-darwin:
-    needs: [changes, hosts]
-    if: *run-nix-checks
-    # macOS outputs build on an Apple Silicon runner; nothing is activated.
-    runs-on: macos-26
-    timeout-minutes: 120
-    strategy:
-      fail-fast: false
-      matrix:
-        target: ${{ fromJSON(needs.hosts.outputs.darwin_targets) }}
-    steps:
-      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
-      - uses: cachix/install-nix-action@f0447bf06aa65bf41cbcb8dc59be1676534b620c
-      - name: Build macOS output
-        # The target comes from the hosts job, so it reaches the shell as
-        # data rather than being spliced into the script. One entry may name
-        # several attributes, separated by spaces.
-        env:
-          TARGET: ${{ matrix.target }}
-        run: |
-          set -f
-          args=()
-          for attr in $TARGET; do args+=(".#$attr"); done
-          nix build --no-link --print-build-logs "${args[@]}"

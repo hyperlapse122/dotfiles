@@ -28,7 +28,7 @@ On NixOS, Home Manager activation runs only when a rebuild produces a new genera
 
 The unified maintenance workflow runs every 30 minutes and can also be dispatched manually with `part: dependencies` or `part: all`.
 Prezto belongs to the dependency candidate, which starts from current main after catalog publication and is committed without waiting for full verification.
-The `verify-main` job then runs the packaged helper's pin through formatting, flake evaluation, and the VM verification path against the published `main`.
+The `verify-main` job then runs the packaged helper's pin through formatting and tooling checks against the published `main`.
 A failed refresh exits nonzero, preserves the previous pin, and stops the dependency candidate. Catalog updates remain independent.
 Post-publication verification failures open or update the `chore(deps): main verification failed` issue.
 

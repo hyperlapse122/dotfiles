@@ -76,17 +76,6 @@
     bash ${./macos-bwrap.sh} "${self}/scripts/macos-bwrap"
     touch $out
   '';
-  ci-docs-only-paths =
-    pkgs.runCommand "ci-docs-only-paths-tests" { nativeBuildInputs = [ pkgs.bash ]; }
-      ''
-        mkdir -p scripts tests
-        cp ${../scripts/ci-docs-only-paths} scripts/ci-docs-only-paths
-        cp ${./ci-docs-only-paths.sh} tests/ci-docs-only-paths.sh
-        chmod +x scripts/ci-docs-only-paths
-        patchShebangs scripts/ci-docs-only-paths
-        bash tests/ci-docs-only-paths.sh scripts/ci-docs-only-paths
-        touch $out
-      '';
   markdown-lint =
     pkgs.runCommand "markdown-lint-tests" { nativeBuildInputs = [ pkgs.markdownlint-cli2 ]; }
       ''
