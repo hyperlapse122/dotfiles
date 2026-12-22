@@ -3,7 +3,10 @@
   defaultModel,
   featureModel,
   strongestModel ? defaultModel,
+  bugFixModel ? defaultModel,
+  perfIssueModel ? defaultModel,
   swarmModel ? defaultModel,
+  thermosModel ? defaultModel,
   panel,
   defaultEffort ? "session",
   sessionHook ? "on",
@@ -16,8 +19,8 @@ let
     # pstack model configuration
 
     ${prefix}feature, refactoring: ${featureModel}
-    bug-fix: ${defaultModel}
-    perf-issue: ${defaultModel}
+    bug-fix: ${bugFixModel}
+    perf-issue: ${perfIssueModel}
     hillclimb: ${defaultModel}
     judgment and prose: ${defaultModel}
     strongest judgment: ${strongestModel}
@@ -25,7 +28,7 @@ let
     arena cross-judge pool: ${panelModels}
     swarm workers: ${swarmModel}
     interrogate reviewers: ${panelModels}
-    thermos reviewers: ${defaultModel}
+    thermos reviewers: ${thermosModel}
     no-comments reviewer: ${defaultModel}
 
     default effort: ${defaultEffort}
