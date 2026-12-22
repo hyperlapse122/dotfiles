@@ -18,7 +18,12 @@
   hardware.cpu.intel.updateMicrocode = true;
   hardware.enableRedistributableFirmware = true;
   hardware.graphics.enable = true;
-  hardware.bluetooth.enable = true;
+  hardware.bluetooth = {
+    enable = true;
+    # The kernel default of 420 ms drops Bluetooth LE links on this host within
+    # seconds. The unit is 10 ms, so 500 is 5 s.
+    settings.LE.ConnectionSupervisionTimeout = 500;
+  };
   services.fstrim.enable = true;
   zramSwap.enable = false;
 
