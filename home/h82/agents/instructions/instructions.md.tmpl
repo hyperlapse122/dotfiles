@@ -12,6 +12,12 @@
 - Run the command without asking the user to touch the key, enter a PIN, or stand by, and never turn signing off to avoid a prompt.
 - If the command fails or hangs, do not retry it in a loop. Report the actual error.
 
+# Waiting
+
+- Do not wait with a fixed-length `sleep`. Run a command that finishes on its own in the foreground, or in the background and wait for the harness's completion notice.
+- To wait for an app, a server, a device, or a log line, check the ready condition at short intervals, continue as soon as it holds, and stop with an error at a time limit.
+- Use a fixed `sleep` only when elapsed time is what you are testing, such as playback or a timeout, or when nothing observable signals readiness. Keep it as short as works.
+
 # Design skills
 
 - Before you design, build, restyle, or review a user interface, get design skills from the Deft MCP server. Search with `search_skills`, then read each skill that fits the work with `get_skill`.
