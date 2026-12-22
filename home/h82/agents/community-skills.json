@@ -134,6 +134,15 @@
       "name": "voice-isolator",
       "path": "voice-isolator",
       "license": "LICENSE"
+    },
+    {
+      "owner": "anthropics",
+      "repo": "skills",
+      "rev": "c82f95bc9d46711013adb11f692bcd915f559ce0",
+      "hash": "sha256-nRGOpLtU+chTbXIm5j9nKTLWFhGz4I16NF3f0GAZibU=",
+      "name": "claude-api",
+      "path": "skills/claude-api",
+      "license": "skills/claude-api/LICENSE.txt"
     }
   ]
 }

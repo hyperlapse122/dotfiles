@@ -297,25 +297,27 @@ let
         ".pi/agent/skills"
         ".agents/skills"
       ];
-      domainTargets = lib.concatMap (
-        root:
-        map (name: "${root}/${name}") (
-          [
-            "web-lenses"
-            "engineering-lenses"
-            "writing-lenses"
-            "design-lenses"
-            "mobile-lenses"
-            "service-lenses"
-            "platform-lenses"
-            "toolchain-lenses"
-            "project-skills"
-          ]
-          ++
-            map (skill: skill.name)
-              (builtins.fromJSON (builtins.readFile ../home/h82/agents/community-skills.json)).skills
-        )
-      ) koreanRoots;
+      domainTargets = lib.remove ".claude/skills/claude-api" (
+        lib.concatMap (
+          root:
+          map (name: "${root}/${name}") (
+            [
+              "web-lenses"
+              "engineering-lenses"
+              "writing-lenses"
+              "design-lenses"
+              "mobile-lenses"
+              "service-lenses"
+              "platform-lenses"
+              "toolchain-lenses"
+              "project-skills"
+            ]
+            ++
+              map (skill: skill.name)
+                (builtins.fromJSON (builtins.readFile ../home/h82/agents/community-skills.json)).skills
+          )
+        ) koreanRoots
+      );
       # Resolved targets of enabled entries, not attribute names. The source is
       # compared as a string with its context dropped, so no darwin derivation
       # is built, and the store path is never interpolated.

@@ -173,7 +173,9 @@ let
       root:
       let
         found = targetsUnder userConfig root;
-        expected = sorted (map (name: "${root}/${name}") otherSkillNames);
+        expected = sorted (
+          lib.remove ".claude/skills/claude-api" (map (name: "${root}/${name}") otherSkillNames)
+        );
       in
       lib.optionalString (found != expected) ''
         echo ${esc "~/${root} on ${label} must hold exactly ${lib.concatStringsSep ", " expected}, got: ${lib.concatStringsSep ", " found}"} >&2

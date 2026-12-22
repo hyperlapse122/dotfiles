@@ -20,7 +20,8 @@
     hash, and for an entry that names both or neither of a license file and a
     license note.
   - the shipped registry lists the admitted skills, links each into every skill
-    root, and the agents module list imports the registry module.
+    root except claude-api into Claude Code's, which bundles its own, and the
+    agents module list imports the registry module.
 
   Evaluation failures are forced with deepSeq, because tryEval only catches a
   throw that is actually evaluated.
@@ -208,9 +209,16 @@ let
     rev = "0b96c4747da23706eb3dcd1a305f3424417d3c10";
     hash = "sha256-C4yS04CA7SYA2yAXCArhJ4vDHU62W8OTv/enU7/ZDas=";
   };
+  claudeApiSource = pkgs.fetchFromGitHub {
+    owner = "anthropics";
+    repo = "skills";
+    rev = "c82f95bc9d46711013adb11f692bcd915f559ce0";
+    hash = "sha256-nRGOpLtU+chTbXIm5j9nKTLWFhGz4I16NF3f0GAZibU=";
+  };
   expectedShippedNames = lib.sort lib.lessThan (
     elevenLabsNames
     ++ [
+      "claude-api"
       "gpui-kit"
       "gpui-kit-design-guides"
     ]
@@ -218,7 +226,9 @@ let
   shippedSkillNames = lib.sort lib.lessThan (builtins.attrNames shippedConfig.my.agentSkills);
   shippedLinks = lib.sort lib.lessThan (builtins.attrNames shippedConfig.home.file);
   expectedShippedLinks = lib.sort lib.lessThan (
-    lib.concatMap (root: map (name: "${root}/${name}") expectedShippedNames) roots
+    lib.remove ".claude/skills/claude-api" (
+      lib.concatMap (root: map (name: "${root}/${name}") expectedShippedNames) roots
+    )
   );
 in
 pkgs.runCommand "community-skills-tests" { } ''
@@ -296,6 +306,7 @@ pkgs.runCommand "community-skills-tests" { } ''
     diff -r --exclude=LICENSE ${elevenLabsSource}/${name} "$skill" || failed=1
     cmp "$skill/LICENSE" ${elevenLabsSource}/LICENSE || failed=1
   '') elevenLabsNames}
+  diff -r ${claudeApiSource}/skills/claude-api ${shippedConfig.my.agentSkills.claude-api} || failed=1
   ${lib.optionalString (!lib.hasInfix "./community-skills.nix" defaultImports) ''
     echo 'home/h82/agents/default.nix must import the community skill registry module' >&2
     failed=1

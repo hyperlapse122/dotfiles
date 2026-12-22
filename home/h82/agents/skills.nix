@@ -11,6 +11,12 @@ let
     # Codex's current user skill root; .codex/skills is its retired legacy one.
     ".agents/skills"
   ];
+
+  # Skills a harness ships itself, by root. A skill of the same name in Claude
+  # Code's root replaces the bundled one, which each Claude Code release updates.
+  bundled = {
+    ".claude/skills" = [ "claude-api" ];
+  };
 in
 {
   options.my.agentSkillRoots = lib.mkOption {
@@ -28,7 +34,8 @@ in
     internal = true;
     default = { };
     description = ''
-      Skill directories by skill name, linked into every harness's skill root.
+      Skill directories by skill name, linked into every harness's skill root
+      except where the harness bundles a skill of that name.
     '';
   };
 
@@ -61,9 +68,9 @@ in
   config.home.file = lib.listToAttrs (
     lib.concatMap (
       root:
-      lib.mapAttrsToList (
-        name: source: lib.nameValuePair "${root}/${name}" { inherit source; }
-      ) config.my.agentSkills
+      lib.mapAttrsToList (name: source: lib.nameValuePair "${root}/${name}" { inherit source; }) (
+        removeAttrs config.my.agentSkills (bundled.${root} or [ ])
+      )
     ) roots
   );
 }

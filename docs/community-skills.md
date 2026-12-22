@@ -1,12 +1,20 @@
 # Community skills
 
-Skills from outside this repository enter through one pinned registry, `home/h82/agents/community-skills.json`. A switch installs every entry as a standalone skill in `~/.claude/skills`, `~/.pi/agent/skills`, and `~/.agents/skills`. Nothing from the Deft MCP server or any other source is installed on a host except through this file, and nothing refreshes an entry. The registry holds only the entries the owner admits.
+Skills from outside this repository enter through one pinned registry, `home/h82/agents/community-skills.json`. A switch installs every entry as a standalone skill in `~/.claude/skills`, `~/.pi/agent/skills`, and `~/.agents/skills`. The exception is [`claude-api`](#claude-api-skill), which stays out of `~/.claude/skills`. Nothing from the Deft MCP server or any other source is installed on a host except through this file, and nothing refreshes an entry. The registry holds only the entries the owner admits.
 
 ## ElevenLabs skills
 
 The registry pins all 13 public skills from `elevenlabs/skills` at commit `0b96c4747da23706eb3dcd1a305f3424417d3c10`. Each installed directory keeps the upstream files and a copy of the MIT license. [Pinned ElevenLabs catalog](https://github.com/elevenlabs/skills/tree/0b96c4747da23706eb3dcd1a305f3424417d3c10#available-skills)
 
 The skills describe API and SDK workflows that use ElevenLabs credentials such as `ELEVENLABS_API_KEY`. Use your project’s secret handling for that key. The [hosted MCP server](agent-mcp.md#elevenlabs) uses its own OAuth sign-in.
+
+## Claude API skill
+
+The registry pins `claude-api` from `anthropics/skills` at commit `c82f95bc9d46711013adb11f692bcd915f559ce0`, under Apache-2.0. It documents the Claude API, the Anthropic SDKs, and model migration. [Pinned skill source](https://github.com/anthropics/skills/tree/c82f95bc9d46711013adb11f692bcd915f559ce0/skills/claude-api)
+
+Codex and pi receive it. Claude Code bundles its own `claude-api` and updates it with each release, and a copy in `~/.claude/skills` replaces the bundled one. The `bundled` table in `home/h82/agents/skills.nix` keeps the pinned copy out of that root.
+
+The skill includes Python and Node.js scripts that agents can run. `latency_probe.py` and `drop_block_probe.py` send paid requests with `ANTHROPIC_API_KEY` or `ANTHROPIC_AUTH_TOKEN` from the environment. When neither variable is set, `latency_probe.py` falls back to the login of the installed Anthropic Python SDK. Both scripts send only when an agent passes `--yes`.
 
 ## How a skill gets here
 
@@ -56,7 +64,7 @@ Give exactly one of `license` and `licenseNote`. Evaluation fails for a duplicat
 
 ## Switching
 
-Switch each host yourself with its usual command; agents never run a switch. Open the pull request with `Closes #N` for the issue. Then confirm the skill appears in every skill root.
+Switch each host yourself with its usual command; agents never run a switch. Open the pull request with `Closes #N` for the issue. Then confirm the skill appears in every skill root that should hold it.
 
 ## Changing or removing an entry
 
