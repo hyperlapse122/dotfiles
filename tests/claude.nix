@@ -180,6 +180,7 @@ let
       entries.deft = {
         type = "http";
         url = "https://usedeft.dev/mcp";
+        alwaysLoad = true;
       };
       entries.elevenlabs = {
         type = "http";

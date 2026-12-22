@@ -57,6 +57,12 @@ let
       value = "medium";
     }
     {
+      # Codex builds the first request without a server that connects later than
+      # this. The default is 1000, which a remote server can miss.
+      path = [ "mcp_optional_startup_grace_ms" ];
+      value = 5000;
+    }
+    {
       path = [ "check_for_update_on_startup" ];
       value = false;
     }
@@ -156,6 +162,10 @@ let
   figma = import ./figma-server.nix { inherit config; };
   bearer = import ./bearer-header.nix { inherit pkgs; };
 
+  # Codex defers every MCP tool to tool search unless the server omits that
+  # surface. The setting covers a whole server; Codex has none for one tool.
+  alwaysLoad.omit_tools_from = [ "deferred" ];
+
   # exa and context7 use the same JSON headers helper format Codex documents,
   # so the key stays out of the store and the configuration file.
   declared = pkgs.writeText "codex-declared-settings.json" (
@@ -167,7 +177,8 @@ let
           entries = {
             fff = {
               inherit (fff) command args;
-            };
+            }
+            // alwaysLoad;
             decide = {
               inherit (decide) command;
               tool_timeout_sec = decide.timeout;
@@ -187,7 +198,8 @@ let
             };
             deft = {
               inherit (deft) url;
-            };
+            }
+            // alwaysLoad;
             elevenlabs = {
               inherit (elevenlabs) url;
             };
@@ -196,7 +208,8 @@ let
             };
             second-brain = {
               inherit (secondBrain) url;
-            };
+            }
+            // alwaysLoad;
             exa = {
               inherit (exa) url;
               http_headers_helper = "${bearer.claudeHeaders "exa" exa}";

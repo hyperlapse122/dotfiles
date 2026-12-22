@@ -149,6 +149,10 @@ let
     deft = {
       type = "http";
       url = "https://usedeft.dev/mcp";
+      toolExposure = {
+        search_skills = "direct";
+        get_skill = "direct";
+      };
     };
     elevenlabs = {
       type = "http";
