@@ -9,6 +9,7 @@
     ./kwin.nix
     ./plasma.nix
     ./session.nix
+    ./shortcuts.nix
     ./theme.nix
   ];
 }
