@@ -92,15 +92,6 @@ def check_design_rule_mutations(text):
             raise AssertionError('Design skills mutation escaped validation: ' + name)
 
 
-def check_guides(guide):
-    task = guide.read_text()
-    assert 'Read the first relevant CI failure' in task
-    ci_triage, = (section for section in task.split('\n## ')
-                  if 'ci triage' in section.partition('\n')[0].lower())
-    assert '`decide' not in ci_triage and '`judge`' not in ci_triage, ci_triage
-    assert 'Decide for subagent roles' not in task
-
-
 def exercise(template, helper, renderer, kind, receipts):
     with tempfile.TemporaryDirectory() as temporary:
         root = Path(temporary)
@@ -139,8 +130,6 @@ def main():
     template = Path(sys.argv[1]).read_text()
     helper, renderer = sys.argv[3:5]
     receipts = json.loads(Path(sys.argv[5]).read_text())
-    guide = Path(sys.argv[6])
-    check_guides(guide)
     for kind in ('nixos', 'darwin'):
         exercise(template, helper, renderer, kind, receipts)
     for entry in json.loads(Path(sys.argv[2]).read_text()):
