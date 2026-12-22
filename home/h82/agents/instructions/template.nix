@@ -1,28 +1,19 @@
 { pkgs }:
 let
   inherit (pkgs) lib;
+  pstack = import ../pstack;
   fragments = {
-    claude.orchestration = builtins.readFile ./fragments/claude.md;
-    codex.end = (import ../pstack).codex.sheet.models;
-    pi = { };
+    claude = "@~/${pstack.claude.sheet.path}\n";
+    codex = pstack.codex.sheet.models;
   };
-  slots = [
-    "orchestration"
-    "end"
-  ];
-  renderSlot =
-    slot:
-    lib.concatMapAttrsStringSep "" (
-      harness: content:
-      lib.optionalString (content ? ${slot}) ''
-        {{- if .${harness} }}
+  renderedFragments = lib.concatMapAttrsStringSep "" (harness: content: ''
+    {{- if .${harness} }}
 
-        ${content.${slot}}{{- end }}
-      ''
-    ) fragments;
+    ${content}{{- end }}
+  '') fragments;
 in
 pkgs.writeText "instructions.md.tmpl" (
-  builtins.replaceStrings (map (slot: "{{/* ${slot} */}}\n") slots) (map renderSlot slots) (
+  builtins.replaceStrings [ "{{/* end */}}\n" ] [ renderedFragments ] (
     builtins.readFile ./instructions.md.tmpl
   )
 )
