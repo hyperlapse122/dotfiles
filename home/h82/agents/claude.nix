@@ -182,6 +182,7 @@ let
           entries.deft = {
             type = "http";
             inherit (deft) url;
+            alwaysLoad = true;
           };
           entries.elevenlabs = {
             type = "http";

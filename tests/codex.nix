@@ -66,6 +66,10 @@ let
       value = "medium";
     }
     {
+      path = [ "mcp_optional_startup_grace_ms" ];
+      value = 5000;
+    }
+    {
       path = [ "check_for_update_on_startup" ];
       value = false;
     }
@@ -156,6 +160,7 @@ let
           fff = {
             command = "${pkgs.fff-mcp}/bin/fff-mcp";
             args = [ "--no-update-check" ];
+            omit_tools_from = [ "deferred" ];
           };
           decide = {
             command = servers.decide;
@@ -176,6 +181,7 @@ let
           };
           deft = {
             url = "https://usedeft.dev/mcp";
+            omit_tools_from = [ "deferred" ];
           };
           elevenlabs = {
             url = "https://api.elevenlabs.io/v1/mcp";
@@ -185,6 +191,7 @@ let
           };
           second-brain = {
             url = "https://brain.h82.dev/mcp";
+            omit_tools_from = [ "deferred" ];
           };
           exa = {
             url = servers.exa.url;
@@ -356,6 +363,7 @@ pkgs.runCommand "codex-tests"
     printf '%s' ${esc (runtimeTrusts.data or "")} >codex-trusts.sh
 
     python3 - ${esc runtimeHome} ${esc "${codex}/bin/codex"} ${esc "${pkgs.bash}/bin/bash"} <<'PY'
+    from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
     import json
     import os
     from pathlib import Path
@@ -363,6 +371,7 @@ pkgs.runCommand "codex-tests"
     import subprocess
     import sys
     import tempfile
+    import threading
     import tomllib
 
     original_home, codex, bash = sys.argv[1:]
@@ -529,6 +538,46 @@ pkgs.runCommand "codex-tests"
                             capture_output=True, text=True)
     assert result.returncode == 0, result.stderr
     assert "http_headers_helper:" in result.stdout, result.stdout
+
+    requests = []
+
+    class Responses(BaseHTTPRequestHandler):
+        def log_message(self, *args):
+            pass
+
+        def do_GET(self):
+            self.send_error(404)
+
+        def do_POST(self):
+            requests.append(self.rfile.read(int(self.headers["Content-Length"])).decode())
+            events = [
+                {"type": "response.created", "response": {"id": "r"}},
+                {"type": "response.completed", "response": {"id": "r", "usage": {
+                    "input_tokens": 1, "output_tokens": 1, "total_tokens": 2}}},
+            ]
+            payload = "".join(f"event: {e['type']}\ndata: {json.dumps(e)}\n\n" for e in events).encode()
+            self.send_response(200)
+            self.send_header("Content-Type", "text/event-stream")
+            self.send_header("Content-Length", str(len(payload)))
+            self.end_headers()
+            self.wfile.write(payload)
+
+    with ThreadingHTTPServer(("127.0.0.1", 0), Responses) as responses:
+        threading.Thread(target=responses.serve_forever, daemon=True).start()
+        provider = (
+            f'model_providers.probe={{name="probe",base_url="http://127.0.0.1:{responses.server_port}/v1",'
+            'wire_api="responses",requires_openai_auth=false}'
+        )
+        result = subprocess.run(
+            [codex, "exec", "--skip-git-repo-check", "-c", provider, "-c", 'model_provider="probe"',
+             "-c", "mcp_optional_startup_grace_ms=60000", "hello"],
+            env=env, cwd=work, stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=120,
+        )
+        responses.shutdown()
+    assert requests, result.stderr
+    assert "- mcp__decide" in requests[0], "decide did not connect before the first request"
+    assert "mcp__fff__grep(" in requests[0], "the first request does not declare fff's tools"
+    assert "mcp__decide__judge(" not in requests[0], "decide's tools are not deferred"
 
     # Codex follows a symlinked skill directory linked into ~/.agents/skills.
     source_skill = root / "probe-skill-source"

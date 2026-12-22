@@ -97,6 +97,10 @@ let
           entries.deft = {
             type = "http";
             inherit (deft) url;
+            toolExposure = {
+              search_skills = "direct";
+              get_skill = "direct";
+            };
           };
           entries.elevenlabs = {
             type = "http";

@@ -30,9 +30,26 @@ Each file is owned by its harness, which rewrites it, so a switch merges instead
 
 Claude Code and pi use `type = "stdio"` with `command` and `args`, or `type = "http"` with `url`. Codex uses `[mcp_servers.<name>]` tables with `command`, `args`, and `env` for stdio, or `url` with `http_headers_helper` for HTTP.
 
-`second-brain` keeps its tools declared to the model at session start, because the shared instructions call `recall` before other work. Claude Code sets `alwaysLoad = true` on it, which keeps its tools out of tool search. Pi sets `exposure = "direct"` on it, which declares its tools like built-in tools instead of through `codemode`. Codex lists every configured MCP server's tools directly.
+## Which tools load at session start
 
-Pi also declares a small set of other MCP tools directly with `exposure` or `toolExposure`. `fff` is direct as a whole server, with its three local tools. `exa` declares `web_search_exa` and `web_fetch_exa` direct and keeps `agent_run` and `agent_run_status` in codemode. `firecrawl` declares `firecrawl_scrape`, `firecrawl_map`, and `firecrawl_crawl` direct and keeps the other tools in codemode, including the cloud tools that fail with `FIRECRAWL_CLOUD=off`. `deft`, `elevenlabs`, and `context7` stay on the `codemode` default. Claude Code has no user-level per-tool loading setting, so only `second-brain` uses `alwaysLoad = true` there. The cost is a wait for servers with direct tools to connect: Claude Code waits up to 5 seconds at session start, and pi waits when a prompt starts. The wait is longest when `brain.h82.dev` is unreachable or you have not signed in yet.
+Each harness hides most MCP tools behind a search step and declares only selected ones to the model at session start. `second-brain` and `deft` are always loaded, because the shared instructions call `recall` before other work and `search_skills` and `get_skill` before design work.
+
+| Server | Claude Code | Codex | pi |
+| --- | --- | --- | --- |
+| `second-brain` | whole server | whole server | whole server |
+| `deft` | whole server | whole server | `search_skills`, `get_skill` |
+| `fff` | searched | whole server | whole server |
+| `exa` | searched | searched | `web_search_exa`, `web_fetch_exa` |
+| `firecrawl` | searched | searched | `firecrawl_scrape`, `firecrawl_map`, `firecrawl_crawl` |
+| All others | searched | searched | searched |
+
+**Claude Code** sets `alwaysLoad = true`, which keeps a server's tools out of tool search. It has no user-level setting for one tool.
+
+**Codex** sets `omit_tools_from = ["deferred"]`. Without it, Codex defers every MCP tool to tool search on each model that supports it, which is all of them in the 0.179.0 catalog. With it, the first request carries the full declarations and the tools stay callable from `exec` scripts. The setting covers a whole server, and Codex has none for one tool, so `exa` and `firecrawl` stay deferred. Adding `"code_mode"` to the list would remove the tools from `exec` scripts. Codex's MCP documentation page does not describe `omit_tools_from`; its definition is in `codex-rs/config/src/mcp_types.rs`, and `tests/codex.nix` checks the first request of the pinned release.
+
+**Pi** sets `exposure = "direct"` for a whole server or `toolExposure` for single tools, which declares them like built-in tools instead of through `codemode`. The other tools of a server with `toolExposure` stay in codemode. For `firecrawl`, those include the cloud tools that fail with `FIRECRAWL_CLOUD=off`.
+
+The cost is a wait for servers to connect. Claude Code waits up to 5 seconds at session start, and pi waits when a prompt starts. Codex waits up to `mcp_optional_startup_grace_ms` before the first request, for every server and not only the always-loaded ones. The module sets it to 5000, because at the default of 1000 Codex can send the first request without a slow remote server. That server's tools then join at a later request. The wait is longest when `brain.h82.dev` is unreachable or you have not signed in yet.
 
 ## OAuth sign-in
 
@@ -108,7 +125,7 @@ A written file does not prove a session sees the servers. Run these after you ap
 
 **Codex.** Run `codex mcp list`. It lists every configured server and marks it enabled; `codex mcp get <name>` prints the transport and header helper. Start a fresh session and use `/mcp` to see the connected tools after signing in to the OAuth servers with `codex mcp login`.
 
-**pi.** Run `pi mcp list`. It connects to every enabled server and prints each one's state and tools, and exits with status 1 when an entry is invalid or an enabled server is not connected. All ten should show as connected with their tools after you sign in to the OAuth servers. Pi's default exposure for a server is `codemode`. `second-brain` and `fff` are direct, and `exa` and `firecrawl` declare selected tools direct; the other tools reach the model through scripts and `/mcp` rather than as declared tools. Then start a fresh session and run `/mcp`. A failed server shows its error there; a header script that fails appears as `Failed to resolve MCP server … header "Authorization" from shell command`.
+**pi.** Run `pi mcp list`. It connects to every enabled server and prints each one's state and tools, and exits with status 1 when an entry is invalid or an enabled server is not connected. All ten should show as connected with their tools after you sign in to the OAuth servers. Pi's default exposure for a server is `codemode`. `second-brain` and `fff` are direct, and `deft`, `exa`, and `firecrawl` declare selected tools direct; the other tools reach the model through scripts and `/mcp` rather than as declared tools. Then start a fresh session and run `/mcp`. A failed server shows its error there; a header script that fails appears as `Failed to resolve MCP server … header "Authorization" from shell command`.
 
 When a harness does not list a server's tools, record which harness and server, and do not treat the change as done for that harness.
 
