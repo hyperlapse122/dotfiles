@@ -62,7 +62,6 @@ def check_design_rules(text):
     lines = text.splitlines()
     assert lines.count(DESIGN_HEADING) == 1, 'the Design skills heading is missing or repeated'
     heading = lines.index(DESIGN_HEADING)
-    assert lines.index('# Orchestration') < heading, 'the Design skills section must follow Orchestration'
     section = []
     for line in lines[heading + 1:]:
         if line.startswith('# '):
@@ -118,9 +117,7 @@ def exercise(template, helper, renderer, kind, receipts):
         render()
         for harness in DELIVERIES:
             text = body(root, harness)
-            assert text.startswith('# Orchestration\n'), harness
-            assert ('`Workflow`' in text) == (harness == 'claude'), harness
-            assert ('Ultracode' in text) == (harness == 'claude'), harness
+            assert text.startswith('# Branches\n'), harness
             assert ('@~/.claude/pstack-models.md' in text) == (harness == 'claude'), harness
             assert ("# pstack model configuration" in text) == (harness == "codex"), harness
             assert "session hook:" not in text

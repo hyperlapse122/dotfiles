@@ -1,14 +1,5 @@
 {{- /* Shared user-scope instruction template. Keep comments out of the render. */ -}}
 {{- /* Common instructions for every managed harness go here. */ -}}
-# Orchestration
-
-When work splits into several independent units, prefer orchestration: dispatch subagents to run the units in parallel. Do small edits and tightly coupled changes yourself, in your own context. This rule decides who writes a change, not who reviews it.
-
-After a multi-file or otherwise non-trivial change, have an agent that did not write the change review it before you report the work to the user as done. Writing the change yourself never waives that review.
-
-When you skip a step that a skill or playbook requires, quote the exact wording of the instruction that allows the skip in your report. If no instruction allows it, do the step.
-{{/* orchestration */}}
-
 # Branches
 
 - Name a branch so its last two segments are `<type>/<kebab-slug>`, or its last segment is `main`, `master`, or `develop`. A deeper namespace before them is allowed. The checker is the authority; this sentence is orientation.
