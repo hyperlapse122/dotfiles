@@ -61,7 +61,7 @@ contract. Audit existing matches:
   unused-export checks (all phases): removed tests orphan support files/exports
   that ordinary pull request CI misses.
 - Inspect the per-file diff statistics; get a final pass of the harness's review
-  step, such as `ce-code-review`.
+  step.
 - Report causes, removed categories/seams, retained false positives, proof/cost,
   production versus test/support LOC, PR state, follow-ups.
 - Commit/push/land only when authorized, following the project's commit and pull

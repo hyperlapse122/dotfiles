@@ -54,7 +54,7 @@ Before adding test, answer:
 - Delete obsolete production seams with tests; never optimize for deletion counts.
 - Follow the project's proof policy; never edit the checkout while a test run
   reads it; run owner/sibling proof + changed checks; then the harness's review
-  step, such as `ce-code-review`.
+  step.
 - Report causes, retained contracts, proof/cost, production versus test LOC,
   follow-ups. Commit/push/land only with task authority.
 
