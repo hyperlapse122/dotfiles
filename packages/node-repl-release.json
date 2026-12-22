@@ -1,10 +1,10 @@
 {
   "x86_64-linux": {
-    "version": "26.1215.61830",
-    "hash": "sha256-Dt/4UNqI9ByNST8t111NsMh/lny3oqLFLxtXX/Hs+vw="
+    "version": "26.1218.42203",
+    "hash": "sha256-1N+yHQpouLFPbTHb5W/f78MoVfowpHgXvTW6a5pTDEs="
   },
   "aarch64-darwin": {
-    "version": "26.1215.61830",
-    "hash": "sha256-hNjhGm2s4lGOYPA4Rd83+fmYqu82KcUyJklAMwxCUUI="
+    "version": "26.1218.42203",
+    "hash": "sha256-wp2t27/ud2E/sB/Rd0DQmoUeEHlQZKYhYIYDYnT4H2s="
   }
 }
