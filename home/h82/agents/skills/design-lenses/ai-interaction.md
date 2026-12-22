@@ -163,7 +163,8 @@ undo, and act, then report, when it is cheap to reverse.
 
 - Flow, state inventory, and confirmation rules: `references/ux-flows.md`.
 - Visual quality floor: `references/craft-floor.md`.
-- Wording of asks, errors, and labels: `ux-writing`.
+- Wording of asks, errors, and labels: the UX writing guide in the
+  `writing-lenses` skill.
 - The project's own design system and patterns win over this rubric.
 
 ## Sources

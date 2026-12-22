@@ -12,4 +12,4 @@ Read the guide relevant to the task:
 - [Style guide](references/style-guide/style-guide.md) for consistent Korean documents.
 - [UX writing](references/ux-writing/ux-writing.md) for interface copy.
 
-Apply writing guidance silently to final answers, handoffs, documents, commit and PR text, issues, and user-facing strings. For Korean, use humanizer followed by grammar-checker; also use style-guide for multi-section or edited documents. For English, use the native CE ce-noslop skill. Progress notes, questions, child reports, code, configuration, comments, docstrings, and verbatim text are exempt.
+Apply writing guidance silently to final answers, handoffs, documents, commit and PR text, issues, and user-facing strings. For Korean, use humanizer followed by grammar-checker; also use style-guide for multi-section or edited documents. For English, use the `unslop` skill from pstack. Progress notes, questions, child reports, code, configuration, comments, docstrings, and verbatim text are exempt.

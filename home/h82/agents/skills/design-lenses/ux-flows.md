@@ -68,8 +68,10 @@ The same rules apply to a CLI, an interactive prompt, or a notification:
 
 ## Hand-offs
 
-- Wording of labels, errors, empty states, and onboarding: `ux-writing`.
+- Wording of labels, errors, empty states, and onboarding: the UX writing guide
+  in the `writing-lenses` skill.
 - Visual treatment of states and screens: `design-lenses`.
 - AI features, agent asks, and approvals: `references/ai-interaction.md`.
-- CLI flags, help, and output conventions: `cli-design`.
+- CLI flags, help, and output conventions: the CLI design guide in the
+  `engineering-lenses` skill.
 - The project's existing patterns and design system win over this skill.

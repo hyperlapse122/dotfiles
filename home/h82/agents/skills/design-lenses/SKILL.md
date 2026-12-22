@@ -76,5 +76,6 @@ the project's own design system, tokens, and neighboring screens instead.
 ## Precedence
 
 - The project's design system, components, and tokens win over every lens.
-- Interface copy follows `ux-writing` over `clarify.md`; flows and state
-  inventories follow `references/ux-flows.md`; CLI output follows `cli-design`.
+- Interface copy follows the UX writing guide in the `writing-lenses` skill over
+  `clarify.md`; flows and state inventories follow `references/ux-flows.md`; CLI
+  output follows the CLI design guide in the `engineering-lenses` skill.
