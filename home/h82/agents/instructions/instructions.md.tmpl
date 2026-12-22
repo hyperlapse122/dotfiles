@@ -6,6 +6,12 @@
 - Before the first commit, run `git-branch-policy check "$(git branch --show-current)"`. If it fails, rename with `git branch -m <type>/<slug>`, then commit.
 - Names a tool creates are not exempt. A worktree checkout, a `gh pr checkout` ref, or an agent-made branch goes through the same check; the name's origin does not matter.
 
+# Git signing and SOPS
+
+- Git signing and SOPS decryption need no user action. The OpenPGP key is on a YubiKey, but its touch policy is off and the keyring supplies its PIN.
+- Run the command without asking the user to touch the key, enter a PIN, or stand by, and never turn signing off to avoid a prompt.
+- If the command fails or hangs, do not retry it in a loop. Report the actual error.
+
 # Design skills
 
 - Before you design, build, restyle, or review a user interface, get design skills from the Deft MCP server. Search with `search_skills`, then read each skill that fits the work with `get_skill`.
