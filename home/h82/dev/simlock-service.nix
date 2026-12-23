@@ -48,9 +48,12 @@ in
           ]
         else
           [
+            # avdmanager is a shell script that calls sed and awk.
             (lib.makeBinPath [
               pkgs.bash
               pkgs.coreutils
+              pkgs.gawk
+              pkgs.gnused
               pkgs.procps
             ])
           ]

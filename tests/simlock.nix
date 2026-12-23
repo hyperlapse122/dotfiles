@@ -11,6 +11,8 @@
   - a daemon that was stopped stays stopped, and one that failed starts again.
   - the settings merge writes `downloads.policy = "never"`, and simlock accepts
     every declared key.
+  - the Linux daemon's PATH has the tools that avdmanager's script calls.
+    Without them, no Android device can be leased.
 
   And that the pinned agent-device speaks the RPC protocol the pinned simlock
   asks for, because simlock turns the capability off when they differ.
@@ -72,16 +74,16 @@ let
   ) darwinFixtures;
 
   wrong = map (entry: entry.name) (lib.filter (entry: !entry.ok) (linux ++ darwin));
-  settings =
-    (import ../home/h82/dev/simlock-service.nix {
-      inherit pkgs;
-      config = {
-        my.kind = "nixos";
-        home.homeDirectory = "/home/test";
-        home.sessionVariables.ANDROID_HOME = "/home/test/sdk";
-        programs.java.package = pkgs.jdk;
-      };
-    }).settings;
+  service = import ../home/h82/dev/simlock-service.nix {
+    inherit pkgs;
+    config = {
+      my.kind = "nixos";
+      home.homeDirectory = "/home/test";
+      home.sessionVariables.ANDROID_HOME = "/home/test/sdk";
+      programs.java.package = pkgs.jdk;
+    };
+  };
+  inherit (service) settings;
   merger = (import ../packages/agent-tools.nix { inherit pkgs; }).agentSettings;
 in
 pkgs.runCommand "simlock-tests" { nativeBuildInputs = [ pkgs.jq ]; } ''
@@ -99,6 +101,13 @@ pkgs.runCommand "simlock-tests" { nativeBuildInputs = [ pkgs.jq ]; } ''
     echo "the merge did not apply the download policy, or dropped a user key" >&2
     exit 1
   }
+
+  for tool in sh uname sed awk; do
+    (PATH=${lib.escapeShellArg service.environment.PATH}; command -v "$tool") >/dev/null || {
+      echo "the simlock daemon's PATH has no $tool, which avdmanager calls" >&2
+      exit 1
+    }
+  done
 
   want=$(sed -n 's/.*AGENT_DEVICE_RPC_PROTOCOL_VERSION = \([0-9]*\);.*/\1/p' \
     ${simlock}/lib/node_modules/simlock/dist/agent-device/shared/compatibility.js)
