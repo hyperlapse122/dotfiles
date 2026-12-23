@@ -209,7 +209,6 @@ let
       expectedCasks = lib.sort lib.lessThan (
         lib.filter (cask: !entry.bootstrap || cask != "ollama-app") mapping.casks
       );
-      deviceArgs = map androidPin.deviceArg (user.my.mobileDevices or [ ]);
       androidSdkRoot = "${config.my.user.home}/Library/Android/sdk";
       masExe = lib.getExe entry.host.pkgs.mas;
       acpx = lib.getExe (import ../packages/acpx.nix { inherit (entry.host) pkgs; });
@@ -451,30 +450,6 @@ let
         *":$sdkroot/emulator\""* | *":$sdkroot/emulator:"*) ;;
         *) bad "no PATH assignment gains the SDK's emulator directory" ;;
       esac
-
-      devices=$(step mobileDevices); devices=''${devices:-0}
-      [ "$devices" -gt "$link" ] || bad "the mobileDevices step does not run after linkGeneration"
-      helper=$(grep -m1 '/nix/store/[^ ]*/bin/mobile-devices --xcrun ' "$gen/activate" || true)
-      helperexe=$(grep -o '/nix/store/[^ ]*/bin/mobile-devices' <<<"$helper" || true)
-      if [ -z "$helper" ] || [ ! -x "$helperexe" ]; then
-        bad "activation does not call the built mobile-devices helper"
-      else
-        ${lib.optionalString (deviceArgs == [ ]) ''bad "my.mobileDevices declares no device"''}
-        for arg in \
-          '--xcrun /usr/bin/xcrun ' \
-          ${lib.escapeShellArg "--sdk-root ${lib.escapeShellArg androidSdkRoot} "} \
-          ${lib.escapeShellArg "--android-api ${lib.escapeShellArg androidPin.newestArm64Api} "} \
-          ${lib.escapeShellArgs deviceArgs}; do
-          case $helper in
-            *"$arg"*) ;;
-            *) bad "the mobile-devices helper call lacks $arg" ;;
-          esac
-        done
-        javahome=$(sed -n "s|.*--java-home '\{0,1\}\(/nix/store/[^ ']*\).*|\1|p" <<<"$helper")
-        if [ -z "$javahome" ] || ! "$javahome/bin/java" -version >/dev/null 2>&1; then
-          bad "the mobile-devices helper call lacks a --java-home whose bin/java runs: ''${javahome:-none}"
-        fi
-      fi
 
       # The TLS inspection CA trait, on in the fixture: production points
       # shells, nix-daemon, and GUI apps at one bundle; bootstrap keeps the

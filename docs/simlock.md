@@ -6,6 +6,8 @@
 - `home/h82/dev/simlock.nix` installs the command and the systemd user service. `modules/darwin/simlock.nix` declares the launchd agent.
 - `packages/simlock.nix` and `packages/agent-device.nix` pin the two npm releases. The scheduled update moves both.
 
+On macOS, `modules/darwin/simlock.nix` also sets `EnableDefaultSetCreation` to false in `com.apple.CoreSimulator`, so a new iOS runtime no longer fills Xcode's device list with default simulators. simlock keeps its devices in `~/.simlock/devices`, so Xcode does not list them. To run on a simulator from Xcode, create one under **Window > Devices and Simulators**.
+
 The service starts at login. `simlock daemon status`, `stop`, `start`, and `restart` act on it. Do not run `simlock daemon install` or `uninstall`, because they replace or remove the service file that the configuration owns.
 
 ## Runtimes and system images

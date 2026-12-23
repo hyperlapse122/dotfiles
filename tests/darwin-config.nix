@@ -364,29 +364,6 @@ let
           root:
           lib.hasInfix ("--root " + lib.escapeShellArg "${user.home.homeDirectory}/${root}") (xcodeCall name)
         ) xcodeRoots;
-      devicesStep = activation.mobileDevices or { };
-      devicesData = plain (devicesStep.data or "");
-      # The helper creates devices, so a dry run must reach only the echo:
-      # its one call is the `elif !` condition after the DRY_RUN branch, and
-      # activation is `set -e`, so a non-zero exit must reach only the one
-      # echo of that branch, right before fi.
-      devicesLines = lib.filter (line: line != "") (map lib.trim (lib.splitString "\n" devicesData));
-      devicesCount = lib.length devicesLines;
-      devicesLine =
-        offset: if devicesCount > offset then lib.elemAt devicesLines (devicesCount - 1 - offset) else "";
-      devicesCall = devicesLine 2;
-      devicesGuarded =
-        devicesCount >= 5
-        && lib.head devicesLines == "if [[ -v DRY_RUN ]]; then"
-        && lib.filter (lib.hasInfix "mobile-devices/bin/mobile-devices ") devicesLines == [ devicesCall ];
-      devicesContained =
-        lib.hasPrefix "elif ! " devicesCall
-        && lib.hasSuffix "; then" devicesCall
-        && lib.hasPrefix "echo \"mobileDevices: " (devicesLine 1)
-        && lib.hasSuffix " >&2" (devicesLine 1)
-        && devicesLine 0 == "fi";
-      devices = user.my.mobileDevices or [ ];
-      platformCount = platform: lib.length (lib.filter (device: device.platform == platform) devices);
     in
     lib.concatStrings [
       (check (
@@ -744,72 +721,7 @@ let
               ]
         )
       ) "${entry.name}: xcode skills calls lack required roots, state, names or xcrun")
-      (check (
-        devicesStep != { } && lib.elem "linkGeneration" (devicesStep.after or [ ])
-      ) "${entry.name}: activation must run the mobileDevices step after linkGeneration")
-      (check devicesGuarded "${entry.name}: a dry run must not run the mobile-devices helper")
-      (check devicesContained "${entry.name}: the mobile-devices helper call must be an elif ! condition whose branch only echoes, so a non-zero exit cannot abort activation")
-      (check (platformCount "ios" == 0 && platformCount "android" == 1)
-        "${entry.name}: my.mobileDevices must default to one android and no ios device, got ${builtins.toJSON devices}"
-      )
-      (check
-        (
-          lib.hasInfix "--xcrun /usr/bin/xcrun " devicesCall
-          && lib.hasInfix "--sdk-root ${lib.escapeShellArg androidSdkRoot} " devicesCall
-          && lib.all (device: lib.hasInfix (androidPin.deviceArg device) devicesCall) devices
-        )
-        "${entry.name}: the mobile-devices helper must get /usr/bin/xcrun, ${androidSdkRoot}, and every declared device"
-      )
-      (check (lib.hasInfix "--java-home ${lib.escapeShellArg (plain user.programs.java.package.home)} " devicesCall) "${entry.name}: the mobile-devices helper must get --java-home ${user.programs.java.package.home}, the JDK programs.java installs, because activation does not set JAVA_HOME")
-      (check (lib.hasInfix "--android-api ${lib.escapeShellArg androidPin.newestArm64Api} " devicesCall) "${entry.name}: the mobile-devices helper must get --android-api ${androidPin.newestArm64Api}, the newest pinned API with an arm64-v8a image")
     ];
-
-  # An empty model or version would render `--device ios:`, which the helper
-  # rejects as a usage error before it reaches any device, so the option
-  # types must refuse it at evaluation. The module is evaluated alone, with
-  # option checking off so its other definitions stay unforced; the valid
-  # list is the control that keeps the two rejections from passing vacuously.
-  mobileDevicesWith =
-    devices:
-    let
-      evaluated = lib.evalModules {
-        modules = [
-          ../home/h82/dev/mobile-devices.nix
-          {
-            _module.check = false;
-            my.mobileDevices = devices;
-          }
-        ];
-        specialArgs = { inherit pkgs; };
-      };
-    in
-    (builtins.tryEval (builtins.deepSeq evaluated.config.my.mobileDevices true)).success;
-  assertMobileDeviceTypes = lib.concatStrings [
-    (check (mobileDevicesWith [
-      {
-        platform = "ios";
-        model = "iPhone 18 Pro";
-        version = "27.0";
-      }
-    ]) "my.mobileDevices rejects a valid device, so the empty-value checks below prove nothing")
-    (check (
-      !mobileDevicesWith [
-        {
-          platform = "ios";
-          model = "";
-        }
-      ]
-    ) "my.mobileDevices accepts an empty model, which renders --device ios: and fails the helper")
-    (check (
-      !mobileDevicesWith [
-        {
-          platform = "android";
-          model = "pixel_9";
-          version = "";
-        }
-      ]
-    ) "my.mobileDevices accepts an empty version")
-  ];
 
   # The TLS inspection CA trait: in production the bundle step runs before
   # the /etc step from this generation's CA bundle, the trust step after it,
@@ -1043,18 +955,18 @@ let
       ) "${entry.name}: the Dock must leave ${lib.concatStringsSep ", " unmanaged} to the user")
     ];
 
-  assertNoDevicesElsewhere = lib.concatStrings [
+  assertNoXcodeSkillsElsewhere = lib.concatStrings [
     (check (
       nixosConfigs != [ ]
-    ) "no NixOS host, so the mobileDevices absence check would pass vacuously")
+    ) "no NixOS host, so the Xcode skills absence check would pass vacuously")
     (lib.concatMapStrings (
       host:
       let
         activation = host.config.home-manager.users.${host.config.my.user.name}.home.activation;
       in
       check (
-        !activation ? mobileDevices && !activation ? xcodeSkillsRelease && !activation ? xcodeSkillsInstall
-      ) "a NixOS host runs the macOS mobileDevices activation step"
+        !activation ? xcodeSkillsRelease && !activation ? xcodeSkillsInstall
+      ) "a NixOS host runs a macOS Xcode skills activation step"
     ) nixosConfigs)
   ];
 in
@@ -1089,14 +1001,13 @@ pkgs.runCommand "darwin-config"
     )}
     ${assertDiscovery}
     ${assertHomebrew}
-    ${assertNoDevicesElsewhere}
+    ${assertNoXcodeSkillsElsewhere}
     ${assertZapFilter}
     ${assertMapping}
     ${lib.concatMapStrings assertEntry darwinFixtures}
     ${lib.concatMapStrings assertTlsInspectionCa darwinFixtures}
     ${lib.concatMapStrings assertNetworkRecovery darwinFixtures}
     ${lib.concatMapStrings assertDock darwinFixtures}
-    ${assertMobileDeviceTypes}
     [ "$fail" = 0 ] || exit 1
     touch "$out"
   ''

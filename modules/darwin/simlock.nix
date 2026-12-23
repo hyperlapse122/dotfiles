@@ -6,6 +6,11 @@ let
   };
 in
 {
+  # simlock creates each device when it is leased, so CoreSimulator must not
+  # fill the user's own device set for every new runtime. Apple does not
+  # document this key. A system default is written before the Xcode step.
+  system.defaults.CustomUserPreferences."com.apple.CoreSimulator".EnableDefaultSetCreation = false;
+
   # Declared here rather than as a Home Manager agent, which starts every
   # program through /bin/sh: simlock would read the shell as the daemon's own
   # command and report its service as broken.

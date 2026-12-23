@@ -43,7 +43,6 @@ The flake builds two outputs for each macOS host, `darwinConfigurations.<host>` 
 - **KakaoTalk and Flighty.** The two managed Mac App Store apps (`modules/darwin/app-store.nix`). Activation installs or upgrades each with `mas` after the Xcode step when the App Store is signed in, and skips them with a warning when it is not.
 - **Android SDK.** `packages/android-sdk.nix` builds the pinned Android SDK for Apple silicon with `arm64-v8a` system images and links it at `~/Library/Android/sdk`, with `ANDROID_HOME` and `ANDROID_SDK_ROOT` pointing there.
 - **Xcode agent skills.** Production activation exports the selected Xcode's skills into the agent skill roots; see [Xcode agent skills](#xcode-agent-skills).
-- **Mobile devices.** The iOS Simulators and Android Virtual Devices listed in `my.mobileDevices`; see [Mobile devices](#mobile-devices).
 - **Nix apps.** VSCodium, Orca, and T3 Code come from Nix. Home Manager copies their bundles into `~/Applications/Home Manager Apps`.
 - **Containers.** Apple's `container` CLI and the Docker CLI through socktainer (`modules/darwin/container.nix`), with no Podman machine and no automatic minikube cluster; see [Containers](#containers).
 - **Fonts.** The shared font list (`modules/shared/font-packages.nix` and `packages/overlay-fonts.nix`, including Pretendard, Jetendard, D2Coding, Monoplex KR, Noto CJK, and Twemoji) is installed system-wide.
@@ -109,7 +108,7 @@ Run these steps on the Mac, in order, from a local GUI login session, never over
      switch --flake ".#$host-bootstrap"
    ```
 
-   This bootstrap switch installs Homebrew, the formulae (`aria2`, `container`, `socktainer`) and casks, KakaoTalk, and Flighty, prepares the Apple `container` runtime and its recommended kernel, creates the declared Android Virtual Device, writes `/etc/nix-config-host` (`host=MacBook-Pro-Mac17-9`, `variant=bootstrap`), and puts `gpg`, `dotfiles-pinentry`, `install-user-age-identity`, and `nr` on `PATH`. It skips Xcode and all sops secrets. Open a new terminal window (such as Ghostty) afterward so the managed shell and `PATH` are active.
+   This bootstrap switch installs Homebrew, the formulae (`aria2`, `container`, `socktainer`) and casks, KakaoTalk, and Flighty, prepares the Apple `container` runtime and its recommended kernel, writes `/etc/nix-config-host` (`host=MacBook-Pro-Mac17-9`, `variant=bootstrap`), and puts `gpg`, `dotfiles-pinentry`, `install-user-age-identity`, and `nr` on `PATH`. It skips Xcode and all sops secrets. Open a new terminal window (such as Ghostty) afterward so the managed shell and `PATH` are active.
 
 9. **Grant the terminal App Management permission** in System Settings > Privacy & Security > App Management. From the second apply onward, Home Manager updates the app bundles in `~/Applications/Home Manager Apps`, and its `copyApps` step aborts activation if the terminal cannot modify them.
 
@@ -352,7 +351,7 @@ Repository checks cover the helper and its wiring. Check on the Mac that a signe
 
 ### Mobile devices
 
-`my.mobileDevices` in `home/h82/dev/mobile-devices.nix` declares the iOS Simulators and Android Virtual Devices (AVDs) that activation ensures exist. By default it declares one `pixel_10_pro` AVD on the newest pinned Android API level (`packages/android-sdk-repo.json`). iOS Simulators and runtimes are left to Xcode unless you add an `"ios"` entry to `my.mobileDevices`. Existing simulators and AVDs are never deleted or modified by activation. Remove unused devices or runtimes by hand:
+[simlock](simlock.md) creates iOS Simulators and Android Virtual Devices (AVDs) when they are leased, so activation creates none. It also turns off the default simulators that CoreSimulator adds for each new runtime. Devices that already exist stay. Remove unused devices or runtimes by hand:
 
 ```sh
 xcrun simctl list devices
