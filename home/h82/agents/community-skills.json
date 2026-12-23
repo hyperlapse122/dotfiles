@@ -3,8 +3,8 @@
     {
       "owner": "longbridge",
       "repo": "gpui-kit",
-      "rev": "3cd7ee629fb3cf90a22ee81a51631d3cb9328a57",
-      "hash": "sha256-npHQGWFzIk+LlPxhrUqvlSZ1E/jbyTX5hYAbzYTKQ2U=",
+      "rev": "37946968d359ff9909c0340c250ff882f97efab3",
+      "hash": "sha256-VBOZvJUxRYb7s+bBQUTHH12Mj+MBPcpLumJ+a8xiD9g=",
       "name": "gpui-kit",
       "path": "skills/gpui-kit",
       "licenseNote": "Documentation prose and original illustrations are CC BY 4.0 (LICENSE-DOCS.md, https://creativecommons.org/licenses/by/4.0/); code and code examples are Apache-2.0 (LICENSE-APACHE). Adapted from GPUI Kit (https://gpui-kit.com)"
@@ -12,8 +12,8 @@
     {
       "owner": "longbridge",
       "repo": "gpui-kit",
-      "rev": "3cd7ee629fb3cf90a22ee81a51631d3cb9328a57",
-      "hash": "sha256-npHQGWFzIk+LlPxhrUqvlSZ1E/jbyTX5hYAbzYTKQ2U=",
+      "rev": "37946968d359ff9909c0340c250ff882f97efab3",
+      "hash": "sha256-VBOZvJUxRYb7s+bBQUTHH12Mj+MBPcpLumJ+a8xiD9g=",
       "name": "gpui-kit-design-guides",
       "path": "skills/gpui-kit-design-guides",
       "licenseNote": "Documentation prose and original illustrations are CC BY 4.0 (LICENSE-DOCS.md, https://creativecommons.org/licenses/by/4.0/); code and code examples are Apache-2.0 (LICENSE-APACHE). Adapted from GPUI Kit (https://gpui-kit.com)"
@@ -134,6 +134,15 @@
       "name": "voice-isolator",
       "path": "voice-isolator",
       "license": "LICENSE"
+    },
+    {
+      "owner": "anthropics",
+      "repo": "skills",
+      "rev": "719bc4d770751e89b8937629f83a2f87bcdef070",
+      "hash": "sha256-xpSuQcB2C81rJ4PZmTVooP7ZImtxVAbYtRzOsiNC2/I=",
+      "name": "claude-api",
+      "path": "skills/claude-api",
+      "license": "skills/claude-api/LICENSE.txt"
     }
   ]
 }

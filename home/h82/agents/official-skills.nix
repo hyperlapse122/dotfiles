@@ -32,7 +32,7 @@ let
         }
         {
           source = "nestjs";
-          paths = map (n: "skills/${n}") [
+          paths = map (n: "plugins/nestjs/skills/${n}") [
             "nestjs"
             "nestjs-auth"
             "nestjs-data"
@@ -232,6 +232,10 @@ let
                 lib.escapeShellArgs (map (f: "${src.src}/${r.path}/${f}") r.files)
               } "${dest}/"
               mv "${dest}/SKILL.md" "${dest}/guide.md"
+              ${lib.optionalString (r.name == "cloudflare") ''
+                # Upstream links a sibling skill that is not installed here.
+                sed -i 's@\[programmable-flow-protection skill\](\.\./programmable-flow-protection/SKILL\.md); @@' "${dest}/guide.md"
+              ''}
               ${lib.optionalString (r.source == "cloudflare") ''
                 sed -Ei 's@\(\.\./([a-z0-9-]+)/SKILL\.md@(../\1/guide.md@g' "${dest}/guide.md"
               ''}

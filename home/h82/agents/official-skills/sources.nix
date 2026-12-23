@@ -16,8 +16,8 @@
     src = pkgs.fetchFromGitHub {
       owner = "modelcontextprotocol";
       repo = "typescript-sdk";
-      rev = "5ee54ee30ddc00a914a3d981880f87fdce0e6246";
-      sha256 = "1bpm7jb2dfygyxr6l7jfla28j39f5qk8mmihy5x4dsrjns7xz0w5";
+      rev = "c64fdd592c1ee7d4d18a463d73125ccb383b1db6";
+      sha256 = "148dywypb0rf14miparkw6p4jcil8vp4rk5gjdqs3520isqr4wh2";
     };
   };
   dotnet = {
@@ -26,8 +26,8 @@
     src = pkgs.fetchFromGitHub {
       owner = "dotnet";
       repo = "skills";
-      rev = "c227688ed14de4467e3e45f95dc69a94e905e219";
-      sha256 = "15sl3gdc919p1b82yqs3fs05k045f8v9xmrfj1jp9vv2bq3ij546";
+      rev = "33c0c744b09ba5c8c0f73b0ec12cbedbc8806412";
+      sha256 = "08h0yqy19pwa0xbq78kpbc2ngs8s1a6gbib2slrzi1pimckw3nv0";
     };
   };
   redis = {
@@ -46,8 +46,8 @@
     src = pkgs.fetchFromGitHub {
       owner = "fluxcd";
       repo = "agent-skills";
-      rev = "25da0ed5bfdd1d8f779ef79c2c7e336781978d87";
-      sha256 = "1gpa5f43ad9vxsaymzg8dnmkkg6ahb2cg2qs9m1c1132g9ndgrwl";
+      rev = "bfacb2947586145ce78a6e4197ebe2105f54489c";
+      sha256 = "16vsjcdlhf4n3zdkims38i4mdfczbirgwsk1b2fbkhk8plnz3qym";
     };
   };
   nvidia = {
@@ -59,8 +59,8 @@
     src = pkgs.fetchFromGitHub {
       owner = "NVIDIA";
       repo = "skills";
-      rev = "f41ce9991ce9b45b19cf4b4fda1d1a066b45dd14";
-      sha256 = "0vvahhdbbf0vsv88wp9dhl8fx3dnvn3gl0x6wimfa03jmwa41jx2";
+      rev = "6082b69f5fc93f713e7a5a59f6a54708e34bb82d";
+      sha256 = "033wqykh7az0n5yy2hk6lmsy3hkj6q5kd22vvqzffxg65b7bjxb0";
     };
   };
   aws = {
@@ -82,8 +82,8 @@
     src = pkgs.fetchFromGitHub {
       owner = "google";
       repo = "A2UI";
-      rev = "5ff1b05f02d39f969b52a942e78e864ef3ac01fa";
-      sha256 = "0qr19f0lyp2xg63whakasx8qcvgfci7nm9znscaqk31r4jap37cr";
+      rev = "918498f292a16bbe205b2b3df3725002d46cf17b";
+      sha256 = "1j0nvqjqj0z38s994fnd462sb9k8zmbmw38z1x1yl0w3rsdhhx76";
     };
   };
   cloudflare = {
@@ -92,8 +92,8 @@
     src = pkgs.fetchFromGitHub {
       owner = "cloudflare";
       repo = "skills";
-      rev = "5108325ecceabc899c761e07aa617b09c02445ee";
-      sha256 = "0a2q9ahrffac9fsk2lzah2dhvb4wgzipfx0kw4rs8p951qk76yq3";
+      rev = "632f781b4a1f889050af7dbf70e83375135ba1ad";
+      sha256 = "06pf002hzwhf4pwhk33gdkbsb1nqmpqxq487lkpfvxnv3h5n9qgv";
     };
   };
   flutter = {
@@ -102,8 +102,8 @@
     src = pkgs.fetchFromGitHub {
       owner = "flutter";
       repo = "agent-plugins";
-      rev = "ff6d472ee66dbed566c4500edee460c94fde0a02";
-      sha256 = "18x1lm8y5fy6gh3yzjdr36z2j4nash0fsp6cjr20mi60w0644bw9";
+      rev = "4525385100af3536abbe04230bcf2fea265ae56d";
+      sha256 = "0dakk6pacrhhw3z4pcf7qddk73919d2wdv7dqa4an8xqziqb83i8";
     };
   };
   dart = {
@@ -112,8 +112,8 @@
     src = pkgs.fetchFromGitHub {
       owner = "dart-lang";
       repo = "skills";
-      rev = "f84b16872b5d186f4e877511b49b93c204a1c4ef";
-      sha256 = "0a1w74i2d71lr1fi0dryh8vyf2rp222zvfj8vimn4yfvgfligq2m";
+      rev = "f8b0bb938461e87c0fd0bd440f9777b7febc6c76";
+      sha256 = "14843jbyf5l45fvgq3w10ivz379i28i6dg1229pxi3s2pdas2gsg";
     };
   };
   fastmcp = {
@@ -122,8 +122,8 @@
     src = pkgs.fetchFromGitHub {
       owner = "PrefectHQ";
       repo = "fastmcp";
-      rev = "33c7401f7e4fa716b1d5731e9f6105d711c3ac43";
-      sha256 = "00lsf9vdwwv72iz89sq6gklcxfx2y2kcpfyi6a11plyi4xrcpcjr";
+      rev = "d21576598b680c92ad6cc45e50eac46f71b9c8bd";
+      sha256 = "1j3k2jcdz8kxxvsyfzcnxs4hzy26li9l2f6mwkjh749spk0pkp90";
     };
   };
   docker = {
@@ -132,8 +132,8 @@
     src = pkgs.fetchFromGitHub {
       owner = "docker";
       repo = "skills";
-      rev = "8839ca12564ee5429927083ad638744007d539e9";
-      sha256 = "0dagn60c1a97aa05px9blidk8s53b5m8xwxrdg37d9fizfqvk47b";
+      rev = "80c327c9d2303393b0604aa04a61bfe84bb0e739";
+      sha256 = "101q92zdpvr1iqn5yn11f86sad7s8kj025lfjs2j1vm594nyh5p4";
     };
   };
   grafana = {
@@ -172,8 +172,8 @@
     src = pkgs.fetchFromGitHub {
       owner = "nestjs";
       repo = "agent-skills";
-      rev = "7f05f492c42b30bb03b721caa07b2642cdf29deb";
-      sha256 = "0j52id6dii6hnrwwfg37n2264n4p93917szg1hw60w479lzqxnv5";
+      rev = "5e70f0b0b142d79a3da6004b0e6fd09fb8c260d9";
+      sha256 = "0fhnw0kmazw5n5zb9qj2myxgvzs6697wdsc9fhjkaj4iyjhyipyh";
     };
   };
   playwright = {
@@ -182,8 +182,8 @@
     src = pkgs.fetchFromGitHub {
       owner = "microsoft";
       repo = "playwright-cli";
-      rev = "c872a33cec77fa03c28fa7c6d1ad99d15d04ce42";
-      sha256 = "1d7nh9qxwmx5lzzigq719cgrslmjw2v84vwwbixsjn7mmx6l0asq";
+      rev = "e21cc1fbaaff0f57dedc4e1a07f174978f729403";
+      sha256 = "1acr5fw6f8jjpm4i6szx48lp097zfz6vd7z1gig10ifxds6xbdca";
     };
   };
   confluent = {

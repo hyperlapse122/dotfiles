@@ -14,8 +14,8 @@ Whoever types the commands, these stay with the owner:
 
 - the decision to erase the disk, made after seeing the disk the [disk check](#check-the-disk-from-the-installation-media) names;
 - booting the installation media and changing firmware settings;
-- Secure Boot Setup Mode, `sbctl enroll-keys --microsoft`, and enabling Secure Boot;
-- typing the LUKS passphrase at boot, and TPM2 enrollment;
+- Secure Boot Setup Mode and enabling Secure Boot;
+- typing the LUKS passphrase at boot;
 - inserting a YubiKey and entering its PIN.
 
 Three safeguards hold on every path, whoever runs it:
@@ -172,7 +172,7 @@ This path installs the production output from the installer, before the first re
 
 ## Enroll Secure Boot keys
 
-Both paths continue here once the production system boots. These steps and TPM2 enrollment are owner steps at the machine.
+Both paths continue here once the production system boots. The owner does the firmware steps at the machine. An agent may run `sbctl enroll-keys` and the TPM2 enrollment when the owner instructs it to, under the rule in [Who runs these steps](#who-runs-these-steps); the owner types the LUKS passphrase that `systemd-cryptenroll` asks for.
 
 Reboot into firmware setup and switch Secure Boot to Setup Mode (in MSI Click BIOS, set Secure Boot mode to Custom and clear or reset the keys to enter Setup Mode without deleting `dbx`). Boot back into NixOS and enroll the `/var/lib/sbctl` keys alongside Microsoft's vendor certificates (required for option ROMs such as the NVIDIA card):
 
