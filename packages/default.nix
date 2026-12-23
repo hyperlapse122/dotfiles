@@ -9,6 +9,7 @@ in
   decide = import ./decide.nix { inherit pkgs; };
   impeccable = import ./impeccable.nix { inherit pkgs inputs; };
   orca = import ./orca.nix { inherit pkgs; };
+  simlock = import ./simlock.nix { inherit pkgs; };
 }
 // pkgs.lib.optionalAttrs pkgs.stdenv.hostPlatform.isLinux {
   disko = inputs.disko.packages.${system}.disko;

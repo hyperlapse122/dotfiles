@@ -36,6 +36,7 @@ in
   orca-agent-skills-helper = import ./orca-agent-skills-helper.nix { inherit pkgs; };
   pinentry-keyring = import ../packages/pinentry-keyring.nix { inherit pkgs; };
   decide = import ./decide.nix { inherit pkgs self darwinFixtures; };
+  simlock = import ./simlock.nix { inherit pkgs self darwinFixtures; };
   darwin-provisioning =
     pkgs.runCommand "darwin-provisioning-tests"
       {

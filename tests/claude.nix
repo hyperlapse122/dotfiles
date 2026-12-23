@@ -157,7 +157,7 @@ let
     leftArrowOpensAgents = false;
   };
 
-  # The user-scope MCP servers. fff, decide, and firecrawl run by their store
+  # The user-scope MCP servers. fff, simlock, decide, and firecrawl run by their store
   # paths so a GUI or CLI session that lacks the login PATH still starts them.
   globalConfigEntries = servers: [
     {
@@ -166,6 +166,11 @@ let
         type = "stdio";
         command = "${pkgs.fff-mcp}/bin/fff-mcp";
         args = [ "--no-update-check" ];
+      };
+      entries.simlock = {
+        type = "stdio";
+        command = "${import ../packages/simlock.nix { inherit pkgs; }}/bin/simlock";
+        args = [ "mcp" ];
       };
       entries.decide = {
         type = "stdio";

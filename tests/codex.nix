@@ -162,6 +162,10 @@ let
             args = [ "--no-update-check" ];
             omit_tools_from = [ "deferred" ];
           };
+          simlock = {
+            command = "${import ../packages/simlock.nix { inherit pkgs; }}/bin/simlock";
+            args = [ "mcp" ];
+          };
           decide = {
             command = servers.decide;
             tool_timeout_sec = 1800;
@@ -526,7 +530,7 @@ pkgs.runCommand "codex-tests"
     result = subprocess.run([codex, "mcp", "list"], env=env, cwd=home,
                             capture_output=True, text=True)
     assert result.returncode == 0, result.stderr
-    for name in ("node_repl", "fff", "decide", "firecrawl", "deft", "elevenlabs", "jpi-brain",
+    for name in ("node_repl", "fff", "simlock", "decide", "firecrawl", "deft", "elevenlabs", "jpi-brain",
                  "second-brain", "exa", "context7", "figma"):
         assert name in result.stdout, (name, result.stdout)
     document = tomllib.loads(config.read_text())

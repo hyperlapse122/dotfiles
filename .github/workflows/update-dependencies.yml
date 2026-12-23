@@ -196,6 +196,22 @@ jobs:
             git checkout -- packages/firecrawl-local-release.json packages/firecrawl-local/Cargo.lock
           fi
 
+          # 10d. Update simlock.
+          if ! nix run .#npm-release -- --package simlock \
+            --output packages/simlock-release.json \
+            --lock packages/simlock/package-lock.json; then
+            echo "::warning title=simlock update skipped::npm-release failed; keeping the current pin in packages/simlock-release.json."
+            git checkout -- packages/simlock-release.json packages/simlock/package-lock.json
+          fi
+
+          # 10e. Update agent-device, which simlock runs.
+          if ! nix run .#npm-release -- --package agent-device \
+            --output packages/agent-device-release.json \
+            --lock packages/agent-device/package-lock.json; then
+            echo "::warning title=agent-device update skipped::npm-release failed; keeping the current pin in packages/agent-device-release.json."
+            git checkout -- packages/agent-device-release.json packages/agent-device/package-lock.json
+          fi
+
           # 12. Update Orca. A release can be listed before its deb and macOS
           # zip and their digests are, so a failure keeps the current pin and
           # lets the other updates through.
@@ -275,6 +291,12 @@ jobs:
           fi
           if [ -n "$(git status --porcelain -- packages/firecrawl-local-release.json packages/firecrawl-local/Cargo.lock)" ]; then
             commit_version firecrawl-local packages/firecrawl-local-release.json packages/firecrawl-local/Cargo.lock
+          fi
+          if [ -n "$(git status --porcelain -- packages/simlock-release.json packages/simlock/package-lock.json)" ]; then
+            commit_version simlock packages/simlock-release.json packages/simlock/package-lock.json
+          fi
+          if [ -n "$(git status --porcelain -- packages/agent-device-release.json packages/agent-device/package-lock.json)" ]; then
+            commit_version agent-device packages/agent-device-release.json packages/agent-device/package-lock.json
           fi
           commit_if_pin_changed orca packages/orca-release.json
           commit_if_pin_changed t3code packages/t3code-release.json

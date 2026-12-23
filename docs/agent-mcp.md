@@ -1,10 +1,11 @@
 # Agent MCP servers
 
-Claude Code, Codex, and pi declare the same nine MCP servers at user scope. Pi and Codex also declare `figma`; Figma's registration endpoint refuses the client name `pi`, so pi signs in with one client registered once for it, while Codex registers itself. Codex alone declares `node_repl` on x86_64 Linux and Apple Silicon macOS. Each shared server has one definition in `home/h82/agents/`, and each harness module renders it into the entry shape its own file expects.
+Claude Code, Codex, and pi declare the same ten MCP servers at user scope. Pi and Codex also declare `figma`; Figma's registration endpoint refuses the client name `pi`, so pi signs in with one client registered once for it, while Codex registers itself. Codex alone declares `node_repl` on x86_64 Linux and Apple Silicon macOS. Each shared server has one definition in `home/h82/agents/`, and each harness module renders it into the entry shape its own file expects.
 
 | Server | Definition | What it is |
 | --- | --- | --- |
 | `fff` | `fff-server.nix` | Fast file search, started from its Nix store path. |
+| `simlock` | `simlock-server.nix` | Leases an iOS Simulator or Android Emulator to the session and releases it when the session ends. It starts from its Nix store path and talks to the login service of [simlock](simlock.md). In Codex and pi, use these tools or the `simlock` command in one session, not both: simlock counts them as two requesters. |
 | `decide` | `decide-server.nix` | The private decision service of [decide](decide.md), started from its Nix store path. It needs the decision service of the user on that host and fails at call time without it. |
 | `firecrawl` | `firecrawl-server.nix` | Firecrawl Local's scraper, started as `firecrawl-local mcp` from its Nix store path. See [Firecrawl Local](#firecrawl-local). |
 | `deft` | `deft-server.nix` | `https://usedeft.dev/mcp`, a third-party, read-only search over design skills. It needs no account or API key and does not install anything. |
