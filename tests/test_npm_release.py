@@ -29,6 +29,8 @@ PACKAGE_JSON = {
     "bin": {"acpx": "dist/index.js"},
     "dependencies": {"zod": "^3.25.0"},
     "devDependencies": {"tsup": "^8.0.0"},
+    "devEngines": {"packageManager": {"name": "pnpm", "onFail": "error"}},
+    "packageManager": "pnpm@11.17.0",
 }
 LOCK = {
     "name": NAME,
@@ -194,12 +196,13 @@ class NpmReleaseTestCase(unittest.TestCase):
         # prefetch-npm-deps hashed the same lock file that was written.
         self.assertEqual(json.loads(self.prefetch_log.read_text()), LOCK)
 
-    def test_npm_sees_the_tarball_manifest_without_dev_dependencies(self):
+    def test_npm_sees_the_tarball_manifest_without_developer_fields(self):
         result = self.run_release()
         self.assertEqual(result.returncode, 0, result.stderr)
         log = json.loads(self.npm_log.read_text())
         expected = dict(PACKAGE_JSON)
-        del expected["devDependencies"]
+        for field in ("devDependencies", "devEngines", "packageManager"):
+            del expected[field]
         self.assertEqual(log["manifest"], expected)
         self.assertIn("--package-lock-only", log["argv"])
         self.assertIn("--ignore-scripts", log["argv"])

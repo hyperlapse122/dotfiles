@@ -67,7 +67,8 @@ EOF
   }
 }
 EOF
-  mkdir -p "$clone/home/h82/agents" "$clone/packages/acpx" "$clone/packages/firecrawl-mcp" "$clone/packages/firecrawl-local"
+  mkdir -p "$clone/home/h82/agents" "$clone/packages/acpx" "$clone/packages/firecrawl-mcp" "$clone/packages/firecrawl-local" \
+    "$clone/packages/simlock" "$clone/packages/agent-device"
   cat >"$clone/home/h82/agents/agent-plugin-pins.nix" <<'EOF'
 {
   pstack = {
@@ -92,6 +93,10 @@ EOF
   printf '{"lockfileVersion": 3, "name": "acpx"}\n' >"$clone/packages/acpx/package-lock.json"
   printf '{"version": "3.0.0"}\n' >"$clone/packages/firecrawl-mcp-release.json"
   printf '{"lockfileVersion": 3, "name": "firecrawl-mcp"}\n' >"$clone/packages/firecrawl-mcp/package-lock.json"
+  printf '{"version": "0.12.0"}\n' >"$clone/packages/simlock-release.json"
+  printf '{"lockfileVersion": 3, "name": "simlock"}\n' >"$clone/packages/simlock/package-lock.json"
+  printf '{"version": "0.22.10"}\n' >"$clone/packages/agent-device-release.json"
+  printf '{"lockfileVersion": 3, "name": "agent-device"}\n' >"$clone/packages/agent-device/package-lock.json"
   printf '{"version": "0.1.0"}\n' >"$clone/packages/firecrawl-local-release.json"
   printf 'version = 4\n' >"$clone/packages/firecrawl-local/Cargo.lock"
   printf 'base\n' >"$clone/tracked.txt"
@@ -224,6 +229,28 @@ case "\$*" in
     printf '{"version": "3.1.0"}\n' >packages/firecrawl-mcp-release.json
     printf '{"lockfileVersion": 3, "name": "firecrawl-mcp", "new": true}\n' >packages/firecrawl-mcp/package-lock.json
     ;;
+  "run .#npm-release -- --package simlock --output packages/simlock-release.json --lock packages/simlock/package-lock.json")
+    echo "simlock" >>"$clone/npm-calls.log"
+    if [[ " \${FAIL_SOFT:-} " == *" simlock "* ]]; then
+      printf '{"version": "partial' >packages/simlock-release.json
+      printf 'partial' >packages/simlock/package-lock.json
+      echo "npm-release: npm could not write a lock file" >&2
+      exit 1
+    fi
+    printf '{"version": "0.13.0"}\n' >packages/simlock-release.json
+    printf '{"lockfileVersion": 3, "name": "simlock", "new": true}\n' >packages/simlock/package-lock.json
+    ;;
+  "run .#npm-release -- --package agent-device --output packages/agent-device-release.json --lock packages/agent-device/package-lock.json")
+    echo "agent-device" >>"$clone/npm-calls.log"
+    if [[ " \${FAIL_SOFT:-} " == *" agent-device "* ]]; then
+      printf '{"version": "partial' >packages/agent-device-release.json
+      printf 'partial' >packages/agent-device/package-lock.json
+      echo "npm-release: npm could not write a lock file" >&2
+      exit 1
+    fi
+    printf '{"version": "0.23.0"}\n' >packages/agent-device-release.json
+    printf '{"lockfileVersion": 3, "name": "agent-device", "new": true}\n' >packages/agent-device/package-lock.json
+    ;;
   "run .#crate-release -- --crate firecrawl-local --output packages/firecrawl-local-release.json --lock packages/firecrawl-local/Cargo.lock")
     if [[ " \${FAIL_SOFT:-} " == *" firecrawl-local "* ]]; then
       printf '{"version": "partial' >packages/firecrawl-local-release.json
@@ -287,21 +314,27 @@ grep -q '"2.1.0"' "$clone/packages/claude-code-manifest.json" ||
 grep -q '"9.9.9"' "$clone/packages/acpx-release.json" &&
   grep -q '"new": true' "$clone/packages/acpx/package-lock.json" ||
   fail "update step did not update acpx pin and lock file"
-[[ $(paste -sd ' ' "$clone/npm-calls.log") == "acpx firecrawl-mcp" ]] ||
-  fail "npm-release did not run exactly once each for acpx and firecrawl-mcp"
+[[ $(paste -sd ' ' "$clone/npm-calls.log") == "acpx firecrawl-mcp simlock agent-device" ]] ||
+  fail "npm-release did not run exactly once each for acpx, firecrawl-mcp, simlock, and agent-device"
 [[ $(jq -r .version "$clone/packages/firecrawl-mcp-release.json") == 3.1.0 ]] &&
   grep -q '"new": true' "$clone/packages/firecrawl-mcp/package-lock.json" ||
   fail "update step did not update the firecrawl-mcp pin and lock file"
+[[ $(jq -r .version "$clone/packages/simlock-release.json") == 0.13.0 ]] &&
+  grep -q '"new": true' "$clone/packages/simlock/package-lock.json" ||
+  fail "update step did not update the simlock pin and lock file"
+[[ $(jq -r .version "$clone/packages/agent-device-release.json") == 0.23.0 ]] &&
+  grep -q '"new": true' "$clone/packages/agent-device/package-lock.json" ||
+  fail "update step did not update the agent-device pin and lock file"
 [[ $(jq -r .version "$clone/packages/firecrawl-local-release.json") == 0.2.0 ]] &&
   grep -q '# new' "$clone/packages/firecrawl-local/Cargo.lock" ||
   fail "update step did not update the firecrawl-local pin and Cargo.lock"
 [[ $(wc -l <"$clone/overlay-calls.log") == 2 ]] || fail 'missing imported pin updater'
 pass 'the update step runs flake update, each agent plugin pin/lock update, and all release updaters'
 
-read -r status clone <<<"$(run_update_step update-soft-fail "FAIL_SOFT=codex node-repl orca t3code acpx ollama firecrawl-mcp firecrawl-local")"
+read -r status clone <<<"$(run_update_step update-soft-fail "FAIL_SOFT=codex node-repl orca t3code acpx ollama firecrawl-mcp firecrawl-local simlock agent-device")"
 ((status == 0)) || fail "soft-failing updaters aborted the update step: $(cat "$scratch/update-soft-fail-step.log")"
 for title in "Codex CLI update skipped" "Codex node_repl update skipped" "Orca update skipped" "T3 Code update skipped" "acpx update skipped" "Ollama update skipped" \
-  "firecrawl-mcp update skipped" "firecrawl-local update skipped"; do
+  "firecrawl-mcp update skipped" "firecrawl-local update skipped" "simlock update skipped" "agent-device update skipped"; do
   grep -q "^::warning title=$title::" "$scratch/update-soft-fail-step.log" ||
     fail "missing warning for '$title': $(cat "$scratch/update-soft-fail-step.log")"
 done
@@ -316,9 +349,13 @@ done
   packages/firecrawl-mcp-release.json \
   packages/firecrawl-mcp/package-lock.json \
   packages/firecrawl-local-release.json \
-  packages/firecrawl-local/Cargo.lock) ]] ||
+  packages/firecrawl-local/Cargo.lock \
+  packages/simlock-release.json \
+  packages/simlock/package-lock.json \
+  packages/agent-device-release.json \
+  packages/agent-device/package-lock.json) ]] ||
   fail "soft-failing updaters left partial changes in their pin or lock files"
-pass 'soft-failing updaters (codex, node-repl, orca, t3code, acpx, ollama, firecrawl-mcp, firecrawl-local) warn, restore their files, and let the step continue'
+pass 'soft-failing updaters (codex, node-repl, orca, t3code, acpx, ollama, firecrawl-mcp, firecrawl-local, simlock, agent-device) warn, restore their files, and let the step continue'
 
 read -r status clone <<<"$(run_update_step update-speech-catalog-failure "FAIL_SOFT=t3code-speech-catalog")"
 ((status == 0)) || fail "a failing speech catalog refresh aborted the update step: $(cat "$scratch/update-speech-catalog-failure-step.log")"
@@ -377,6 +414,10 @@ printf '{"version": "3.1.0"}\n' >"$clone/packages/firecrawl-mcp-release.json"
 printf '{"lockfileVersion": 3, "name": "firecrawl-mcp", "new": true}\n' >"$clone/packages/firecrawl-mcp/package-lock.json"
 printf '{"version": "0.2.0"}\n' >"$clone/packages/firecrawl-local-release.json"
 printf 'version = 4\n# new\n' >"$clone/packages/firecrawl-local/Cargo.lock"
+printf '{"version": "0.13.0"}\n' >"$clone/packages/simlock-release.json"
+printf '{"lockfileVersion": 3, "name": "simlock", "new": true}\n' >"$clone/packages/simlock/package-lock.json"
+printf '{"version": "0.23.0"}\n' >"$clone/packages/agent-device-release.json"
+printf '{"lockfileVersion": 3, "name": "agent-device", "new": true}\n' >"$clone/packages/agent-device/package-lock.json"
 sed -i 's#pstack-claude/v0.9.176#pstack-claude/v0.9.177#' "$clone/flake.nix"
 sed -i 's/"v0.9.176"/"v0.9.177"/; s/5555555555555555555555555555555555555555/6666666666666666666666666666666666666666/' \
   "$clone/home/h82/agents/agent-plugin-pins.nix"
@@ -384,7 +425,7 @@ sed -i 's/5555555555555555555555555555555555555555/66666666666666666666666666666
 (cd "$clone" && bash -e -c "$push_script") >"$scratch/pin-bumps-step.log" 2>&1 ||
   fail "the push step failed on the per-pin updates: $(tail -n 5 "$scratch/pin-bumps-step.log")"
 commits=$("$git_bin" -C "$clone" log --reverse --format='%H %s' "$base_sha..HEAD")
-[[ $(wc -l <<<"$commits") == 13 ]] || fail "expected 13 per-pin commits, found: $commits"
+[[ $(wc -l <<<"$commits") == 15 ]] || fail "expected 15 per-pin commits, found: $commits"
 for expected in \
   'chore(packages): bump codex to 0.179.0|packages/codex-release.json' \
   'chore(packages): refresh node-repl-release|packages/node-repl-release.json' \
@@ -395,6 +436,8 @@ for expected in \
   'chore(packages): bump acpx to 0.21.0|packages/acpx-release.json packages/acpx/package-lock.json' \
   'chore(packages): bump firecrawl-mcp to 3.1.0|packages/firecrawl-mcp-release.json packages/firecrawl-mcp/package-lock.json' \
   'chore(packages): bump firecrawl-local to 0.2.0|packages/firecrawl-local-release.json packages/firecrawl-local/Cargo.lock' \
+  'chore(packages): bump simlock to 0.13.0|packages/simlock-release.json packages/simlock/package-lock.json' \
+  'chore(packages): bump agent-device to 0.23.0|packages/agent-device-release.json packages/agent-device/package-lock.json' \
   'chore(packages): bump orca to 1.4.285|packages/orca-release.json' \
   'chore(packages): bump t3code to 0.1.15|packages/t3code-release.json' \
   'chore(packages): refresh the t3 code speech catalog|packages/t3code-speech-release.json' \
@@ -405,6 +448,6 @@ for expected in \
   files=$("$git_bin" -C "$clone" show --format= --name-only "$sha" | sort | paste -sd ' ')
   [[ $files == "$want" ]] || fail "'$subject' carries $files, want $want"
 done
-pass 'the Prezto, claude-code, codex, node-repl, orca, t3code, ollama, acpx, firecrawl-mcp, firecrawl-local, and pstack changes each land as their own commit with only their files'
+pass 'the Prezto, claude-code, codex, node-repl, orca, t3code, ollama, acpx, firecrawl-mcp, firecrawl-local, simlock, agent-device, and pstack changes each land as their own commit with only their files'
 
 python3 "$runner" "$workflow" "$publisher" "$verifier" "$reporter"

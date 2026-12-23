@@ -4,8 +4,8 @@
 For a package that ships no lock file of its own, such as acpx.
 Reads the registry's latest manifest for the version, tarball URL, and sha512
 integrity; downloads the tarball and checks it against that integrity; takes
-its package.json without devDependencies, the same way the Nix package does
-before `npm ci`; and asks npm for a lock file of the runtime dependencies
+its package.json without the fields that only matter to its developers, the
+same way the Nix package does before `npm ci`; and asks npm for a lock file of the runtime dependencies
 alone. Then it hashes that lock file's dependencies with prefetch-npm-deps
 and writes the lock file and the pin file packages/<name>.nix consumes:
 version, tarball url, hash, and npmDepsHash.
@@ -43,6 +43,9 @@ TARBALL_PREFIX = DEFAULT_SOURCE_URL + "/"
 NAME_PATTERN = re.compile(r"^(?:@[a-z0-9][a-z0-9._-]*/)?[a-z0-9][a-z0-9._-]*$")
 VERSION_PATTERN = re.compile(r"^\d+(?:\.\d+)*$")
 INTEGRITY_PATTERN = re.compile(r"sha512-[A-Za-z0-9+/]{86}==")
+# devEngines and packageManager name the package manager its developers use,
+# and npm refuses to run in a package whose devEngines names another one.
+DEVELOPER_FIELDS = ("devDependencies", "devEngines", "packageManager")
 DEPS_HASH_PATTERN = re.compile(r"sha256-[A-Za-z0-9+/]{43}=")
 
 
@@ -115,7 +118,7 @@ def resolve_manifest(base, name):
 
 
 def runtime_manifest(name, pin):
-    """Download the pinned tarball and return its package.json without devDependencies."""
+    """Download the pinned tarball and return its package.json without the developer fields."""
     body = fetch(pin["url"])
     digest = "sha512-" + base64.b64encode(hashlib.sha512(body).digest()).decode("ascii")
     if digest != pin["hash"]:
@@ -133,7 +136,8 @@ def runtime_manifest(name, pin):
             f"package.json in {pin['url']} names "
             f"{manifest.get('name')!r} {manifest.get('version')!r}"
         )
-    manifest.pop("devDependencies", None)
+    for field in DEVELOPER_FIELDS:
+        manifest.pop(field, None)
     return manifest
 
 
@@ -183,7 +187,12 @@ def lock_and_hash(base, manifest):
         except (OSError, json.JSONDecodeError) as exc:
             raise Failure(f"npm wrote no readable package-lock.json: {exc}") from None
         check_lock(lock)
-        proc = run_step("prefetch-npm-deps", ["prefetch-npm-deps", lock_path], timeout)
+        # prefetch-npm-deps refuses an empty cache unless told that the package
+        # has no dependencies.
+        env = dict(os.environ)
+        if set(lock["packages"]) == {""}:
+            env["FORCE_EMPTY_CACHE"] = "1"
+        proc = run_step("prefetch-npm-deps", ["prefetch-npm-deps", lock_path], timeout, env=env)
         if proc.returncode != 0:
             raise Failure(f"prefetch-npm-deps failed with status {proc.returncode}: {proc.stderr.strip()}")
         deps_hash = proc.stdout.strip()
