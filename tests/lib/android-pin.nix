@@ -14,23 +14,4 @@ in
   arm64Images = lib.concatLists (
     lib.mapAttrsToList (api: tags: map (tag: { inherit api tag; }) (lib.attrNames tags)) pin.images
   );
-
-  # The newest pinned API level with an arm64-v8a Google APIs image. Keys mix
-  # "36" and "37.0", hence compareVersions.
-  newestArm64Api =
-    lib.foldl'
-      (newest: api: if newest == null || builtins.compareVersions api newest > 0 then api else newest)
-      null
-      (lib.attrNames (lib.filterAttrs (_: image: (image.google_apis or { }) ? arm64-v8a) pin.images));
-
-  # The `--device <platform>:<model>[:<version>]` argument a my.mobileDevices
-  # entry renders to on the mobile-devices helper's command line.
-  deviceArg =
-    device:
-    "--device ${
-      lib.escapeShellArg (
-        "${device.platform}:${device.model}"
-        + lib.optionalString (device.version != null) ":${device.version}"
-      )
-    }";
 }

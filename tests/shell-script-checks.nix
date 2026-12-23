@@ -5,12 +5,6 @@
   agentTools,
 }:
 {
-  mobile-devices = pkgs.runCommand "mobile-devices-tests" { } ''
-    bash ${./mobile-devices.sh} ${
-      pkgs.lib.getExe (import ../packages/mobile-devices.nix { inherit pkgs; })
-    }
-    touch $out
-  '';
   xcode-skills = pkgs.runCommand "xcode-skills-tests" { } ''
     bash ${./xcode-skills.sh} ${pkgs.lib.getExe (import ../packages/xcode-skills.nix { inherit pkgs; })}
     touch $out

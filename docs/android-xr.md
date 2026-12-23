@@ -28,7 +28,7 @@ avdmanager create avd -n xr-headset -d xr_headset_device \
 emulator -avd xr-headset
 ```
 
-On NixOS, use `x86_64` in place of `arm64-v8a`. The configuration does not create this AVD on apply. `my.mobileDevices` creates only Google APIs phone AVDs.
+On NixOS, use `x86_64` in place of `arm64-v8a`. The configuration does not create this AVD on apply.
 
 ## Connect a Galaxy XR headset
 

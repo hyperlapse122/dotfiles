@@ -63,7 +63,11 @@ let
         && isDaemon (lib.tail command)
         && (agent.RunAtLoad or false)
         && (agent.KeepAlive.SuccessfulExit or null) == false
-        && (agent.AbandonProcessGroup or false);
+        && (agent.AbandonProcessGroup or false)
+        &&
+          (entry.host.config.system.defaults.CustomUserPreferences."com.apple.CoreSimulator".EnableDefaultSetCreation
+            or null
+          ) == false;
     }
   ) darwinFixtures;
 
@@ -82,7 +86,7 @@ let
 in
 pkgs.runCommand "simlock-tests" { nativeBuildInputs = [ pkgs.jq ]; } ''
   ${lib.optionalString (wrong != [ ]) ''
-    echo "simlock's service is missing or malformed on: ${toString wrong}" >&2
+    echo "simlock's service or simulator default is missing or malformed on: ${toString wrong}" >&2
     exit 1
   ''}
   export HOME=$PWD/home SIMLOCK_HOME=$PWD/home/.simlock

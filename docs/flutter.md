@@ -23,7 +23,7 @@ Flutter and Dart should resolve through the Nix user profile and report the same
 
 An optional editor warning does not prevent terminal development. Missing Xcode, a simulator runtime, an Android component or a browser does affect its corresponding target. A successful configuration build does not establish that those applications have been activated, that a device boots, or that a GUI-launched shell finds the tools. Check those on each installed host.
 
-Full Xcode is provisioned by production macOS activation. Apple account authentication, licenses, first-launch work and downloading the needed simulator runtime may need the owner's attention. Bootstrap outputs provide the CLI environment without requiring account authentication. The existing mobile-device configuration supplies Android AVDs on macOS; it does not declare an iOS simulator by default. See [macOS hosts](macos.md) for Xcode provisioning.
+Full Xcode is provisioned by production macOS activation. Apple account authentication, licenses, first-launch work and downloading the needed simulator runtime may need the owner's attention. Bootstrap outputs provide the CLI environment without requiring account authentication. Activation creates no AVD or iOS Simulator; lease one from [simlock](simlock.md), or create one yourself. See [macOS hosts](macos.md) for Xcode provisioning.
 
 ## Create and build a sample
 
