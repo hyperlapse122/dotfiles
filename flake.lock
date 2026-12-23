@@ -20,11 +20,11 @@
     "brew-src": {
       "flake": false,
       "locked": {
-        "lastModified": 1797966751,
-        "narHash": "sha256-4LgUofbSm9eUmyekYr3hZBYNvnoH8t0PZPjqAZTMMhY=",
+        "lastModified": 1797986143,
+        "narHash": "sha256-zZtCcqRcFBPeVuxrD+Z+M2u3ehd2C9ukz5YW/gHu194=",
         "owner": "Homebrew",
         "repo": "brew",
-        "rev": "31cc2ee41b0028a08486f6ff74e7ee4717951caa",
+        "rev": "fd5afbb4784df3738c9ce8dbadadd1651a72d59f",
         "type": "github"
       },
       "original": {
@@ -310,11 +310,11 @@
         "nixpkgs-darwin-x64": "nixpkgs-darwin-x64"
       },
       "locked": {
-        "lastModified": 1797976097,
-        "narHash": "sha256-h66EXdKmBAb1C4CZEAct8GYjRj+66Loc/qGhGIvoVVQ=",
+        "lastModified": 1797990747,
+        "narHash": "sha256-ev6bb/E4E32ogH9gw1ca/jC6G881jH/ACAmJNZk8Ulw=",
         "owner": "earendil-works",
         "repo": "pi",
-        "rev": "a187d38f5f30c7018413163c158da1405d875dab",
+        "rev": "6458b2eb5ab99986988627870a762c265d44c7ac",
         "type": "github"
       },
       "original": {
