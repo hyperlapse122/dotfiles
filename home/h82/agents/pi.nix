@@ -57,6 +57,7 @@ let
   );
 
   fff = import ./fff-server.nix { inherit pkgs; };
+  simlock = import ./simlock-server.nix { inherit pkgs; };
   decide = import ./decide-server.nix { inherit config pkgs; };
   deft = import ./deft-server.nix;
   elevenlabs = import ./elevenlabs-server.nix;
@@ -80,6 +81,10 @@ let
             type = "stdio";
             inherit (fff) command args;
             exposure = "direct";
+          };
+          entries.simlock = {
+            type = "stdio";
+            inherit (simlock) command args;
           };
           entries.decide = {
             type = "stdio";

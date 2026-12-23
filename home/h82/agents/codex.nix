@@ -151,6 +151,7 @@ let
   # The T3 Code Codex instance shares this file through homePath ~/.codex.
   nodeRepl = import ../../../packages/node-repl.nix { inherit pkgs; };
   fff = import ./fff-server.nix { inherit pkgs; };
+  simlock = import ./simlock-server.nix { inherit pkgs; };
   decide = import ./decide-server.nix { inherit config pkgs; };
   firecrawl = import ./firecrawl-server.nix { inherit config pkgs; };
   deft = import ./deft-server.nix;
@@ -179,6 +180,9 @@ let
               inherit (fff) command args;
             }
             // alwaysLoad;
+            simlock = {
+              inherit (simlock) command args;
+            };
             decide = {
               inherit (decide) command;
               tool_timeout_sec = decide.timeout;

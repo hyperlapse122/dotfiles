@@ -49,6 +49,8 @@
       defaultAutoPull = true;
       enableAgentDeviceAccess = true;
       enableDeviceSupport = true;
+      # Without this the server ignores every Simlock host added in Settings.
+      simlockDeviceHostsEnabled = true;
       githubStarPromptDismissed = true;
       idleCompaction = "beforeCacheExpires";
       snoozeLimitedThreads = true;

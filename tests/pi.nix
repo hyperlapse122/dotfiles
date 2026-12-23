@@ -131,6 +131,11 @@ let
       args = [ "--no-update-check" ];
       exposure = "direct";
     };
+    simlock = {
+      type = "stdio";
+      command = "${import ../packages/simlock.nix { inherit pkgs; }}/bin/simlock";
+      args = [ "mcp" ];
+    };
     decide = {
       type = "stdio";
       command = known.decide;

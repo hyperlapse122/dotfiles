@@ -79,6 +79,7 @@ let
     defaultAutoPull = false;
     enableAgentDeviceAccess = false;
     enableDeviceSupport = false;
+    simlockDeviceHostsEnabled = false;
     githubStarPromptDismissed = false;
     idleCompaction = "divergent";
     snoozeLimitedThreads = false;

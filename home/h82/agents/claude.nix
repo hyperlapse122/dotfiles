@@ -152,6 +152,7 @@ let
   # ownEntries upserts only the servers named here and leaves the ones the
   # user adds with `claude mcp add -s user`.
   fff = import ./fff-server.nix { inherit pkgs; };
+  simlock = import ./simlock-server.nix { inherit pkgs; };
   decide = import ./decide-server.nix { inherit config pkgs; };
   deft = import ./deft-server.nix;
   elevenlabs = import ./elevenlabs-server.nix;
@@ -170,6 +171,10 @@ let
           entries.fff = {
             type = "stdio";
             inherit (fff) command args;
+          };
+          entries.simlock = {
+            type = "stdio";
+            inherit (simlock) command args;
           };
           entries.decide = {
             type = "stdio";
