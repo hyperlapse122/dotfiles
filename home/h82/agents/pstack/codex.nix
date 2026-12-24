@@ -1,12 +1,21 @@
+let
+  astraMedium = "gpt-6.3-astra @medium";
+  solMedium = "gpt-6.2-sol @medium";
+in
 import ./render.nix {
   path = ".codex/pstack-models.md";
-  defaultModel = "gpt-6.3-astra";
-  featureModel = "gpt-6.2-sol";
-  swarmModel = "gpt-6.2-sol";
+  defaultModel = "gpt-6.3-astra @low";
+  defaultEffort = "low";
+  featureModel = solMedium;
+  bugFixModel = astraMedium;
+  perfIssueModel = astraMedium;
+  hillclimbModel = astraMedium;
+  strongestModel = "gpt-6.3-astra @high";
+  thermosModel = solMedium;
   panel = [
-    "gpt-6.3-astra"
-    "gpt-6.2-sol"
-    "gpt-6.1-terra"
-    "gpt-6-luna"
+    astraMedium
+    solMedium
+    "gpt-6.1-terra @medium"
+    "gpt-6-luna @medium"
   ];
 }
