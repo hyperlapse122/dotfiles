@@ -510,11 +510,13 @@ pkgs.runCommand "t3code-tests" { nativeBuildInputs = [ pkgs.diffutils ]; } ''
           lib.length pools == 1
           && (builtins.head pools).id == "simlock-test-host-42"
           && (builtins.head pools).label == "Simlock (Test.Host_42)"
+          && (builtins.head pools).maxLeases == 20
+          && (builtins.head pools).maxLeaseMinutes == 60
           && (builtins.head pools).agentToken == "••••••"
         )
       )
       ''
-        echo "Simlock needs one host-specific ID, the original host label and a redacted token" >&2
+        echo "Simlock needs one host-specific ID, the original host label, a redacted token, and a limit of 20 concurrent 60-minute leases" >&2
         failed=1
       ''
   }
