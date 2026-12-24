@@ -16,6 +16,21 @@ Codex and pi receive it. Claude Code bundles its own `claude-api` and updates it
 
 The skill includes Python and Node.js scripts that agents can run. `latency_probe.py` and `drop_block_probe.py` send paid requests with `ANTHROPIC_API_KEY` or `ANTHROPIC_AUTH_TOKEN` from the environment. When neither variable is set, `latency_probe.py` falls back to the login of the installed Anthropic Python SDK. Both scripts send only when an agent passes `--yes`. `profile_check.py` runs shell commands from a project's `plan.json`. Its `dry` command uses stand-in replies, and its `send` command sends requests to the API only after a dry run and a `yes` typed in a terminal.
 
+## Design references
+
+The registry pins ten design skills. Their directories contain Markdown and agent metadata. The build copies each repository’s license and checks the packaged files.
+
+| Skills | When to use them | License |
+| --- | --- | --- |
+| `better-accessibility`, `better-layout`, `better-typography`, `better-writing` | Check keyboard focus, layout at narrow widths, text wrapping, and recovery messages. | MIT |
+| `dxe-intentional-craft`, `dxe-semantic-html-first` | Define observable user outcomes and choose native HTML controls. | MIT |
+| `screen-reader-testing` | Check names, roles, and state changes with screen readers. | MIT |
+| `minimalist-ui` | Apply the minimalist style only when requested by name. | MIT |
+| `emilkowalski-motion` | Refine transitions in an existing interface and account for reduced motion. | Apache-2.0 |
+| `balise-ux-writing` | Check terminology, localization, and consent across a flow. | Apache-2.0 |
+
+The project’s own design system and writing rules take precedence. Balise describes Figma workflows and project checks. The screen reader guide describes manual checks with assistive software. Neither requires a hosted service to read the guidance.
+
 ## How a skill gets here
 
 1. An agent doing design work in any project finds a skill through Deft, reads it with `get_skill`, and uses it for that session only.
