@@ -18,13 +18,13 @@ pkgs.buildNpmPackage (
     postPatch = npmRelease.attrs.postPatch + ''
 
       # The bundler moves loadResolvedConfig between hashed chunks across releases.
-      configChunks=$(grep -lF --include='*.js' -r 'readConfigFile(projectPath),' dist || true)
+      configChunks=$(grep -lF --include='*.js' -r 'readConfigFile(projectPath, "Config file"),' dist || true)
       if [ "$(printf '%s\n' "$configChunks" | grep -c .)" -ne 1 ]; then
         echo "expected one dist chunk that reads the project config, found: $configChunks" >&2
         exit 1
       fi
       substituteInPlace "$configChunks" \
-        --replace-fail 'readConfigFile(projectPath),' 'void 0,'
+        --replace-fail 'readConfigFile(projectPath, "Config file"),' 'void 0,'
     '';
 
     doInstallCheck = true;
