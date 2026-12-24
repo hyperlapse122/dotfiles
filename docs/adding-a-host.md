@@ -82,6 +82,10 @@ sops updatekeys -y secrets/provider-services.yaml
 
 For a NixOS host, also run `sops updatekeys -y` on `secrets/wifi.yaml` and `secrets/tailscale.yaml`, and on `secrets/printers.yaml` if it declares `my.printing.queues`. Clear `SOPS_AGE_KEY_CMD` after re-keying.
 
+## Create the Simlock agent token
+
+For macOS and x86_64 NixOS, add a rule for `secrets/hosts/<host>/simlock.yaml` with only the new host's age recipient. [Generate the encrypted token](simlock.md#t3-code) before evaluating the production configuration. Use a host name whose lowercase slug is unique among linked environments.
+
 ## Create the desktop SSH key source
 
 Every host has a unique Ed25519 SSH authentication key under `secrets/hosts/<host>/{ssh.yaml,ssh.pub}`. Add a creation rule for `secrets/hosts/<host>/ssh.yaml` to `.sops.yaml`, listing only `<host>`'s recipient:

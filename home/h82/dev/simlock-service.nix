@@ -25,38 +25,44 @@ in
   logPath = "${dataDirectory}/daemon.log";
   # The daemon finds the platform tools once, when it starts, and a service
   # does not read the shell's variables.
-  environment = {
-    ANDROID_HOME = androidHome;
-    ANDROID_SDK_ROOT = androidHome;
-    JAVA_HOME = "${config.programs.java.package.home}";
-    PATH = lib.concatStringsSep ":" (
-      [
-        (lib.makeBinPath [
-          pkgs.nodejs_24
-          config.programs.java.package
-        ])
-        "${androidHome}/platform-tools"
-        "${androidHome}/emulator"
-      ]
-      ++ (
-        if darwin then
-          [
-            "/usr/bin"
-            "/bin"
-            "/usr/sbin"
-            "/sbin"
-          ]
-        else
-          [
-            (lib.makeBinPath [
-              pkgs.bash
-              pkgs.coreutils
-              pkgs.procps
-            ])
-          ]
-      )
-    );
-  };
+  environment =
+    lib.optionalAttrs (!config.my.bootstrap) {
+      SIMLOCK_AGENT_TOKEN_FILE = "${dataDirectory}/t3-agent.token";
+    }
+    // {
+      ANDROID_HOME = androidHome;
+      ANDROID_SDK_ROOT = androidHome;
+      JAVA_HOME = "${config.programs.java.package.home}";
+      PATH = lib.concatStringsSep ":" (
+        [
+          (lib.makeBinPath [
+            pkgs.nodejs_24
+            config.programs.java.package
+          ])
+          "${androidHome}/platform-tools"
+          "${androidHome}/emulator"
+        ]
+        ++ (
+          if darwin then
+            [
+              "/usr/bin"
+              "/bin"
+              "/usr/sbin"
+              "/sbin"
+            ]
+          else
+            [
+              (lib.makeBinPath [
+                pkgs.bash
+                pkgs.coreutils
+                pkgs.gawk
+                pkgs.gnused
+                pkgs.procps
+              ])
+            ]
+        )
+      );
+    };
 
   # simlock rewrites its configuration file, so activation merges these leaves
   # into it. `never` refuses both `component install` and a lease that asks for

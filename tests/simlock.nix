@@ -77,6 +77,7 @@ let
       inherit pkgs;
       config = {
         my.kind = "nixos";
+        my.bootstrap = false;
         home.homeDirectory = "/home/test";
         home.sessionVariables.ANDROID_HOME = "/home/test/sdk";
         programs.java.package = pkgs.jdk;
@@ -84,28 +85,39 @@ let
     }).settings;
   merger = (import ../packages/agent-tools.nix { inherit pkgs; }).agentSettings;
 in
-pkgs.runCommand "simlock-tests" { nativeBuildInputs = [ pkgs.jq ]; } ''
-  ${lib.optionalString (wrong != [ ]) ''
-    echo "simlock's service or simulator default is missing or malformed on: ${toString wrong}" >&2
-    exit 1
-  ''}
-  export HOME=$PWD/home SIMLOCK_HOME=$PWD/home/.simlock
-  mkdir -p "$SIMLOCK_HOME"
-  # A key the user set stays.
-  echo '{"downloads":{"policy":"always"},"lease":{"maxTtlMs":7200000}}' > "$SIMLOCK_HOME/config.json"
-  ${merger}/bin/agent-settings --label simlock --settings "$SIMLOCK_HOME/config.json" \
-    --declared ${pkgs.writeText "simlock-declared.json" (builtins.toJSON settings)}
-  jq -e '.downloads.policy == "never" and .lease.maxTtlMs == 7200000' "$SIMLOCK_HOME/config.json" >/dev/null || {
-    echo "the merge did not apply the download policy, or dropped a user key" >&2
-    exit 1
+pkgs.runCommand "simlock-tests"
+  {
+    nativeBuildInputs = [
+      pkgs.jq
+      pkgs.nodejs_24
+      pkgs.python3
+    ];
   }
+  ''
+    ${lib.optionalString (wrong != [ ]) ''
+      echo "simlock's service or simulator default is missing or malformed on: ${toString wrong}" >&2
+      exit 1
+    ''}
+    export HOME=$PWD/home SIMLOCK_HOME=$PWD/home/.simlock
+    mkdir -p "$SIMLOCK_HOME"
+    # A key the user set stays.
+    echo '{"downloads":{"policy":"always"},"lease":{"maxTtlMs":7200000}}' > "$SIMLOCK_HOME/config.json"
+    ${merger}/bin/agent-settings --label simlock --settings "$SIMLOCK_HOME/config.json" \
+      --declared ${pkgs.writeText "simlock-declared.json" (builtins.toJSON settings)}
+    jq -e '.downloads.policy == "never" and .lease.maxTtlMs == 7200000' "$SIMLOCK_HOME/config.json" >/dev/null || {
+      echo "the merge did not apply the download policy, or dropped a user key" >&2
+      exit 1
+    }
 
-  want=$(sed -n 's/.*AGENT_DEVICE_RPC_PROTOCOL_VERSION = \([0-9]*\);.*/\1/p' \
-    ${simlock}/lib/node_modules/simlock/dist/agent-device/shared/compatibility.js)
-  [ -n "$want" ] || { echo "simlock no longer states its agent-device protocol" >&2; exit 1; }
-  grep -rqF "rpcProtocolVersion:$want" ${agentDevice}/lib/node_modules/agent-device/dist/src || {
-    echo "agent-device ${agentDevice.version} does not speak RPC protocol $want, which simlock ${simlock.version} needs" >&2
-    exit 1
-  }
-  touch "$out"
-''
+    want=$(sed -n 's/.*AGENT_DEVICE_RPC_PROTOCOL_VERSION = \([0-9]*\);.*/\1/p' \
+      ${simlock}/lib/node_modules/simlock/dist/agent-device/shared/compatibility.js)
+    [ -n "$want" ] || { echo "simlock no longer states its agent-device protocol" >&2; exit 1; }
+    grep -rqF "rpcProtocolVersion:$want" ${agentDevice}/lib/node_modules/agent-device/dist/src || {
+      echo "agent-device ${agentDevice.version} does not speak RPC protocol $want, which simlock ${simlock.version} needs" >&2
+      exit 1
+    }
+    python3 ${./simlock-agent-token.py} \
+      ${simlock}/lib/node_modules/simlock/dist/daemon/main.js \
+      ${../scripts/simlock-agent-token}
+    touch "$out"
+  ''

@@ -19,11 +19,27 @@ The service starts at login. `simlock daemon status`, `stop`, `start`, and `rest
 
 ## T3 Code
 
-The configuration turns on **Simlock device hosts (alpha)**. Add the host once on each machine, because its token is a secret and stays out of the repository:
+Home Manager owns the entire Simlock pool list. Each machine has one pool at `http://127.0.0.1:4701`. Linked environments distinguish `Simlock (MS-7D91)` (`simlock-ms-7d91`) from `Simlock (MacBook-Pro-Mac17-9)` (`simlock-macbook-pro-mac17-9`). Each allows two concurrent leases of up to 60 minutes.
 
-1. Run `simlock token create --role agent --label t3-code` and copy the value of `secret`.
-2. In T3 Code, open **Settings > Devices** and add a Simlock pool with the URL `http://127.0.0.1:4701` and the token.
+Each production host needs `secrets/hosts/<host>/simlock.yaml` encrypted to its own age recipient. Its `agent_token` is `slk_` followed by 32 random bytes encoded as unpadded base64url. To provision or rotate it, set `host` to the host directory name and run from the repository root with the host's SOPS rule in place:
 
-T3 Code keeps the token in its own secret store. The first device of a model takes about a minute to open. A device is wiped when its lease ends.
+```sh
+(
+  set -eu
+  file="secrets/hosts/$host/simlock.yaml"
+  tmp=$(mktemp)
+  trap 'rm -f "$tmp"' EXIT
+  python3 -c 'import secrets; print("agent_token: slk_" + secrets.token_urlsafe(32))' |
+    sops encrypt --filename-override "$file" --input-type yaml --output-type yaml /dev/stdin > "$tmp"
+  grep -q '^agent_token: ENC\[' "$tmp"
+  mv "$tmp" "$file"
+)
+```
 
-To revoke the token, run `simlock token list`, then `simlock token revoke <token-id>`.
+On switch, sops-nix supplies the token on NixOS. On macOS, Home Manager decrypts it with the user's age identity. Activation writes owner-only files for the daemon and T3 Code. Bootstrap skips provisioning. T3 Code 0.1.17 uses a binary file named after the encoded host ID and field. Check this format when updating T3 Code.
+
+The Nix patch checks the file on each new HTTP authentication and grants only the agent role. Rotation takes effect on the next switch. Existing sessions may remain connected. If T3 Code has cached the old credential, reconnect the pool. This key is independent of the daemon's token database. After migrating, revoke any previously issued manual token once the new pool works.
+
+The first device of a model takes about a minute to open. A device is wiped when its lease ends.
+
+To revoke a manually issued token, run `simlock token list`, then `simlock token revoke <token-id>`.

@@ -11,6 +11,7 @@ in
       git-hosting = "${fakeSecrets}/git-hosting.yaml";
       provider-services = "${fakeSecrets}/provider-services.yaml";
     };
+    simlockFile = "${fakeSecrets}/simlock.yaml";
     sshKeyFile = "${fakeSecrets}/ssh.yaml";
   };
 }

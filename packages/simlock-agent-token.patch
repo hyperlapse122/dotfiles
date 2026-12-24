@@ -1,0 +1,42 @@
+--- a/dist/auth/strategies/token/index.js
++++ b/dist/auth/strategies/token/index.js
+@@ -1,3 +1,5 @@
++import { timingSafeEqual } from "node:crypto";
++import { readFile } from "node:fs/promises";
+ import { isExpired } from "../../tokens.js";
+ const BEARER_PREFIX = "Bearer ";
+ const TOKEN_PREFIX = "slk_";
+@@ -8,6 +10,20 @@
+     return header.slice(BEARER_PREFIX.length).trim();
+ }
++// Read on each request so an atomic key rotation also works without a restart.
++async function matchesAgentToken(secret) {
++    const path = process.env.SIMLOCK_AGENT_TOKEN_FILE;
++    if (!path || !/^slk_[A-Za-z0-9_-]{43}$/.test(secret)) return false;
++    try {
++        const expected = (await readFile(path, "utf8")).trim();
++        return /^slk_[A-Za-z0-9_-]{43}$/.test(expected)
++            && timingSafeEqual(Buffer.from(secret), Buffer.from(expected));
++    } catch {
++        // A bootstrap or missing file must never disable ordinary tokens.
++        return false;
++    }
++}
++
+ export const tokenStrategy = {
+     name: "token",
+     enabled: () => true,
+     create: (deps) => ({
+@@ -16,6 +32,12 @@
+             if (!secret.startsWith(TOKEN_PREFIX)) {
+                 return { kind: "not-mine", sawCredential: secret !== "" };
+             }
++            if (await matchesAgentToken(secret)) {
++                return {
++                    kind: "identified",
++                    identity: { principal: "tok_t3code", name: "t3-code", role: "agent", via: "token", ambient: false },
++                };
++            }
+             const record = await deps.tokens.verify(secret);
+             if (record === undefined)
+                 return { kind: "rejected", message: "Unknown bearer token" };
