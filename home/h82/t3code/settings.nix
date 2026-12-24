@@ -160,7 +160,7 @@ in
           label = "Simlock (${hostName})";
           gatewayUrl = "http://127.0.0.1:4701";
           agentToken = "••••••";
-          maxLeases = 2;
+          maxLeases = 20;
           maxLeaseMinutes = 60;
         }
       ];
