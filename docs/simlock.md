@@ -19,7 +19,9 @@ The service starts at login. `simlock daemon status`, `stop`, `start`, and `rest
 
 ## T3 Code
 
-Home Manager owns the entire Simlock pool list. Each machine has one pool at `http://127.0.0.1:4701`. Linked environments distinguish `Simlock (MS-7D91)` (`simlock-ms-7d91`) from `Simlock (MacBook-Pro-Mac17-9)` (`simlock-macbook-pro-mac17-9`). Each allows two concurrent leases of up to 60 minutes.
+Home Manager owns the entire Simlock pool list. Each machine has one pool at `http://127.0.0.1:4701`. Linked environments distinguish `Simlock (MS-7D91)` (`simlock-ms-7d91`) from `Simlock (MacBook-Pro-Mac17-9)` (`simlock-macbook-pro-mac17-9`).
+
+Each pool allows up to 20 concurrent leases, the maximum T3 Code supports. Each lease lasts up to 60 minutes. Host capacity can limit how many devices run at once.
 
 Each production host needs `secrets/hosts/<host>/simlock.yaml` encrypted to its own age recipient. Its `agent_token` is `slk_` followed by 32 random bytes encoded as unpadded base64url. To provision or rotate it, set `host` to the host directory name and run from the repository root with the host's SOPS rule in place:
 
