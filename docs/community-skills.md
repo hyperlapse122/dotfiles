@@ -18,10 +18,11 @@ The skill includes Python and Node.js scripts that agents can run. `latency_prob
 
 ## Design references
 
-The registry pins fifteen design skills. Their directories contain Markdown and agent metadata. The build copies each repository’s license and checks the packaged files.
+The registry pins sixteen design skills. Their directories contain Markdown and agent metadata. The build copies each repository’s license and checks the packaged files.
 
 | Skills | When to use them | License |
 | --- | --- | --- |
+| `apple-design` | Review Apple platform conventions using the Markdown-only plugin, which excludes the repository scripts and Apple’s guideline pages. | MIT |
 | `better-accessibility`, `better-layout`, `better-typography`, `better-writing` | Check keyboard focus, layout at narrow widths, text wrapping, and recovery messages. | MIT |
 | `better-colors`, `better-ui`, `better-motion` | Measure contrast and check visual states and transitions for the other guides. | MIT |
 | `better-interface`, `interface-review` | Combine the seven domain reviews for a screen or a user-requested change review. | MIT |

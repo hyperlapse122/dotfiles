@@ -216,6 +216,7 @@ let
     hash = "sha256-xpSuQcB2C81rJ4PZmTVooP7ZImtxVAbYtRzOsiNC2/I=";
   };
   designNames = [
+    "apple-design"
     "balise-ux-writing"
     "better-accessibility"
     "better-colors"

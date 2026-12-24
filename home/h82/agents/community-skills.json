@@ -145,6 +145,15 @@
       "license": "skills/claude-api/LICENSE.txt"
     },
     {
+      "owner": "dickwu",
+      "repo": "apple-design-skill",
+      "rev": "c17a42f60d70082b21fc3f169d70f5ad637fa1f7",
+      "hash": "sha256-Uh9UsobBhPPSH+aUJBLnUQE+J6CI+kCQJ+NCpoCgC/c=",
+      "name": "apple-design",
+      "path": "plugin/skills/apple-design",
+      "license": "LICENSE"
+    },
+    {
       "owner": "mrstev3n",
       "repo": "balise-skills",
       "rev": "9f703de2bebc09ceac886a2881496216d07da808",
