@@ -215,8 +215,27 @@ let
     rev = "719bc4d770751e89b8937629f83a2f87bcdef070";
     hash = "sha256-xpSuQcB2C81rJ4PZmTVooP7ZImtxVAbYtRzOsiNC2/I=";
   };
+  designNames = [
+    "apple-design"
+    "balise-ux-writing"
+    "better-accessibility"
+    "better-colors"
+    "better-interface"
+    "better-layout"
+    "better-motion"
+    "better-typography"
+    "better-ui"
+    "better-writing"
+    "dxe-intentional-craft"
+    "dxe-semantic-html-first"
+    "emilkowalski-motion"
+    "interface-review"
+    "minimalist-ui"
+    "screen-reader-testing"
+  ];
   expectedShippedNames = lib.sort lib.lessThan (
     elevenLabsNames
+    ++ designNames
     ++ [
       "claude-api"
       "gpui-kit"
@@ -306,6 +325,15 @@ pkgs.runCommand "community-skills-tests" { } ''
     diff -r --exclude=LICENSE ${elevenLabsSource}/${name} "$skill" || failed=1
     cmp "$skill/LICENSE" ${elevenLabsSource}/LICENSE || failed=1
   '') elevenLabsNames}
+  ${lib.concatMapStringsSep "\n" (name: ''
+    skill=${shippedConfig.my.agentSkills.${name}}
+    grep -Fxq 'name: ${name}' "$skill/SKILL.md" || failed=1
+    test -s "$skill/LICENSE" || failed=1
+    if find "$skill" ! -type d ! -name '*.md' ! -name '*.yaml' ! -name LICENSE -print -quit | grep -q .; then
+      echo "unexpected file in $skill" >&2
+      failed=1
+    fi
+  '') designNames}
   diff -r ${claudeApiSource}/skills/claude-api ${shippedConfig.my.agentSkills.claude-api} || failed=1
   ${lib.optionalString (!lib.hasInfix "./community-skills.nix" defaultImports) ''
     echo 'home/h82/agents/default.nix must import the community skill registry module' >&2

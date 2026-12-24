@@ -143,6 +143,150 @@
       "name": "claude-api",
       "path": "skills/claude-api",
       "license": "skills/claude-api/LICENSE.txt"
+    },
+    {
+      "owner": "dickwu",
+      "repo": "apple-design-skill",
+      "rev": "c17a42f60d70082b21fc3f169d70f5ad637fa1f7",
+      "hash": "sha256-Uh9UsobBhPPSH+aUJBLnUQE+J6CI+kCQJ+NCpoCgC/c=",
+      "name": "apple-design",
+      "path": "plugin/skills/apple-design",
+      "license": "LICENSE"
+    },
+    {
+      "owner": "mrstev3n",
+      "repo": "balise-skills",
+      "rev": "9f703de2bebc09ceac886a2881496216d07da808",
+      "hash": "sha256-X9UZdLhE0hBrmApoWEpiBZmWHmaD5N2Y+71445oDyXs=",
+      "name": "balise-ux-writing",
+      "path": "skills/balise-ux-writing",
+      "license": "LICENSE"
+    },
+    {
+      "owner": "jakubkrehel",
+      "repo": "skills",
+      "rev": "2c72762dbc0c87b787ee4ec3e8c9de2579e57c5a",
+      "hash": "sha256-GF6gNtm3gg6tDdx+Nutv4l4auYxHKQTy4o+nNMCGgFc=",
+      "name": "better-accessibility",
+      "path": "skills/better-accessibility",
+      "license": "LICENSE"
+    },
+    {
+      "owner": "jakubkrehel",
+      "repo": "skills",
+      "rev": "2c72762dbc0c87b787ee4ec3e8c9de2579e57c5a",
+      "hash": "sha256-GF6gNtm3gg6tDdx+Nutv4l4auYxHKQTy4o+nNMCGgFc=",
+      "name": "better-colors",
+      "path": "skills/better-colors",
+      "license": "LICENSE"
+    },
+    {
+      "owner": "jakubkrehel",
+      "repo": "skills",
+      "rev": "2c72762dbc0c87b787ee4ec3e8c9de2579e57c5a",
+      "hash": "sha256-GF6gNtm3gg6tDdx+Nutv4l4auYxHKQTy4o+nNMCGgFc=",
+      "name": "better-interface",
+      "path": "skills/better-interface",
+      "license": "LICENSE"
+    },
+    {
+      "owner": "jakubkrehel",
+      "repo": "skills",
+      "rev": "2c72762dbc0c87b787ee4ec3e8c9de2579e57c5a",
+      "hash": "sha256-GF6gNtm3gg6tDdx+Nutv4l4auYxHKQTy4o+nNMCGgFc=",
+      "name": "better-layout",
+      "path": "skills/better-layout",
+      "license": "LICENSE"
+    },
+    {
+      "owner": "jakubkrehel",
+      "repo": "skills",
+      "rev": "2c72762dbc0c87b787ee4ec3e8c9de2579e57c5a",
+      "hash": "sha256-GF6gNtm3gg6tDdx+Nutv4l4auYxHKQTy4o+nNMCGgFc=",
+      "name": "better-motion",
+      "path": "skills/better-motion",
+      "license": "LICENSE"
+    },
+    {
+      "owner": "jakubkrehel",
+      "repo": "skills",
+      "rev": "2c72762dbc0c87b787ee4ec3e8c9de2579e57c5a",
+      "hash": "sha256-GF6gNtm3gg6tDdx+Nutv4l4auYxHKQTy4o+nNMCGgFc=",
+      "name": "better-typography",
+      "path": "skills/better-typography",
+      "license": "LICENSE"
+    },
+    {
+      "owner": "jakubkrehel",
+      "repo": "skills",
+      "rev": "2c72762dbc0c87b787ee4ec3e8c9de2579e57c5a",
+      "hash": "sha256-GF6gNtm3gg6tDdx+Nutv4l4auYxHKQTy4o+nNMCGgFc=",
+      "name": "better-ui",
+      "path": "skills/better-ui",
+      "license": "LICENSE"
+    },
+    {
+      "owner": "jakubkrehel",
+      "repo": "skills",
+      "rev": "2c72762dbc0c87b787ee4ec3e8c9de2579e57c5a",
+      "hash": "sha256-GF6gNtm3gg6tDdx+Nutv4l4auYxHKQTy4o+nNMCGgFc=",
+      "name": "better-writing",
+      "path": "skills/better-writing",
+      "license": "LICENSE"
+    },
+    {
+      "owner": "kemiljk",
+      "repo": "skills",
+      "rev": "df63af923b30a9d796c31fab8813c832f2a20665",
+      "hash": "sha256-cGnNjMVGrmchyvUPZlwmUZ4/qTJ2SAbLzHjrv+DA5hQ=",
+      "name": "dxe-intentional-craft",
+      "path": "skills/dxe-intentional-craft",
+      "license": "LICENSE"
+    },
+    {
+      "owner": "kemiljk",
+      "repo": "skills",
+      "rev": "df63af923b30a9d796c31fab8813c832f2a20665",
+      "hash": "sha256-cGnNjMVGrmchyvUPZlwmUZ4/qTJ2SAbLzHjrv+DA5hQ=",
+      "name": "dxe-semantic-html-first",
+      "path": "skills/dxe-semantic-html-first",
+      "license": "LICENSE"
+    },
+    {
+      "owner": "nexu-io",
+      "repo": "openmotion",
+      "rev": "9911299e962ec668d890d52f465f31ff67fed4f4",
+      "hash": "sha256-qJ55EhwvpWkJkgQn1FTBticxRI8S3K0zWpoCV2ECWPw=",
+      "name": "emilkowalski-motion",
+      "path": "library/design/skills/emilkowalski-motion",
+      "license": "LICENSE"
+    },
+    {
+      "owner": "jakubkrehel",
+      "repo": "skills",
+      "rev": "2c72762dbc0c87b787ee4ec3e8c9de2579e57c5a",
+      "hash": "sha256-GF6gNtm3gg6tDdx+Nutv4l4auYxHKQTy4o+nNMCGgFc=",
+      "name": "interface-review",
+      "path": "skills/interface-review",
+      "license": "LICENSE"
+    },
+    {
+      "owner": "Leonxlnx",
+      "repo": "taste-skill-classics",
+      "rev": "5e08c9383dc4ad7fc0df70e1ac8cfa09ec356305",
+      "hash": "sha256-nSCoVHs6ZY8CWzmyIKSKT0TmqNtSzKfrkowkL53uO6w=",
+      "name": "minimalist-ui",
+      "path": "skills/minimalist-skill",
+      "license": "LICENSE"
+    },
+    {
+      "owner": "wshobson",
+      "repo": "agents",
+      "rev": "22b67eee97c95dff12f18905aaa5b76b4b8881b2",
+      "hash": "sha256-EEAEzITudcYv5tPcG7jUFVa+IOqXBgV2bj++RlNl19E=",
+      "name": "screen-reader-testing",
+      "path": "plugins/accessibility-compliance/skills/screen-reader-testing",
+      "license": "LICENSE"
     }
   ]
 }
