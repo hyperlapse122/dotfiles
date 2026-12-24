@@ -5,6 +5,7 @@
   strongestModel ? defaultModel,
   bugFixModel ? defaultModel,
   perfIssueModel ? defaultModel,
+  hillclimbModel ? defaultModel,
   swarmModel ? defaultModel,
   thermosModel ? defaultModel,
   panel,
@@ -21,7 +22,7 @@ let
     ${prefix}feature, refactoring: ${featureModel}
     bug-fix: ${bugFixModel}
     perf-issue: ${perfIssueModel}
-    hillclimb: ${defaultModel}
+    hillclimb: ${hillclimbModel}
     judgment and prose: ${defaultModel}
     strongest judgment: ${strongestModel}
     arena runners: ${panelModels}
