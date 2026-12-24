@@ -145,12 +145,39 @@
       "license": "skills/claude-api/LICENSE.txt"
     },
     {
+      "owner": "mrstev3n",
+      "repo": "balise-skills",
+      "rev": "9f703de2bebc09ceac886a2881496216d07da808",
+      "hash": "sha256-X9UZdLhE0hBrmApoWEpiBZmWHmaD5N2Y+71445oDyXs=",
+      "name": "balise-ux-writing",
+      "path": "skills/balise-ux-writing",
+      "license": "LICENSE"
+    },
+    {
       "owner": "jakubkrehel",
       "repo": "skills",
       "rev": "2c72762dbc0c87b787ee4ec3e8c9de2579e57c5a",
       "hash": "sha256-GF6gNtm3gg6tDdx+Nutv4l4auYxHKQTy4o+nNMCGgFc=",
       "name": "better-accessibility",
       "path": "skills/better-accessibility",
+      "license": "LICENSE"
+    },
+    {
+      "owner": "jakubkrehel",
+      "repo": "skills",
+      "rev": "2c72762dbc0c87b787ee4ec3e8c9de2579e57c5a",
+      "hash": "sha256-GF6gNtm3gg6tDdx+Nutv4l4auYxHKQTy4o+nNMCGgFc=",
+      "name": "better-colors",
+      "path": "skills/better-colors",
+      "license": "LICENSE"
+    },
+    {
+      "owner": "jakubkrehel",
+      "repo": "skills",
+      "rev": "2c72762dbc0c87b787ee4ec3e8c9de2579e57c5a",
+      "hash": "sha256-GF6gNtm3gg6tDdx+Nutv4l4auYxHKQTy4o+nNMCGgFc=",
+      "name": "better-interface",
+      "path": "skills/better-interface",
       "license": "LICENSE"
     },
     {
@@ -167,8 +194,26 @@
       "repo": "skills",
       "rev": "2c72762dbc0c87b787ee4ec3e8c9de2579e57c5a",
       "hash": "sha256-GF6gNtm3gg6tDdx+Nutv4l4auYxHKQTy4o+nNMCGgFc=",
+      "name": "better-motion",
+      "path": "skills/better-motion",
+      "license": "LICENSE"
+    },
+    {
+      "owner": "jakubkrehel",
+      "repo": "skills",
+      "rev": "2c72762dbc0c87b787ee4ec3e8c9de2579e57c5a",
+      "hash": "sha256-GF6gNtm3gg6tDdx+Nutv4l4auYxHKQTy4o+nNMCGgFc=",
       "name": "better-typography",
       "path": "skills/better-typography",
+      "license": "LICENSE"
+    },
+    {
+      "owner": "jakubkrehel",
+      "repo": "skills",
+      "rev": "2c72762dbc0c87b787ee4ec3e8c9de2579e57c5a",
+      "hash": "sha256-GF6gNtm3gg6tDdx+Nutv4l4auYxHKQTy4o+nNMCGgFc=",
+      "name": "better-ui",
+      "path": "skills/better-ui",
       "license": "LICENSE"
     },
     {
@@ -199,21 +244,21 @@
       "license": "LICENSE"
     },
     {
-      "owner": "wshobson",
-      "repo": "agents",
-      "rev": "22b67eee97c95dff12f18905aaa5b76b4b8881b2",
-      "hash": "sha256-EEAEzITudcYv5tPcG7jUFVa+IOqXBgV2bj++RlNl19E=",
-      "name": "screen-reader-testing",
-      "path": "plugins/accessibility-compliance/skills/screen-reader-testing",
-      "license": "LICENSE"
-    },
-    {
       "owner": "nexu-io",
       "repo": "openmotion",
       "rev": "9911299e962ec668d890d52f465f31ff67fed4f4",
       "hash": "sha256-qJ55EhwvpWkJkgQn1FTBticxRI8S3K0zWpoCV2ECWPw=",
       "name": "emilkowalski-motion",
       "path": "library/design/skills/emilkowalski-motion",
+      "license": "LICENSE"
+    },
+    {
+      "owner": "jakubkrehel",
+      "repo": "skills",
+      "rev": "2c72762dbc0c87b787ee4ec3e8c9de2579e57c5a",
+      "hash": "sha256-GF6gNtm3gg6tDdx+Nutv4l4auYxHKQTy4o+nNMCGgFc=",
+      "name": "interface-review",
+      "path": "skills/interface-review",
       "license": "LICENSE"
     },
     {
@@ -226,12 +271,12 @@
       "license": "LICENSE"
     },
     {
-      "owner": "mrstev3n",
-      "repo": "balise-skills",
-      "rev": "9f703de2bebc09ceac886a2881496216d07da808",
-      "hash": "sha256-X9UZdLhE0hBrmApoWEpiBZmWHmaD5N2Y+71445oDyXs=",
-      "name": "balise-ux-writing",
-      "path": "skills/balise-ux-writing",
+      "owner": "wshobson",
+      "repo": "agents",
+      "rev": "22b67eee97c95dff12f18905aaa5b76b4b8881b2",
+      "hash": "sha256-EEAEzITudcYv5tPcG7jUFVa+IOqXBgV2bj++RlNl19E=",
+      "name": "screen-reader-testing",
+      "path": "plugins/accessibility-compliance/skills/screen-reader-testing",
       "license": "LICENSE"
     }
   ]

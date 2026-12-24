@@ -218,12 +218,17 @@ let
   designNames = [
     "balise-ux-writing"
     "better-accessibility"
+    "better-colors"
+    "better-interface"
     "better-layout"
+    "better-motion"
     "better-typography"
+    "better-ui"
     "better-writing"
     "dxe-intentional-craft"
     "dxe-semantic-html-first"
     "emilkowalski-motion"
+    "interface-review"
     "minimalist-ui"
     "screen-reader-testing"
   ];

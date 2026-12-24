@@ -18,18 +18,20 @@ The skill includes Python and Node.js scripts that agents can run. `latency_prob
 
 ## Design references
 
-The registry pins ten design skills. Their directories contain Markdown and agent metadata. The build copies each repository’s license and checks the packaged files.
+The registry pins fifteen design skills. Their directories contain Markdown and agent metadata. The build copies each repository’s license and checks the packaged files.
 
 | Skills | When to use them | License |
 | --- | --- | --- |
 | `better-accessibility`, `better-layout`, `better-typography`, `better-writing` | Check keyboard focus, layout at narrow widths, text wrapping, and recovery messages. | MIT |
+| `better-colors`, `better-ui`, `better-motion` | Measure contrast and check visual states and transitions for the other guides. | MIT |
+| `better-interface`, `interface-review` | Combine the seven domain reviews for a screen or a user-requested change review. | MIT |
 | `dxe-intentional-craft`, `dxe-semantic-html-first` | Define observable user outcomes and choose native HTML controls. | MIT |
 | `screen-reader-testing` | Check names, roles, and state changes with screen readers. | MIT |
 | `minimalist-ui` | Apply the minimalist style only when requested by name. | MIT |
 | `emilkowalski-motion` | Refine transitions in an existing interface and account for reduced motion. | Apache-2.0 |
 | `balise-ux-writing` | Check terminology, localization, and consent across a flow. | Apache-2.0 |
 
-The project’s own design system and writing rules take precedence. Balise describes Figma workflows and project checks. The screen reader guide describes manual checks with assistive software. Neither requires a hosted service to read the guidance.
+The project’s own design system and writing rules take precedence. Balise describes Figma workflows and project checks. The screen reader guide describes manual checks with assistive software. The minimalist guide suggests remote placeholder images from Picsum. The change review guide describes Git and GitHub commands that can fetch refs and update local remote-tracking metadata.
 
 ## How a skill gets here
 
