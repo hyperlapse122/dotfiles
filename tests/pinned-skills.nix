@@ -25,6 +25,7 @@ let
   mobileNames = [
     "vercel-react-native-skills"
     "expo-native-ui"
+    "expo-design-system"
     "expo-upgrade"
     "expo-ui"
     "expo-animation"

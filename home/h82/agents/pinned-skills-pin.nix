@@ -76,6 +76,7 @@
           })
           [
             "expo-native-ui"
+            "expo-design-system"
             "expo-upgrade"
             # expo-native-ui tells agents to load these four.
             "expo-ui"

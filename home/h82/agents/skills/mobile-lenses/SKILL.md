@@ -11,6 +11,7 @@ references when the task crosses areas.
 | Work | Upstream name and reference |
 | --- | --- |
 | Expo screens, styling, layout, media, visual effects, and local storage | [expo-native-ui](references/expo-native-ui/expo-native-ui.md) |
+| Theme tokens for color, type, spacing, and native components | [expo-design-system](references/expo-design-system/expo-design-system.md) |
 | Native SwiftUI or Compose controls through `@expo/ui`, including pickers, menus, and sheets | [expo-ui](references/expo-ui/expo-ui.md) |
 | Expo Router routes, stacks, tabs, links, headers, and route modals | [expo-router](references/expo-router/expo-router.md) |
 | Animations, transitions, gestures, keyboard motion, and haptics | [expo-animation](references/expo-animation/expo-animation.md) |
