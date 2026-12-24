@@ -45,7 +45,8 @@ pkgs.runCommand "fake-non-nixos-secrets"
     printf 'tokscale_token: FAKE-CANARY tokscale\nexa_api_key: FAKE-CANARY exa\ncontext7_api_key: FAKE-CANARY context7\nfigma_mcp_client_secret: FAKE-CANARY figma\nsynthetic_api_key: FAKE-CANARY synthetic\nopenrouter_api_key: FAKE-CANARY openrouter\nopencode_go_api_key: FAKE-CANARY opencode go\n' > provider-services.yaml
     printf 'docker_token: FAKE-CANARY-docker\n' > docker-registry.yaml
     cat git-hosting.yaml provider-services.yaml > tokens.yaml
-    for name in git-hosting provider-services docker-registry tokens; do
+    printf 'agent_token: slk_%043d\n' 0 > simlock.yaml
+    for name in git-hosting provider-services docker-registry tokens simlock; do
       sops --encrypt --age "$recipient" --input-type yaml --output-type yaml "$name.yaml" > "$out/$name.yaml"
     done
 

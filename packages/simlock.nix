@@ -13,6 +13,7 @@ pkgs.buildNpmPackage (
   // {
     # simlock needs Node 22.13 or newer.
     nodejs = pkgs.nodejs_24;
+    patches = [ ./simlock-agent-token.patch ];
 
     doInstallCheck = true;
     nativeInstallCheckInputs = [ pkgs.versionCheckHook ];

@@ -42,7 +42,18 @@
   posture come from `my.t3code`, so one host can differ from another without
   a second copy of this document.
 */
-{ t3code }:
+{
+  t3code,
+  hostName,
+  lib,
+}:
+let
+  slug = lib.concatStringsSep "-" (
+    lib.filter (part: builtins.isString part && part != "") (
+      builtins.split "[^a-z0-9]+" (lib.toLower hostName)
+    )
+  );
+in
 {
   server = {
     set = {
@@ -140,6 +151,20 @@
     # leftover `options` entry from an earlier pick must not survive a change
     # of model.
     own = {
+      # T3 resolves this redaction marker against its per-host secret store.
+      # Keep the ID stable so a switch retains the existing agent token.
+      simlockDeviceHosts = [
+        {
+          kind = "simlock";
+          id = "simlock-${slug}";
+          label = "Simlock (${hostName})";
+          gatewayUrl = "http://127.0.0.1:4701";
+          agentToken = "••••••";
+          maxLeases = 2;
+          maxLeaseMinutes = 60;
+        }
+      ];
+
       defaultModelSelection = {
         instanceId = "claudeAgent";
         model = "claude-opus-5-6";

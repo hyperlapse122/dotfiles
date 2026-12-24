@@ -1,4 +1,9 @@
-{ config, lib, ... }:
+{
+  config,
+  lib,
+  pkgs,
+  ...
+}:
 {
   # Every host imports this profile. Hardware-specific modules are imported
   # here too and stay inert until the host enables their trait, so every trait
@@ -54,6 +59,15 @@
     # Wi-Fi secrets could not decrypt and activation would log a sops error.
     wifi.sopsFile = lib.mkIf config.my.bootstrap (lib.mkDefault null);
   };
+
+  config.sops.secrets.simlock-agent =
+    lib.mkIf (!config.my.bootstrap && pkgs.stdenv.hostPlatform.isx86_64)
+      {
+        sopsFile = ../../secrets/hosts + "/${config.my.hostName}/simlock.yaml";
+        key = "agent_token";
+        owner = config.my.user.name;
+        mode = "0400";
+      };
 
   # Split DNS keeps MagicDNS names resolving on tailscale0 beside other links.
   # Enabling resolved also switches NetworkManager to its systemd-resolved

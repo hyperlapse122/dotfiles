@@ -64,7 +64,12 @@ let
 
   executeActivation = import ./lib/agent-activation.nix { inherit pkgs; };
 
-  documentsOf = t3code: import ../home/h82/t3code/settings.nix { inherit t3code; };
+  documentsOf =
+    my:
+    import ../home/h82/t3code/settings.nix {
+      inherit lib;
+      inherit (my) t3code hostName;
+    };
 
   stateDir = ".t3/userdata";
   settingsFile = "${stateDir}/settings.json";
@@ -80,6 +85,13 @@ let
     enableAgentDeviceAccess = false;
     enableDeviceSupport = false;
     simlockDeviceHostsEnabled = false;
+    simlockDeviceHosts = [
+      {
+        id = "simlock-local";
+        gatewayUrl = "http://127.0.0.1:9999";
+      }
+      { id = "unmanaged-pool"; }
+    ];
     githubStarPromptDismissed = false;
     idleCompaction = "divergent";
     snoozeLimitedThreads = false;
@@ -261,7 +273,7 @@ let
       hostName = entry.name;
       userConfig = entry.user;
       home = userConfig.home.homeDirectory or "";
-      documents = documentsOf userConfig.my.t3code;
+      documents = documentsOf userConfig.my;
       models = import ../packages/t3code-speech.nix { inherit pkgs; };
       speechDirectory = ".t3/userdata/speech";
       expectedModelLinks = lib.sort builtins.lessThan (
@@ -483,6 +495,29 @@ in
 pkgs.runCommand "t3code-tests" { nativeBuildInputs = [ pkgs.diffutils ]; } ''
   ${lib.optionalString (entries == null) configurations.guard}
   failed=0
+
+  ${
+    let
+      settings = documentsOf {
+        hostName = "Test.Host_42";
+        t3code = { };
+      };
+      pools = settings.server.own.simlockDeviceHosts;
+    in
+    lib.optionalString
+      (
+        !(
+          lib.length pools == 1
+          && (builtins.head pools).id == "simlock-test-host-42"
+          && (builtins.head pools).label == "Simlock (Test.Host_42)"
+          && (builtins.head pools).agentToken == "••••••"
+        )
+      )
+      ''
+        echo "Simlock needs one host-specific ID, the original host label and a redacted token" >&2
+        failed=1
+      ''
+  }
 
   ${lib.concatMapStringsSep "\n" assertUser userEntries}
 

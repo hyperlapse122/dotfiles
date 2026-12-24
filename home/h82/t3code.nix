@@ -18,7 +18,10 @@ let
   # microphone, and access posture substituted in. They live beside this module
   # because the check re-renders them from the same file to compare against
   # what activation is handed.
-  documents = import ./t3code/settings.nix { inherit (config.my) t3code; };
+  documents = import ./t3code/settings.nix {
+    inherit lib;
+    inherit (config.my) t3code hostName;
+  };
 
   # T3 Code rewrites all three files itself: a settings change, a window move,
   # and a saved preference each save one. A read-only store link would block
@@ -97,6 +100,31 @@ in
   # an earlier switch wrote. The other two documents declare only values the
   # app never appends to, so they merge without one.
   home.activation = {
+    simlockAgentToken =
+      lib.mkIf (!config.my.bootstrap && (config.my.kind == "darwin" || pkgs.stdenv.hostPlatform.isx86_64))
+        (
+          lib.hm.dag.entryBetween [ "t3codeSettings" "simlockSettings" ] [ "installPackages" ] ''
+            if [[ ! -v DRY_RUN ]]; then
+              (
+                set -eo pipefail
+                ${
+                  if config.my.kind == "darwin" then
+                    ''
+                      SOPS_AGE_KEY_FILE="$HOME/.config/nix-config/age/key.txt" \
+                        ${lib.getExe pkgs.sops} decrypt --extract '["agent_token"]' \
+                        ${config.my.secrets.simlockFile} |
+                    ''
+                  else
+                    ''
+                      ${pkgs.coreutils}/bin/cat /run/secrets/simlock-agent |
+                    ''
+                }
+                ${pkgs.python3}/bin/python3 ${../../scripts/simlock-agent-token} \
+                  ${lib.escapeShellArg (builtins.head documents.server.own.simlockDeviceHosts).id}
+              )
+            fi
+          ''
+        );
     t3codeSettings = merge {
       label = "T3 Code";
       file = "settings.json";

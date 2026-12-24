@@ -84,6 +84,11 @@ in
       default = { };
       description = "Encrypted YAML files indexed by CLI credential group.";
     };
+    simlockFile = lib.mkOption {
+      type = lib.types.path;
+      default = ../../../secrets/hosts + "/${hostName}/simlock.yaml";
+      description = "Host-specific SOPS source for the Simlock agent token.";
+    };
     sshKeyFile = lib.mkOption {
       type = lib.types.nullOr lib.types.path;
       default = import ../../../lib/host-secret-file.nix hostName "ssh.yaml";
