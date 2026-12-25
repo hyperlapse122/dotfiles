@@ -44,7 +44,10 @@ File detection runs offline. Use it as a project check or in CI, outside per-edi
 For a rendered web UI in a CLI session, point `agent-browser` at an already
 provisioned Chrome executable and a local page. Use a fresh session and
 temporary profile. Set the viewport, run a targeted measurement, then capture
-one viewport screenshot. Replace the sample URL and measurement with the page
+one viewport screenshot. `CHROME_EXECUTABLE` is not set by default: set it to
+`$(command -v google-chrome-stable)` on Linux, or to
+`/Applications/Google Chrome.app/Contents/MacOS/Google Chrome` on macOS.
+Replace the sample URL and measurement with the page
 and behavior under review.
 
 ```bash
