@@ -70,7 +70,8 @@ The same rules apply to a CLI, an interactive prompt, or a notification:
 
 - Wording of labels, errors, empty states, and onboarding: the UX writing guide
   in the `writing-lenses` skill.
-- Visual treatment of states and screens: `design-lenses`.
+- Visual treatment of states and screens: the other references in this skill,
+  starting with `references/craft-floor.md`.
 - AI features, agent asks, and approvals: `references/ai-interaction.md`.
 - CLI flags, help, and output conventions: the CLI design guide in the
   `engineering-lenses` skill.
