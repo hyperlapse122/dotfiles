@@ -20,11 +20,11 @@
     "brew-src": {
       "flake": false,
       "locked": {
-        "lastModified": 1798294703,
-        "narHash": "sha256-nwdWvFMEW4ud2KSVZVF1WESKpoT0VRRvoilvSiV3z8Y=",
+        "lastModified": 1798312849,
+        "narHash": "sha256-WOqUqBmsoxzc17H8FRz04seF9xCClKmN2swUI9dWOno=",
         "owner": "Homebrew",
         "repo": "brew",
-        "rev": "61a42441929f73199b5867264b839232a2417634",
+        "rev": "933c77767a99059099813d0c3fa089656bb9df4d",
         "type": "github"
       },
       "original": {
@@ -365,16 +365,16 @@
     "pstack-plugin": {
       "flake": false,
       "locked": {
-        "lastModified": 1798080738,
-        "narHash": "sha256-OJUKGxqIjvXa9K4muEJjH6353uKlfCoaMEuI5JYPfaw=",
+        "lastModified": 1798305584,
+        "narHash": "sha256-OBitQ0upokUsrXP7Y2vLE5rZnMgFNwln3ylQzzc8Qq8=",
         "owner": "michael-denyer",
         "repo": "pstack-claude",
-        "rev": "8c884415949b760d67671f030ee275be78cf7dbd",
+        "rev": "7a08148e166b5a0f1596f831bfb7aa66234489c5",
         "type": "github"
       },
       "original": {
         "owner": "michael-denyer",
-        "ref": "v1.0.2",
+        "ref": "v1.0.3",
         "repo": "pstack-claude",
         "type": "github"
       }
