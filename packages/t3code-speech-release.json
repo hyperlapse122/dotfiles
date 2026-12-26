@@ -1,38 +1,50 @@
 {
-  "runtimeVersion": "t3-2026.11.30",
+  "runtimeVersion": "t3-2026.12.19-signed",
   "runtimes": {
     "darwin-arm64": {
       "asset": "macos-arm64-metal.tar.gz",
-      "hash": "sha256-CVGRPZSRa3S64dGSv9Glq/iM/2vyjuwA/SARbB4mrgg=",
+      "hash": "sha256-N9muh8Z/NsSVPRzWGtnA11ue8sl4wlowMD+4KokcQqA=",
       "library": "libs/libaudiocpp.0.1.0.dylib"
     },
     "darwin-x64": {
       "asset": "macos-x64-cpu.tar.gz",
-      "hash": "sha256-kKLODL0S/Fvur0GKAgtqeqlxZfeAxAUkhLEKE5wPQ/M=",
+      "hash": "sha256-X+ZR6kGoJ5BvGB2tKJwyRV1cGr9fYpLGKqBQPvpXO+M=",
       "library": "libs/libaudiocpp.0.1.0.dylib"
     },
     "linux-arm64": {
       "asset": "linux-arm64-vulkan.tar.gz",
-      "hash": "sha256-Cr1iaBfvC/7RSW8n0FRAU0J+kWjcUx0damgTES+voSw=",
+      "hash": "sha256-aRVZGlL9rSbXyx+sswcQD86XND2brIv/PscpkgQ3kU4=",
       "library": "libs/libaudiocpp.so.0.1.0"
     },
     "linux-x64": {
       "asset": "linux-x64-vulkan.tar.gz",
-      "hash": "sha256-nWkrWxkNx9pst/vAG76d6hyHTiiHUakdOSrrsR49EJo=",
+      "hash": "sha256-+Nekx43iePqXLyDpBW7UL1GVYgwTjH40fMBYAkkT0as=",
       "library": "libs/libaudiocpp.so.0.1.0"
     },
     "win32-arm64": {
       "asset": "windows-arm64-vulkan.zip",
-      "hash": "sha256-RXhsWRJjWPo9dTnyeFdYXd5da6H5QznnfmdCq+moPB4=",
+      "hash": "sha256-pygT19QDr8wWpRJBicK+AqWfgHNNyMEDp2sLiSVI9nc=",
       "library": "libs/audiocpp.dll"
     },
     "win32-x64": {
       "asset": "windows-x64-vulkan.zip",
-      "hash": "sha256-xvfgI9hp1NNTu39Ctwhs7ad47VJZrbHKzLcjqgOik/8=",
+      "hash": "sha256-Bs73xZAvUv8GzCeozVikKqFJ+hLbFMl1INO19ekMxxU=",
       "library": "libs/audiocpp.dll"
     }
   },
   "models": {
+    "chotu-tts-0.3": {
+      "repository": "estebanstifli/Chotu-TTS-v0.3-GGUF",
+      "revision": "4bac501eaae9134ea196d81b868121ca2e665a93",
+      "filename": "chotu-tts-v0.3-f32.gguf",
+      "hash": "sha256-DZlhAlLD9KRuTKdY49h+0X/y8K5pp2en1SsR58EMoxc="
+    },
+    "gigaedge-tts": {
+      "repository": "amx-community/GigaEdge-TTS-GGUF",
+      "revision": "dd803565303cc04039d1d35c599b16e125a43db0",
+      "filename": "gigaedge-tts-f16.gguf",
+      "hash": "sha256-ABc2P89XOFdPH35l6W1ZmGiCDTRDh6I19gxYGEGB13A="
+    },
     "handy-computer/Breeze-ASR-25-gguf": {
       "repository": "handy-computer/Breeze-ASR-25-gguf",
       "revision": "1e5e8d7295110e1e14e305e9cf7411d82711beaa",
@@ -428,6 +440,18 @@
       "revision": "dac3915042a8ddfbb79f87b108214fda57e4b753",
       "filename": "Kokoro-82M-GGUF/kokoro-82m-q8_0.gguf",
       "hash": "sha256-mkymF2RgzcjHhFuATAu+haR5HuP//1aKP9rbtwjGP0c="
+    },
+    "libra-tts": {
+      "repository": "audio-cpp/audio.cpp-gguf",
+      "revision": "6cfb9fb92f11caa4c99665eff95f9ed44daad818",
+      "filename": "Libra-TTS-GGUF/libra-tts-q8_0.gguf",
+      "hash": "sha256-Pmz2YAi64b0DrHATEwDQJMswAFHb7YFkngKO+p0fx0A="
+    },
+    "longcat-audiodit2": {
+      "repository": "audio-cpp/LongCat-AudioDiT2-GGUF",
+      "revision": "89bc6572ab532086ff3eee80116cbd429d551a82",
+      "filename": "longcat-audiodit2-nar-3.5b-dmdr-q8_0.gguf",
+      "hash": "sha256-gHhe1wMayVT2/z0M1+guGH3wuxDA+lPuvdbgCLT4JR4="
     },
     "m5-tts-50m": {
       "repository": "audio-cpp/audio.cpp-gguf",
