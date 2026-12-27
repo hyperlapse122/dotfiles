@@ -209,6 +209,33 @@ let
     rev = "0b96c4747da23706eb3dcd1a305f3424417d3c10";
     hash = "sha256-C4yS04CA7SYA2yAXCArhJ4vDHU62W8OTv/enU7/ZDas=";
   };
+  lynxNames = [
+    "agent-lynx"
+    "habitat-usage"
+    "lynx-a2ui"
+    "lynx-api-docs"
+    "lynx-check-css-support"
+    "lynx-debug-info-remapping"
+    "lynx-devtool"
+    "lynx-openui"
+    "lynx-recorder"
+    "lynx-recorder-fixture"
+    "lynx-simulator"
+    "lynx-tasm-codec"
+    "lynx-trace-analysis"
+    "lynx-trace-record"
+    "lynx-typescript"
+    "lynx-ui"
+    "reactlynx-best-practices"
+    "rspeedy-bundle-size"
+    "vanilla-lynx"
+  ];
+  lynxSource = pkgs.fetchFromGitHub {
+    owner = "lynx-community";
+    repo = "skills";
+    rev = "4363b6cc3e43fd089087efd40fc61b1345374f84";
+    hash = "sha256-+sCHWHGO4b17oPK2s1jkJoji4WciqYGNB2RYvPgjslY=";
+  };
   claudeApiSource = pkgs.fetchFromGitHub {
     owner = "anthropics";
     repo = "skills";
@@ -235,6 +262,7 @@ let
   ];
   expectedShippedNames = lib.sort lib.lessThan (
     elevenLabsNames
+    ++ lynxNames
     ++ designNames
     ++ [
       "claude-api"
@@ -325,6 +353,17 @@ pkgs.runCommand "community-skills-tests" { } ''
     diff -r --exclude=LICENSE ${elevenLabsSource}/${name} "$skill" || failed=1
     cmp "$skill/LICENSE" ${elevenLabsSource}/LICENSE || failed=1
   '') elevenLabsNames}
+  ${lib.concatMapStringsSep "\n" (name: ''
+    skill=${shippedConfig.my.agentSkills.${name}}
+    upstream=${lynxSource}/skills/${name}
+    license=${lynxSource}/LICENSE
+    if [ -f "$upstream/LICENSE" ]; then
+      license="$upstream/LICENSE"
+    fi
+    grep -Fxq 'name: ${name}' "$skill/SKILL.md" || failed=1
+    diff -r --exclude=LICENSE "$upstream" "$skill" || failed=1
+    cmp "$skill/LICENSE" "$license" || failed=1
+  '') lynxNames}
   ${lib.concatMapStringsSep "\n" (name: ''
     skill=${shippedConfig.my.agentSkills.${name}}
     grep -Fxq 'name: ${name}' "$skill/SKILL.md" || failed=1
