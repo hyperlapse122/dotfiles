@@ -287,6 +287,177 @@
       "name": "screen-reader-testing",
       "path": "plugins/accessibility-compliance/skills/screen-reader-testing",
       "license": "LICENSE"
+    },
+    {
+      "owner": "lynx-community",
+      "repo": "skills",
+      "rev": "4363b6cc3e43fd089087efd40fc61b1345374f84",
+      "hash": "sha256-+sCHWHGO4b17oPK2s1jkJoji4WciqYGNB2RYvPgjslY=",
+      "name": "agent-lynx",
+      "path": "skills/agent-lynx",
+      "license": "LICENSE"
+    },
+    {
+      "owner": "lynx-community",
+      "repo": "skills",
+      "rev": "4363b6cc3e43fd089087efd40fc61b1345374f84",
+      "hash": "sha256-+sCHWHGO4b17oPK2s1jkJoji4WciqYGNB2RYvPgjslY=",
+      "name": "habitat-usage",
+      "path": "skills/habitat-usage",
+      "license": "LICENSE"
+    },
+    {
+      "owner": "lynx-community",
+      "repo": "skills",
+      "rev": "4363b6cc3e43fd089087efd40fc61b1345374f84",
+      "hash": "sha256-+sCHWHGO4b17oPK2s1jkJoji4WciqYGNB2RYvPgjslY=",
+      "name": "lynx-a2ui",
+      "path": "skills/lynx-a2ui",
+      "license": "LICENSE"
+    },
+    {
+      "owner": "lynx-community",
+      "repo": "skills",
+      "rev": "4363b6cc3e43fd089087efd40fc61b1345374f84",
+      "hash": "sha256-+sCHWHGO4b17oPK2s1jkJoji4WciqYGNB2RYvPgjslY=",
+      "name": "lynx-api-docs",
+      "path": "skills/lynx-api-docs",
+      "license": "LICENSE"
+    },
+    {
+      "owner": "lynx-community",
+      "repo": "skills",
+      "rev": "4363b6cc3e43fd089087efd40fc61b1345374f84",
+      "hash": "sha256-+sCHWHGO4b17oPK2s1jkJoji4WciqYGNB2RYvPgjslY=",
+      "name": "lynx-check-css-support",
+      "path": "skills/lynx-check-css-support",
+      "license": "LICENSE"
+    },
+    {
+      "owner": "lynx-community",
+      "repo": "skills",
+      "rev": "4363b6cc3e43fd089087efd40fc61b1345374f84",
+      "hash": "sha256-+sCHWHGO4b17oPK2s1jkJoji4WciqYGNB2RYvPgjslY=",
+      "name": "lynx-debug-info-remapping",
+      "path": "skills/lynx-debug-info-remapping",
+      "license": "skills/lynx-debug-info-remapping/LICENSE"
+    },
+    {
+      "owner": "lynx-community",
+      "repo": "skills",
+      "rev": "4363b6cc3e43fd089087efd40fc61b1345374f84",
+      "hash": "sha256-+sCHWHGO4b17oPK2s1jkJoji4WciqYGNB2RYvPgjslY=",
+      "name": "lynx-devtool",
+      "path": "skills/lynx-devtool",
+      "license": "LICENSE"
+    },
+    {
+      "owner": "lynx-community",
+      "repo": "skills",
+      "rev": "4363b6cc3e43fd089087efd40fc61b1345374f84",
+      "hash": "sha256-+sCHWHGO4b17oPK2s1jkJoji4WciqYGNB2RYvPgjslY=",
+      "name": "lynx-openui",
+      "path": "skills/lynx-openui",
+      "license": "skills/lynx-openui/LICENSE"
+    },
+    {
+      "owner": "lynx-community",
+      "repo": "skills",
+      "rev": "4363b6cc3e43fd089087efd40fc61b1345374f84",
+      "hash": "sha256-+sCHWHGO4b17oPK2s1jkJoji4WciqYGNB2RYvPgjslY=",
+      "name": "lynx-recorder",
+      "path": "skills/lynx-recorder",
+      "license": "LICENSE"
+    },
+    {
+      "owner": "lynx-community",
+      "repo": "skills",
+      "rev": "4363b6cc3e43fd089087efd40fc61b1345374f84",
+      "hash": "sha256-+sCHWHGO4b17oPK2s1jkJoji4WciqYGNB2RYvPgjslY=",
+      "name": "lynx-recorder-fixture",
+      "path": "skills/lynx-recorder-fixture",
+      "license": "LICENSE"
+    },
+    {
+      "owner": "lynx-community",
+      "repo": "skills",
+      "rev": "4363b6cc3e43fd089087efd40fc61b1345374f84",
+      "hash": "sha256-+sCHWHGO4b17oPK2s1jkJoji4WciqYGNB2RYvPgjslY=",
+      "name": "lynx-simulator",
+      "path": "skills/lynx-simulator",
+      "license": "LICENSE"
+    },
+    {
+      "owner": "lynx-community",
+      "repo": "skills",
+      "rev": "4363b6cc3e43fd089087efd40fc61b1345374f84",
+      "hash": "sha256-+sCHWHGO4b17oPK2s1jkJoji4WciqYGNB2RYvPgjslY=",
+      "name": "lynx-tasm-codec",
+      "path": "skills/lynx-tasm-codec",
+      "license": "LICENSE"
+    },
+    {
+      "owner": "lynx-community",
+      "repo": "skills",
+      "rev": "4363b6cc3e43fd089087efd40fc61b1345374f84",
+      "hash": "sha256-+sCHWHGO4b17oPK2s1jkJoji4WciqYGNB2RYvPgjslY=",
+      "name": "lynx-trace-analysis",
+      "path": "skills/lynx-trace-analysis",
+      "license": "skills/lynx-trace-analysis/LICENSE"
+    },
+    {
+      "owner": "lynx-community",
+      "repo": "skills",
+      "rev": "4363b6cc3e43fd089087efd40fc61b1345374f84",
+      "hash": "sha256-+sCHWHGO4b17oPK2s1jkJoji4WciqYGNB2RYvPgjslY=",
+      "name": "lynx-trace-record",
+      "path": "skills/lynx-trace-record",
+      "license": "LICENSE"
+    },
+    {
+      "owner": "lynx-community",
+      "repo": "skills",
+      "rev": "4363b6cc3e43fd089087efd40fc61b1345374f84",
+      "hash": "sha256-+sCHWHGO4b17oPK2s1jkJoji4WciqYGNB2RYvPgjslY=",
+      "name": "lynx-typescript",
+      "path": "skills/lynx-typescript",
+      "license": "LICENSE"
+    },
+    {
+      "owner": "lynx-community",
+      "repo": "skills",
+      "rev": "4363b6cc3e43fd089087efd40fc61b1345374f84",
+      "hash": "sha256-+sCHWHGO4b17oPK2s1jkJoji4WciqYGNB2RYvPgjslY=",
+      "name": "lynx-ui",
+      "path": "skills/lynx-ui",
+      "license": "skills/lynx-ui/LICENSE"
+    },
+    {
+      "owner": "lynx-community",
+      "repo": "skills",
+      "rev": "4363b6cc3e43fd089087efd40fc61b1345374f84",
+      "hash": "sha256-+sCHWHGO4b17oPK2s1jkJoji4WciqYGNB2RYvPgjslY=",
+      "name": "reactlynx-best-practices",
+      "path": "skills/reactlynx-best-practices",
+      "license": "LICENSE"
+    },
+    {
+      "owner": "lynx-community",
+      "repo": "skills",
+      "rev": "4363b6cc3e43fd089087efd40fc61b1345374f84",
+      "hash": "sha256-+sCHWHGO4b17oPK2s1jkJoji4WciqYGNB2RYvPgjslY=",
+      "name": "rspeedy-bundle-size",
+      "path": "skills/rspeedy-bundle-size",
+      "license": "LICENSE"
+    },
+    {
+      "owner": "lynx-community",
+      "repo": "skills",
+      "rev": "4363b6cc3e43fd089087efd40fc61b1345374f84",
+      "hash": "sha256-+sCHWHGO4b17oPK2s1jkJoji4WciqYGNB2RYvPgjslY=",
+      "name": "vanilla-lynx",
+      "path": "skills/vanilla-lynx",
+      "license": "skills/vanilla-lynx/LICENSE"
     }
   ]
 }

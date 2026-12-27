@@ -2,6 +2,16 @@
 
 Skills from outside this repository enter through one pinned registry, `home/h82/agents/community-skills.json`. A switch installs every entry as a standalone skill in `~/.claude/skills`, `~/.pi/agent/skills`, and `~/.agents/skills`. The exception is [`claude-api`](#claude-api-skill), which stays out of `~/.claude/skills`. Nothing from the Deft MCP server or any other source is installed on a host except through this file, and nothing refreshes an entry. The registry holds only the entries the owner admits.
 
+## Lynx skills
+
+Codex, Claude Code and Pi share all 19 directories from the [Lynx skills catalog at `4363b6cc3e43fd089087efd40fc61b1345374f84`](https://github.com/lynx-community/skills/tree/4363b6cc3e43fd089087efd40fc61b1345374f84/skills). The registry skips duplicate copies under `plugins/`. Five skills keep their own Apache-2.0 license files. The other 14 receive the repository's [Apache-2.0 license](https://github.com/lynx-community/skills/blob/4363b6cc3e43fd089087efd40fc61b1345374f84/LICENSE).
+
+Nix copies the files without running the helpers or installing their dependencies. The pin covers the skill files. Commands in the guides can fetch other versions at runtime.
+
+- The DevTool launcher uses `npx -y` to run `agent-lynx@0.16.10`. Other guides suggest `agent-lynx@latest` or downloading Habitat from GitHub. Check the version and target device before running commands that control an app or record a session.
+- The Node.js CSS checker queries npm for the latest definitions version. The fixture tool accepts local files and HTTP(S) URLs. Trace tools can fetch traces and source maps, run Git and npm, and invoke build commands. Use trusted inputs and keep recordings, source code and generated reports private.
+- The local tools include a debug location mapper, a LynXML checker and bundle analysis scripts. The bundle guide also ships an AWK check and a loader that strips telemetry. Review the loader before adding it to a build.
+
 ## ElevenLabs skills
 
 The registry pins all 13 public skills from `elevenlabs/skills` at commit `0b96c4747da23706eb3dcd1a305f3424417d3c10`. Each installed directory keeps the upstream files and a copy of the MIT license. [Pinned ElevenLabs catalog](https://github.com/elevenlabs/skills/tree/0b96c4747da23706eb3dcd1a305f3424417d3c10#available-skills)
