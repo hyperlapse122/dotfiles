@@ -1,61 +1,61 @@
 {
-  "version": "1.4.323",
+  "version": "1.4.324",
   "platforms": {
     "x86_64-linux": {
-      "asset": "orca-ide_1.4.323_amd64.deb",
-      "sha256": "e9b9db343f5525df75d24fc2326b7e3f76b7d1ff217e8e751425b681b4f64968",
-      "hash": "sha256-6bnbND9VJd910k/CMmt+P3a30f8hfo51FCW2gbT2SWg="
+      "asset": "orca-ide_1.4.324_amd64.deb",
+      "sha256": "fe50e3a0381c1d9701e020fcf8b25815d316e99f06bf09d86bc75abd9c54015f",
+      "hash": "sha256-/lDjoDgcHZcB4CD8+LJYFdMW6Z8GvwnYa8davZxUAV8="
     },
     "aarch64-darwin": {
-      "asset": "Orca-1.4.323-arm64-mac.zip",
-      "sha256": "b4c7dc9e322607797c68f585946c0469100061d75eec5b110e589fe1728ccbc4",
-      "hash": "sha256-tMfcnjImB3l8aPWFlGwEaRAAYdde7FsRDlif4XKMy8Q="
+      "asset": "Orca-1.4.324-arm64-mac.zip",
+      "sha256": "72c3ca861edbde112128a5a7702ac51e7fe55503ac4985c99a82a58391961216",
+      "hash": "sha256-csPKhh7b3hEhKKWncCrFHn/lVQOsSYXJmoKlg5GWEhY="
     }
   },
   "skills": {
     "jira-tickets": {
-      "sha256": "0be31d17b3a504165b231b035600df03769d866ad365b72a869f0ba76cfa3d6a",
-      "hash": "sha256-C+MdF7OlBBZbIxsDVgDfA3adhmrTZbcqhp8Lp2z6PWo="
+      "sha256": "f7d00f6792ea5e926456e7219bdb54626ae40ad987392cacbfc20401124f157c",
+      "hash": "sha256-99APZ5LqXpJkVuchm9tUYmrkCtmHOSysv8IEARJPFXw="
     },
     "linear-tickets": {
-      "sha256": "6c915c7fab93d7291bddedb19d9f8cb86db8868dfc37166cbcb41d2b7de1a9fe",
-      "hash": "sha256-bJFcf6uT1ykb3e2xnZ+MuG24ho38NxZsvLQdK33hqf4="
+      "sha256": "86c41dbe2f405ba7452320d94bfab7602f30a7c6f80269a055ab5f2d78db81c2",
+      "hash": "sha256-hsQdvi9AW6dFIyDZS/q3YC8wp8b4AmmgVatfLXjbgcI="
     },
     "orca-cli": {
-      "sha256": "9aa54d4af8bb639986a385e3a20952012b66dfeb6519a4729e3964fc185ab2f2",
-      "hash": "sha256-mqVNSvi7Y5mGo4XjoglSAStm3+tlGaRynjlk/BhasvI="
+      "sha256": "237d240fc132391f2e90f3df1bdfcbc27e35ec5b9fe43646e950c2deb6cb1b22",
+      "hash": "sha256-I30kD8EyOR8ukPPfG9/Lwn417Fuf5DZG6VDC3rbLGyI="
     },
     "orca-computer-use": {
-      "sha256": "f15e6e66e1f5e6e1152bc0c9000062d0ed3a696618d25a31a641539492a6a721",
-      "hash": "sha256-8V5uZuH15uEVK8DJAABi0O06aWYY0loxpkFTlJKmpyE="
+      "sha256": "6e2ca6122692a897b49def88cd5c517ca1b7b1ac30601f63e75ff2a38ca06268",
+      "hash": "sha256-biymEiaSqJe0ne+IzVxRfKG3sawwYB9j51/yo4ygYmg="
     },
     "orca-emulator": {
-      "sha256": "7aa5b0d6e609bb8481e15ed61e233eaad231069c11e0b20ac52152e5d1968c65",
-      "hash": "sha256-eqWw1uYJu4SB4V7WHiM+qtIxBpwR4LIKxSFS5dGWjGU="
+      "sha256": "f407c909ff011649a0e0b3847f4c9491961dc4e08d77a097373fd6b0414c7b65",
+      "hash": "sha256-9AfJCf8BFkmg4LOEf0yUkZYdxOCNd6CXNz/WsEFMe2U="
     },
     "orca-emulator-android": {
-      "sha256": "223c934242a48d9fc8f11c60b4311d36f8d1b81a3b402237938b35c7f1c93459",
-      "hash": "sha256-IjyTQkKkjZ/I8RxgtDEdNvjRuBo7QCI3k4s1x/HJNFk="
+      "sha256": "5e4aaf9b52a422f5ccc54864a17492e2e71bee375217a5646809cba28825edc1",
+      "hash": "sha256-Xkqvm1KkIvXMxUhkoXSS4ucb7jdSF6VkaAnLoogl7cE="
     },
     "orca-jira": {
-      "sha256": "a71f7a82ec9ca43d2f771b83c585d543b0ee8b9b1f3c690df559cec88fd873b4",
-      "hash": "sha256-px96guycpD0vdxuDxYXVQ7Dui5sfPGkN9VnOyI/Yc7Q="
+      "sha256": "b44feea10877e06394625858bb074902dc0e10ef51db4ac21e42fcd58d928514",
+      "hash": "sha256-tE/uoQh34GOUYlhYuwdJAtwOEO9R20rCHkL81Y2ShRQ="
     },
     "orca-linear": {
-      "sha256": "9515a4493f105dcd1c61dba175e6a86222fdb71b5a65557205fe8fdb301524eb",
-      "hash": "sha256-lRWkST8QXc0cYduhdeaoYiL9txtaZVVyBf6P2zAVJOs="
+      "sha256": "674d645b91eb30891e1713f003e34634fbc1973e57db8f1ff275c0a3d833472d",
+      "hash": "sha256-Z01kW5HrMIkeFxPwA+NGNPvBlz5X248f8nXAo9gzRy0="
     },
     "orca-per-workspace-env": {
-      "sha256": "7b449975d16efe714c9a43c1f03e36ca616bf363c128fe381393b6b87c0c9dbe",
-      "hash": "sha256-e0SZddFu/nFMmkPB8D42ymFr82PBKP44E5O2uHwMnb4="
+      "sha256": "a10dedf3ef83e356ab5691c5073e7272572cc69c8c2dd1cd4af971fbe59a0093",
+      "hash": "sha256-oQ3t8++D41arVpHFBz5yclcsxpyMLdHNSvlx++WaAJM="
     },
     "orca-plugin-authoring": {
-      "sha256": "84a130b9b5fcf26b19bd0e146c1110a11ecaba38140ddaab4bef7508449f8cdb",
-      "hash": "sha256-hKEwubX88msZvQ4UbBEQoR7KujgUDdqrS+91CESfjNs="
+      "sha256": "4902c6799b526e7f3c871194f8ff1f48f42979feb22a4ba35ccb37bbc8d8431b",
+      "hash": "sha256-SQLGeZtSbn88hxGU+P8fSPQpef6yKkujXMs3u8jYQxs="
     },
     "orchestration": {
-      "sha256": "ce16ea779956800f0664027cae97ea1df14a75a912d3136c29027bae3c1e63a3",
-      "hash": "sha256-zhbqd5lWgA8GZAJ8rpfqHfFKdakS0xNsKQJ7rjweY6M="
+      "sha256": "2bd7ebb2241027b4ec3c1fd94d6dd72e34ce7ee8740f60817d4554ae6a581758",
+      "hash": "sha256-K9frsiQQJ7TsPB/ZTW3XLjTOfuh0D2CBfUVUrmpYF1g="
     }
   }
 }
