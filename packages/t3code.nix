@@ -128,7 +128,6 @@ else
       # and musl or arm64 prebuilds that autoPatchelfHook cannot resolve.
       rm -r AppRun usr/lib
       rm -r \
-        resources/app.asar.unpacked/node_modules/@yuuang/ffi-rs-linux-x64-musl \
         resources/app.asar.unpacked/node_modules/@koromix/koffi-linux-x64/musl_x64 \
         resources/app.asar.unpacked/node_modules/node-pty/prebuilds/linux-arm64
 
