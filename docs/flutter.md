@@ -76,6 +76,12 @@ Flutter templates and native plugins can require different Android SDK or NDK ve
 
 `packages/flutter.nix` temporarily uses the generated `packages/flutter-release.json` while pinned nixpkgs has an older stable SDK. The selected release includes the fix for [GHSA-frr6-h895-5pxp](https://github.com/dart-lang/sdk/security/advisories/GHSA-frr6-h895-5pxp). It switches to nixpkgs' wrapped stable SDK once its version reaches that pin. Generate replacement metadata with the updater from the exact pinned nixpkgs in a disposable upstream checkout; retain its complete release record and validate the existing patches. Do not run that updater in this repository or the store.
 
+## AVDs from another SDK
+
+An AVD can use a system image from an SDK other than the managed one. It boots, but upstream `avdmanager list avd` stops with an error when it reaches that AVD, and T3 Code then cannot read the list. `packages/android-sdk.nix` patches this. `avdmanager` lists the AVD without its `Target` and `Based on` lines and continues. If the image is gone, `avdmanager` reports the AVD under "could not be loaded" and leaves its files in place.
+
+If a new cmdline-tools version changes the patched method, the SDK build fails with `displayAvdList changed`. Check whether upstream now handles the missing image. If it does, delete `packages/avdmanager-foreign-images.java` and the `overrideAttrs` that runs it.
+
 ## Verification boundaries
 
 Package installation checks exercise Flutter and bundled Dart. The shared profile check executes the commands reached through each production and bootstrap profile, checks target artifacts and compares the Flutter template's Android requirements with the materialized SDK. Darwin output checks reuse that profile check on a Mac builder.

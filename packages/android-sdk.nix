@@ -61,8 +61,24 @@ let
     includeCmake = true;
     cmakeVersions = builtins.attrNames repo.packages.cmake;
   };
-  sdkRoot = "${composition.androidsdk}/libexec/android-sdk";
   cmdlineToolsVersion = repo.latest.cmdline-tools;
+
+  # avdmanager aborts `list avd` on an AVD whose system image is in another
+  # SDK, and takes every later AVD and the Android device hub's list with it.
+  androidsdk = composition.androidsdk.overrideAttrs (old: {
+    postInstall = (old.postInstall or "") + ''
+      patched=$(mktemp -d)
+      ${pkgs.jdk17}/bin/java \
+        --add-exports java.base/jdk.internal.org.objectweb.asm=ALL-UNNAMED \
+        --add-exports java.base/jdk.internal.org.objectweb.asm.tree=ALL-UNNAMED \
+        ${./avdmanager-foreign-images.java} \
+        "$out/libexec/android-sdk/cmdline-tools/${cmdlineToolsVersion}/lib/sdklib/libavdmanager_lib.jar" "$patched"
+      ${pkgs.jdk17}/bin/jar --update --date=1980-01-01T00:00:02Z \
+        --file "$out/libexec/android-sdk/cmdline-tools/${cmdlineToolsVersion}/lib/sdklib/libavdmanager_lib.jar" \
+        -C "$patched" com
+    '';
+  });
+  sdkRoot = "${androidsdk}/libexec/android-sdk";
 
   # The emulator infers the SDK root from its own store path when neither
   # variable is set, as for an app started from the Dock, and that root has
@@ -74,8 +90,7 @@ let
   '';
 in
 {
-  inherit repo sdkRoot;
-  inherit (composition) androidsdk;
+  inherit repo sdkRoot androidsdk;
 
   linuxSdkRoot = pkgs.runCommand "android-sdk-linux" { } ''
     mkdir -p $out/cmdline-tools
