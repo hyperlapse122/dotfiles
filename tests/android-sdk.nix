@@ -32,6 +32,9 @@
     toolchain was patched for NixOS.
   - each pinned CMake's cmake and ninja run and cmake reports its version,
     which Gradle's externalNativeBuild matches its cmake version against.
+  - avdmanager list avd succeeds through cmdline-tools/latest and the pinned
+    directory when an AVD uses a system image from another SDK. It lists that
+    AVD and the ones after it, and reports an AVD whose image is gone.
   - emulator/emulator runs and reports the pinned emulator version.
   - hm-session-vars.sh exports ANDROID_HOME and ANDROID_SDK_ROOT as the link
     and ANDROID_NDK_HOME as the newest pinned NDK under it,
@@ -156,6 +159,20 @@ let
         fail ${host'}": cmdline-tools/latest does not provide avdmanager"
       fi
 
+      for version in latest ${cmdlineTools}; do
+        avds_status=0
+        avds=$("$sdk/cmdline-tools/$version/bin/avdmanager" list avd 2>&1) || avds_status=$?
+        if [ "$avds_status" != 0 ]; then
+          fail ${host'}": cmdline-tools/$version avdmanager list avd exits $avds_status: $avds"
+        fi
+        for line in "Name: foreign" "Name: local" "Based on: Android" "could not be loaded" "Name: stale"; do
+          case "$avds" in
+            *"$line"*) ;;
+            *) fail ${host'}": cmdline-tools/$version avdmanager list avd does not print '$line': $avds" ;;
+          esac
+        done
+      done
+
       # The emulator reports major.minor.micro.build; the pin names the first three.
       emulator_version=$("$sdk/emulator/emulator" -version 2>&1 | sed -n 's/^Android emulator version \([0-9]*\.[0-9]*\.[0-9]*\).*/\1/p' || true)
       if [ "$emulator_version" != ${escapeShellArg emulator} ]; then
@@ -210,13 +227,31 @@ let
       fi
     '';
 in
-pkgs.runCommand "android-sdk-tests" { } ''
+# avdmanager finds the JDK its wrapper puts on PATH with which.
+pkgs.runCommand "android-sdk-tests" { nativeBuildInputs = [ pkgs.which ]; } ''
   ${configurations.guard}
 
   # adb aborts when it cannot create ~/.android, and the sandbox HOME does
   # not exist.
   export HOME=$TMPDIR/home
   mkdir -p "$HOME"
+
+  # Three AVDs: one whose system image is in another SDK, one on a pinned
+  # image, and one whose image is gone. avdmanager sorts by name, so a failure
+  # on the first hides the others.
+  export ANDROID_AVD_HOME=$HOME/.android/avd
+  other_image=$TMPDIR/other-sdk/system-images/android-30/google_apis/${linuxAbi}/
+  mkdir -p "$other_image"
+  touch "$other_image/system.img" "$other_image/userdata.img"
+  make_avd() {
+    mkdir -p "$ANDROID_AVD_HOME/$1.avd"
+    printf '%s\n' "path=$ANDROID_AVD_HOME/$1.avd" target=android-36 >"$ANDROID_AVD_HOME/$1.ini"
+    printf '%s\n' "image.sysdir.1=$2" abi.type=${linuxAbi} hw.cpu.arch=${linuxAbi} \
+      tag.id=google_apis "tag.display=Google APIs" >"$ANDROID_AVD_HOME/$1.avd/config.ini"
+  }
+  make_avd foreign "$other_image"
+  make_avd local system-images/android-36/google_apis/${linuxAbi}/
+  make_avd stale system-images/android-1/google_apis/${linuxAbi}/
 
   failed=0
   fail() {
