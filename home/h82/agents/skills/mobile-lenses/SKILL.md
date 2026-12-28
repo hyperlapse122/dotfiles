@@ -1,9 +1,27 @@
 ---
 name: mobile-lenses
-description: Build, debug, or tune Expo and React Native apps, including Expo Router web routes, native UI, navigation, animation, networking, and migrations.
+description: Design and test mobile gestures, adaptive layouts and native sheets on iOS and Android. Build, debug or tune Expo and React Native apps, including Expo Router web routes, animation, networking and migrations.
 ---
 
-# Expo and React Native
+# Mobile lenses
+
+## Native interactions
+
+Use the iOS or Android guide in `design-lenses` for platform conventions.
+For Apple controls and presentation, consult the installed `apple-design` skill.
+
+- Resize the window or fold the device with a field focused. Preserve the draft,
+  selected item and scroll position. At large text sizes, stack labels and values
+  before shrinking a touch target. Check the keyboard and safe areas together.
+- For a sheet, open item A, cancel an edit, then open B. Keep the draft local
+  to the presented item and verify that B never shows A's values. Commit only
+  on save when the sheet offers an explicit cancel action.
+- For a drag inside a scrolling view, test scrolling across the handle, release
+  outside the target and system cancellation. Restore the last committed position
+  on cancellation. Provide a visible tap action for the same outcome and verify
+  it with reduced motion enabled.
+
+## Expo and React Native
 
 Read the reference for the part of the app you are changing. Open additional
 references when the task crosses areas.

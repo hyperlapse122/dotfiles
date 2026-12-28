@@ -16,6 +16,22 @@ Read the guide relevant to the task before starting:
 - [React composition patterns](references/vercel-composition-patterns/vercel-composition-patterns.md) for component APIs.
 - [Playwright best practices](references/playwright-best-practices/playwright-best-practices.md) for browser tests.
 
+For control semantics, use the installed `dxe-semantic-html-first` skill.
+For accessibility regressions, compare the same task before and after the
+change. Record focus order, accessible names, roles and announced state as
+the user opens, submits and closes the control. Use `screen-reader-testing`
+for manual checks. Distinguish what the accessibility tree exposes from
+what a screen reader actually announced.
+
+For responsive panes, find where the longest label and its action stop
+fitting together. Test just above and below that width with zoom and a
+keyboard. Check that focus stays on the same item when panes collapse.
+
+For failed downloads, inspect the generated file before testing delivery.
+Open the saved file on the target device and compare its contents with the
+requested items. Simulate one failed item and a cancelled save. Report
+partial exports separately and never infer a successful save from a click.
+
 For TanStack, tRPC, or another dependency that ships its own skills, open `project-skills` in the package you are changing.
 
 For UI flows and states, also read the separate design-lenses entry. For interface copy, read writing-lenses.

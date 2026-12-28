@@ -36,6 +36,15 @@ work, apply it, then check the result against it before calling the work done.
 | Accessibility, performance, and responsive checks | `references/audit.md`; native apps `references/audit.native.md` |
 | Slow interface | `references/optimize.md` |
 
+## Focused reviews
+
+Use the installed `dxe-intentional-craft` skill when the intended outcome is
+unclear. For an explicit review of a change, use `interface-review`. For a
+whole screen, `better-interface` selects the relevant checks. For a single
+issue, go directly to `better-layout`, `better-typography`, `better-colors`,
+`better-ui`, `better-motion` or `better-accessibility`. Use
+`emilkowalski-motion` to tune an existing transition.
+
 ## Check the result
 
 Run `impeccable detect <changed-dir>` on the affected UI source before calling the work done.

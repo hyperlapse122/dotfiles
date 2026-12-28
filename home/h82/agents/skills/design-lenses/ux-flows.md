@@ -26,6 +26,15 @@ where each action leads. Then check:
 - **Irreversible actions:** confirm only these, at the moment of the action,
   naming what will happen. Prefer undo over confirmation when undo is possible.
 
+For repeated tasks, run the flow twice and interrupt the second run. Check
+which choices survive, where work resumes, and what happens if the account
+changes. Reuse safe preferences within their scope. Ask for consent again
+when the target or consequences change.
+
+For approvals, compare the current target and revision with the preview at
+commit time. If either changed, show the difference and request a fresh
+decision. Test undo after a later edit so it cannot silently overwrite that edit.
+
 ## 3. Structure what they see
 
 - Group by the person's task and vocabulary, not by the data model or the
@@ -50,7 +59,15 @@ sees in each state before building it:
 | Offline or slow | What still works, and what waits |
 | No permission | What they can do instead, and who can grant access |
 
-A state with no decision is a bug waiting to ship.
+Try a second submission while the first is pending. If a form locks during
+a permission check, keep the failure message and retry control outside the
+locked region. On timeout, reconcile the outcome before repeating a write.
+
+For lists and tables, refresh while a row is selected. Keep the old rows
+visible when safe, mark them as updating, and track selection by identity
+across sorts. Clear stale rows when access or account changes. Test a missing
+value beside zero and a long name beside the row action. For charts, label
+the unit, period and denominator before comparing rates or funnel stages.
 
 ## 5. Command-line and prompt flows
 

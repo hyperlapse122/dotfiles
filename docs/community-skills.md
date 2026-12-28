@@ -28,6 +28,8 @@ The skill includes Python and Node.js scripts that agents can run. `latency_prob
 
 ## Design references
 
+See the [Deft candidate review](deft-review.md) for the checks incorporated into the local lenses and the reasons for keeping or excluding each candidate.
+
 The registry pins sixteen design skills. Their directories contain Markdown and agent metadata. The build copies each repository’s license and checks the packaged files.
 
 | Skills | When to use them | License |
