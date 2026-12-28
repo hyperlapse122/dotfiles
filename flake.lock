@@ -20,11 +20,11 @@
     "brew-src": {
       "flake": false,
       "locked": {
-        "lastModified": 1798445512,
-        "narHash": "sha256-Wm2HOy4GE2VUYCJIp07GBJGz4F0+R+m6ynoLjkl0Vdw=",
+        "lastModified": 1798482688,
+        "narHash": "sha256-WwODHzzJUZq3vsIljnuA5GVeqEK/pQn9Yh95zRpl2o0=",
         "owner": "Homebrew",
         "repo": "brew",
-        "rev": "9fc2f51e72bb5481fb4474e5a21ae7268ea1cb33",
+        "rev": "c2f1faf31738e5add80c30857583b45fce8f8cdb",
         "type": "github"
       },
       "original": {
