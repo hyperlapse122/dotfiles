@@ -137,7 +137,7 @@ nr switch --host <host>
 sudo sbctl verify
 ```
 
-`nr` refuses a bare `nr switch` while running the bootstrap generation so a bootstrap host cannot move to production accidentally; pass `--host <host>` on this first switch (or run `sudo nixos-rebuild switch --flake .#<host>`), and use `nr switch` on routine rebuilds afterward. The production activation, on either path, activates `sops-install-secrets.service`, publishes the `gh` and `glab` configuration and runtime token files under `/run/secrets/cli-auth/`, provisions the KWallet-backed desktop SSH key (`~/.ssh/id_ed25519_nix_config`) from `secrets/hosts/<host>/ssh.yaml` through `desktop-ssh-provision.service`, replaces `systemd-boot` with Lanzaboote, and signs the EFI binaries under `/boot` with `/var/lib/sbctl`. Check the EFI executables managed by Lanzaboote in the `sudo sbctl verify` output.
+`nr` refuses a bare `nr switch` while running the bootstrap generation so a bootstrap host cannot move to production accidentally; pass `--host <host>` on this first switch (or run `sudo nixos-rebuild switch --flake .#<host>`), and use `nr switch` on routine rebuilds afterward. The production activation, on either path, activates `sops-install-secrets.service`, publishes the `gh`, `glab`, and npm configuration and runtime token files under `/run/secrets/cli-auth/`, provisions the KWallet-backed desktop SSH key (`~/.ssh/id_ed25519_nix_config`) from `secrets/hosts/<host>/ssh.yaml` through `desktop-ssh-provision.service`, replaces `systemd-boot` with Lanzaboote, and signs the EFI binaries under `/boot` with `/var/lib/sbctl`. Check the EFI executables managed by Lanzaboote in the `sudo sbctl verify` output.
 
 Continue with [Enroll Secure Boot keys](#enroll-secure-boot-keys).
 

@@ -141,7 +141,7 @@ Run these steps on the Mac, in order, from a local GUI login session, never over
     The production switch:
     - decrypts `secrets/hosts/<host>/tls-inspection-ca.yaml` into `/etc/ssl/nix-config/` and ensures macOS admin SSL trust when `my.tlsInspectionCa.enable` is on (approve the macOS authorization dialog if prompted);
     - installs the newest stable Xcode and any newer beta through `xcodes`, and selects the stable one, using the Apple Account decrypted in memory from `secrets/hosts/<host>/apple-account.yaml` (complete any interactive Apple Account 2FA or `sudo` prompt if asked);
-    - publishes the CLI tokens, `gh` and `glab` configuration, pi's OpenCode Go key, and the host SSH key (see [Secrets and authentication](#secrets-and-authentication));
+    - publishes the CLI tokens, `gh`, `glab`, and npm configuration, pi's OpenCode Go key, and the host SSH key (see [Secrets and authentication](#secrets-and-authentication));
     - records `variant=production` in `/etc/nix-config-host`.
 
 13. **Exclude the host SSH private key from Time Machine by path.** Because `host-secrets` replaces `~/.ssh/id_ed25519_nix_config` atomically on every apply, a sticky file exclusion would be lost on the next switch; use a fixed-path exclusion (`-p`) with `sudo`:
@@ -200,7 +200,8 @@ A macOS host is never a recipient of `secrets/wifi.yaml`, `secrets/tailscale.yam
 Production activation publishes:
 
 - `gh` and `glab` configuration under `~/.config/gh` and `~/.config/glab-cli`;
-- CLI and registry tokens under `~/.local/state/cli-auth/` (`github_token`, `gitlab_token`, `jpi_token`, `tokscale_token`, `exa_api_key`, `context7_api_key`, `figma_mcp_client_secret`, `synthetic_api_key`, `openrouter_api_key`, `opencode_go_api_key`);
+- npm registry tokens in `~/.npmrc`, merged with the settings already there;
+- CLI and registry tokens under `~/.local/state/cli-auth/` (`github_token`, `gitlab_token`, `jpi_token`, their `*_package_token` and `*_container_token` counterparts, `tokscale_token`, `exa_api_key`, `context7_api_key`, `figma_mcp_client_secret`, `synthetic_api_key`, `openrouter_api_key`, `opencode_go_api_key`);
 - pi's `~/.pi/agent/auth.json`, replaced at each switch with `synthetic` and `opencode-go` entries whose `!command`s read `synthetic_api_key` and `opencode_go_api_key`;
 - the host SSH private key at `~/.ssh/id_ed25519_nix_config`.
 

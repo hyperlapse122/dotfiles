@@ -14,8 +14,8 @@ let
         recipient=$(age-keygen -y $out/key.txt)
         # tokscale_token and the agent API keys carry a space, which
         # publish-cli-auth rejects if it ever starts reading them while
-        # publishing gh and glab credentials.
-        printf 'github_token: FAKE_github\ngitlab_token: FAKE_gitlab\njpi_token: FAKE_jpi\n' > git.yaml
+        # publishing gh, glab, and npm credentials.
+        printf 'github_token: FAKE_github\ngitlab_token: FAKE_gitlab\njpi_token: FAKE_jpi\ngithub_package_token: FAKE_github_package\ngitlab_package_token: FAKE_gitlab_package\njpi_package_token: FAKE_jpi_package\ngithub_container_token: FAKE_github_container\ngitlab_container_token: FAKE_gitlab_container\njpi_container_token: FAKE_jpi_container\n' > git.yaml
         printf 'tokscale_token: FAKE tokscale\nexa_api_key: FAKE exa\ncontext7_api_key: FAKE context7\nfigma_mcp_client_secret: FAKE figma\nsynthetic_api_key: FAKE synthetic\nopenrouter_api_key: FAKE openrouter\nopencode_go_api_key: FAKE opencode go\n' > services.yaml
         sops --encrypt --age "$recipient" --input-type yaml --output-type yaml git.yaml > $out/git-hosting.yaml
         sops --encrypt --age "$recipient" --input-type yaml --output-type yaml services.yaml > $out/provider-services.yaml
@@ -112,6 +112,7 @@ pkgs.testers.nixosTest {
     assert "/var/lib/sops-nix/key.txt" in unit.split(), unit
     gh = "/srv/workspace/.config/gh/hosts.yml"
     glab = "/srv/workspace/.config/glab-cli/config.yml"
+    npmrc = "/srv/workspace/.npmrc"
     switch = "/run/current-system/bin/switch-to-configuration switch"
     def verify():
         machine.succeed("runuser -u alice -- test -x /run/secrets -a -x /run/secrets/cli-auth")
@@ -123,6 +124,12 @@ pkgs.testers.nixosTest {
         machine.succeed("test $(stat -c '%a:%U' " + gh + ") = 600:alice")
         machine.succeed("test ! -L " + gh)
         machine.succeed("test $(stat -c '%a:%U' " + glab + ") = 600:alice")
+        assert machine.succeed("cat " + npmrc).splitlines() == [
+            "//npm.pkg.github.com/:_authToken=FAKE_github_package",
+            "//gitlab.com/api/v4/:_authToken=FAKE_gitlab_package",
+            "//git.jpi.app/api/v4/:_authToken=FAKE_jpi_package",
+        ]
+        machine.succeed("test $(stat -c '%a:%U' " + npmrc + ") = 600:alice")
         machine.succeed("runuser -u alice -- test -w " + gh + " -a -w " + glab)
         tokscale = "/run/secrets/cli-auth/tokscale_token"
         machine.succeed("runuser -u alice -- cat " + tokscale + " | grep -qx 'FAKE tokscale'")

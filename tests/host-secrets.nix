@@ -16,7 +16,7 @@
     rejects, a tokens file that lacks openrouter_api_key, or an SSH field
     that is no private key fails stage, names the cause, and leaves no
     plaintext behind;
-  - with the right identity, `stage` then `publish` leave gh and glab
+  - with the right identity, `stage` then `publish` leave gh, glab, and npm
     configuration at 0600, the tokens at 0400 in ~/.local/state/cli-auth, and
     the SSH key at 0600 matching the encrypted one, with no staging left;
   - a second run over the published state succeeds with the same result;
@@ -69,6 +69,7 @@ pkgs.runCommand "host-secrets-tests"
       [ ! -e "$HOME/.local/state/cli-auth" ] || fail "$1: tokens were published"
       [ ! -e "$HOME/.ssh/id_ed25519_nix_config" ] || fail "$1: the SSH key was published"
       [ ! -e "$HOME/.config/gh/hosts.yml" ] || fail "$1: gh configuration was published"
+      [ ! -e "$HOME/.npmrc" ] || fail "$1: npm configuration was published"
     }
 
     # --- no identity -------------------------------------------------------
@@ -128,17 +129,19 @@ pkgs.runCommand "host-secrets-tests"
     for round in first second; do
       hs stage 2>err || fail "$round stage failed: $(cat err)"
       hs publish 2>err || fail "$round publish failed: $(cat err)"
-      for file in .config/gh/hosts.yml .config/glab-cli/config.yml .ssh/id_ed25519_nix_config; do
+      for file in .config/gh/hosts.yml .config/glab-cli/config.yml .npmrc .ssh/id_ed25519_nix_config; do
         [ "$(stat -c %a "$HOME/$file")" = 600 ] || fail "$round: $file is not 0600"
       done
-      for token in github_token gitlab_token jpi_token tokscale_token exa_api_key context7_api_key figma_mcp_client_secret synthetic_api_key openrouter_api_key opencode_go_api_key; do
+      for token in {github,gitlab,jpi}{,_package,_container}_token tokscale_token exa_api_key context7_api_key figma_mcp_client_secret synthetic_api_key openrouter_api_key opencode_go_api_key; do
         [ "$(stat -c %a "$HOME/.local/state/cli-auth/$token")" = 400 ] || fail "$round: $token is not 0400"
       done
       [ ! -e "$HOME/.local/state/cli-auth/docker_token" ] || fail "$round: Docker token was published on Darwin"
       [ "$(stat -c %a "$HOME/.local/state/cli-auth")" = 700 ] || fail "$round: the token directory is not 0700"
       grep -qx 'FAKE-CANARY opencode go' "$HOME/.local/state/cli-auth/opencode_go_api_key" ||
         fail "$round: OpenCode Go did not receive its API key"
-      grep -q FAKE-CANARY-github "$HOME/.config/gh/hosts.yml" || fail "$round: gh did not receive the token"
+      grep -q '"FAKE-CANARY-github"' "$HOME/.config/gh/hosts.yml" || fail "$round: gh did not receive the token"
+      grep -qx '//npm.pkg.github.com/:_authToken=FAKE-CANARY-github-package' "$HOME/.npmrc" ||
+        fail "$round: npm did not receive the package token"
       [ "$(ssh-keygen -y -f "$HOME/.ssh/id_ed25519_nix_config" | cut -d' ' -f1,2)" = "$(cut -d' ' -f1,2 ${secrets}/ssh.pub)" ] ||
         fail "$round: the published SSH key is not the host key"
       [ ! -e "$HOME/.local/state/.cli-auth-stage" ] || fail "$round: staging was left behind"

@@ -12,7 +12,7 @@ let
         mkdir -p $out
         age-keygen -o $out/key.txt
         recipient=$(age-keygen -y $out/key.txt)
-        printf 'github_token: FAKE_ghcr_token\ngitlab_token: FAKE_gitlab_token\njpi_token: FAKE_jpi_token\n' > git.yaml
+        printf 'github_token: FAKE_github\ngitlab_token: FAKE_gitlab\njpi_token: FAKE_jpi\ngithub_package_token: FAKE_github_package\ngitlab_package_token: FAKE_gitlab_package\njpi_package_token: FAKE_jpi_package\ngithub_container_token: FAKE_github_container\ngitlab_container_token: FAKE_gitlab_container\njpi_container_token: FAKE_jpi_container\n' > git.yaml
         printf 'docker_token: FAKE_docker_token\n' > docker-registry.yaml
         sops --encrypt --age "$recipient" --input-type yaml --output-type yaml git.yaml > $out/git-hosting.yaml
         sops --encrypt --age "$recipient" --input-type yaml --output-type yaml docker-registry.yaml > $out/docker-registry.yaml
@@ -102,9 +102,9 @@ pkgs.testers.nixosTest {
     start_all()
 
     registries = {
-        "ghcr.io": ("hyperlapse122", "FAKE_ghcr_token"),
-        "registry.gitlab.com": ("hyperlapse", "FAKE_gitlab_token"),
-        "registry.jpi.app": ("hyperlapse", "FAKE_jpi_token"),
+        "ghcr.io": ("hyperlapse122", "FAKE_github_container"),
+        "registry.gitlab.com": ("hyperlapse", "FAKE_gitlab_container"),
+        "registry.jpi.app": ("hyperlapse", "FAKE_jpi_container"),
         "docker.io": ("hyperlapse122", "FAKE_docker_token"),
     }
 

@@ -23,7 +23,7 @@ systemctl status sops-install-secrets.service --no-pager
 sudo journalctl -u sops-install-secrets.service -b --no-pager
 ```
 
-Check logs for secrets before sharing them. If the local age identity is missing or corrupt, repeat [secret recovery](../secrets/README.md) with `./scripts/recover-age-identity` (or `./scripts/recover-age-identity --user --host <host>` on macOS) and run the switch again. From the NixOS installation media or inside `nixos-enter`, the hostname is the installer image's rather than `<host>`, so pass `--host <host>` explicitly. Running the switch again also restores manually deleted `gh` and `glab` configuration files.
+Check logs for secrets before sharing them. If the local age identity is missing or corrupt, repeat [secret recovery](../secrets/README.md) with `./scripts/recover-age-identity` (or `./scripts/recover-age-identity --user --host <host>` on macOS) and run the switch again. From the NixOS installation media or inside `nixos-enter`, the hostname is the installer image's rather than `<host>`, so pass `--host <host>` explicitly. Running the switch again also restores manually deleted `gh` and `glab` configuration files and the managed tokens in `~/.npmrc`.
 
 A failed NixOS switch does not transactionally roll back all system changes. If token publication updated only some files, fix the cause and run the switch again. Do not ignore the error or treat provisioning as complete.
 

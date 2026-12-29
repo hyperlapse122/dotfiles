@@ -41,7 +41,7 @@ pkgs.runCommand "fake-non-nixos-secrets"
     recipient=$(age-keygen -y $out/key.txt)
     printf '%s\n' "$recipient" > $out/recipient.txt
 
-    printf 'github_token: FAKE-CANARY-github\ngitlab_token: FAKE-CANARY-gitlab\njpi_token: FAKE-CANARY-jpi\n' > git-hosting.yaml
+    printf 'github_token: FAKE-CANARY-github\ngitlab_token: FAKE-CANARY-gitlab\njpi_token: FAKE-CANARY-jpi\ngithub_package_token: FAKE-CANARY-github-package\ngitlab_package_token: FAKE-CANARY-gitlab-package\njpi_package_token: FAKE-CANARY-jpi-package\ngithub_container_token: FAKE-CANARY-github-container\ngitlab_container_token: FAKE-CANARY-gitlab-container\njpi_container_token: FAKE-CANARY-jpi-container\n' > git-hosting.yaml
     printf 'tokscale_token: FAKE-CANARY tokscale\nexa_api_key: FAKE-CANARY exa\ncontext7_api_key: FAKE-CANARY context7\nfigma_mcp_client_secret: FAKE-CANARY figma\nsynthetic_api_key: FAKE-CANARY synthetic\nopenrouter_api_key: FAKE-CANARY openrouter\nopencode_go_api_key: FAKE-CANARY opencode go\n' > provider-services.yaml
     printf 'docker_token: FAKE-CANARY-docker\n' > docker-registry.yaml
     cat git-hosting.yaml provider-services.yaml > tokens.yaml

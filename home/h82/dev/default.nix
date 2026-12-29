@@ -15,6 +15,7 @@
     ./swift.nix
     ./tool-environment.nix
     ./vscodium.nix
+    ./yarn.nix
   ]
   ++ lib.optionals (hostKind != "darwin") [ ./renode.nix ]
   ++ lib.optionals (hostKind == "darwin") [
