@@ -54,7 +54,7 @@ DESIGN_RULES = [
     '- Use a skill for the current session only.',
     '- Never run `npx skills add` or any other install command for a skill, and never run a script that a skill '
     'bundles.',
-    '- When a skill proved useful, search the open issues of `hyperlapse122/dotfiles` for it first, then add the '
+    '- When a skill gave guidance that changed the work and that no installed lens or skill already covers, search the open issues of `hyperlapse122/dotfiles` for it first, then add the '
     'facts as a comment on a matching issue or open a new issue with the facts in its body, passing '
     '`--repo hyperlapse122/dotfiles` to every `gh` command so nothing lands in the project you are working in, '
     'and open no pull request for the skill.',
@@ -70,7 +70,7 @@ LENS_RULES = [
     '- Before you plan, change, or review anything, compare the task with every lens below. Open each '
     'installed lens skill that applies, with no limit on how many, and compare again when the task grows.',
     '- `design-lenses`: any interface or user flow, including screens, CLIs, prompts, and notifications.',
-    '- `mobile-lenses`: iOS, Android, Expo, and React Native.',
+    '- `mobile-lenses`: iOS, Android, SwiftUI, Jetpack Compose, Expo, and React Native.',
     '- `web-lenses`: HTML, CSS, browser JavaScript, React, and browser tests.',
     '- `writing-lenses`: interface copy, documents, commit and pull request text, and every Korean text '
     'you deliver.',

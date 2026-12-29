@@ -1,8 +1,8 @@
 {
-  "darwin": "29f4636cd1166b7a328ece2bd5c4acce1506d8a3ff95e9549156997235520e50",
-  "darwin-claude": "e701acf7d51014eed0e9a17377171f0ad1eb13a1c1d8c985cfcc610bf54af5c2",
-  "darwin-codex": "1a5568cde286fbb95ebf38ccbc7d322ee40cf9cfca2f7c12c0e945a44e7a24f4",
-  "nixos": "29f4636cd1166b7a328ece2bd5c4acce1506d8a3ff95e9549156997235520e50",
-  "nixos-claude": "e701acf7d51014eed0e9a17377171f0ad1eb13a1c1d8c985cfcc610bf54af5c2",
-  "nixos-codex": "1a5568cde286fbb95ebf38ccbc7d322ee40cf9cfca2f7c12c0e945a44e7a24f4"
+  "darwin": "c7949b3654cad096625ae2418b13840a735a865c87cbc00db37d4c1cf5f93a49",
+  "darwin-claude": "c1bceb29a5694707d99d8ec25930ce7377b896cc73573a82a46569fb4ac9dfc4",
+  "darwin-codex": "e7b70dac05e684d92ab4d3a7d1fb47fbbdba974581c324d9f3b491e7ee83e53f",
+  "nixos": "c7949b3654cad096625ae2418b13840a735a865c87cbc00db37d4c1cf5f93a49",
+  "nixos-claude": "c1bceb29a5694707d99d8ec25930ce7377b896cc73573a82a46569fb4ac9dfc4",
+  "nixos-codex": "e7b70dac05e684d92ab4d3a7d1fb47fbbdba974581c324d9f3b491e7ee83e53f"
 }
