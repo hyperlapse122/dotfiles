@@ -7,7 +7,7 @@ description: Guidance for web platform, React, interface design, and browser tes
 
 For HTML, CSS, web UI, and browser JavaScript, read modern web guidance first, alongside the other applicable guides. Apply the design-lenses craft floor to every UI edit. For new screens, use frontend-design for visual direction and apply the other guidance within that direction.
 
-Read the guide relevant to the task before starting:
+Read every guide relevant to the task before starting:
 
 - [Modern web guidance](references/modern-web-guidance/modern-web-guidance.md) for HTML, CSS, and browser JavaScript.
 - [Frontend design](references/frontend-design/frontend-design.md) for visual direction.
@@ -26,6 +26,12 @@ what a screen reader actually announced.
 For responsive panes, find where the longest label and its action stop
 fitting together. Test just above and below that width with zoom and a
 keyboard. Check that focus stays on the same item when panes collapse.
+Size a component that appears in several panes with a container query, and test
+it in its narrowest pane. Keep viewport queries for the page layout.
+
+When you check a page in a browser, read its console errors and failed requests,
+and match the visible result with the response behind it. Report emulated phone
+widths separately from checks on a real device.
 
 For failed downloads, inspect the generated file before testing delivery.
 Open the saved file on the target device and compare its contents with the

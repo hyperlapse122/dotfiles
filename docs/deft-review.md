@@ -7,7 +7,7 @@ These commits identify the source reviewed here. Deft does not identify the
 exact snapshot it served.
 
 The first four tables cover 16 of the 82 candidates. Each contributed a check to a local guide. No upstream
-files, scripts or dependencies were added. The last table explains why the other
+files, scripts or dependencies were added. The fifth table explains why the other
 candidates need no new copy. Existing community skills keep their current pins
 in the [registry](../home/h82/agents/community-skills.json).
 
@@ -129,3 +129,124 @@ at runtime. No candidate scripts ran during this review.
 | `visual-design-foundations` | [#523](https://github.com/hyperlapse122/dotfiles/issues/523) | [wshobson/agents@47a5dbc3](https://github.com/wshobson/agents/blob/47a5dbc3f9c2661c6afb13638f80d4a4d4449040/plugins/ui-design/skills/visual-design-foundations/SKILL.md) | MIT | No scripts or required network calls reported. | Existing design-lenses color, typeset and layout cover hierarchy. |
 | `wcag-audit-patterns` | [#491](https://github.com/hyperlapse122/dotfiles/issues/491) | [wshobson/agents@a9ef5575](https://github.com/wshobson/agents/blob/a9ef5575c0232ded3cc5fcdce09bc4cef249d1b5/plugins/accessibility-compliance/skills/wcag-audit-patterns/SKILL.md) | MIT | No scripts. Suggests screen reader and inspection tools. | Overlaps existing accessibility and mobile guides. |
 | `web-quality-audit` | [#483](https://github.com/hyperlapse122/dotfiles/issues/483) | [addyosmani/web-quality-skills@afa8da94](https://github.com/addyosmani/web-quality-skills/blob/afa8da942115f2961fdbfa80807ea0b232ff6c00/skills/web-quality-audit/SKILL.md) | MIT | Audit includes scripts/analyze.sh, browser and online measurement tools described | Covered by existing web and accessibility review guides |
+
+## Follow-up, 2026-12-29
+
+This pass covers issues #527, #529, #530, #532, #534, #535, #536 and #537. They name
+79 candidates. 32 are new and 47 appear in the tables above. The same rules apply: no
+upstream files, scripts or dependencies were added, and no candidate script ran.
+
+Many reports name a skill that a lens or the community registry already provides.
+The shared instructions sent agents to Deft without naming the lenses. They now
+list every lens and have agents read the matching ones first.
+
+### Checks added to the lenses
+
+#### Added to design-lenses
+
+| Candidate | Reports | Source | License | Scripts and tools | Decision |
+| --- | --- | --- | --- | --- | --- |
+| `distill` | [#527](https://github.com/hyperlapse122/dotfiles/issues/527) | [pbakaus/impeccable@4216d6b1](https://github.com/pbakaus/impeccable/blob/4216d6b1d942f86182a098b63badabaff4019138/skill/reference/distill.md) | Apache-2.0 | Reference is prose. The parent package has scripts. | Remove the menu entry, form and messages of a setting that needs no decision. The packaged reference stays. |
+| `dxe-interaction-contracts` | [#532](https://github.com/hyperlapse122/dotfiles/issues/532) | [kemiljk/skills@ea8b3acc](https://github.com/kemiljk/skills/blob/ea8b3acc9cee36845db5a26bda24a49b09fcbc94/skills/dxe-interaction-contracts/SKILL.md) | MIT | No scripts. Asks for behavior checks. | Separate connection events, tie each status to an observable event, and name outcomes apart. The wording check is in writing-lenses. |
+| `prototype` | [#536](https://github.com/hyperlapse122/dotfiles/issues/536) | [mattpocock/skills@558baad3](https://github.com/mattpocock/skills/blob/558baad362af1352fb24c7998d758ba15ed8d581/skills/engineering/prototype/SKILL.md) | MIT | No scripts. Local prototype commands. | Compare structures with the same tasks before choosing one. |
+| `dxe-ai-output-judgement` | [#536](https://github.com/hyperlapse122/dotfiles/issues/536) | [kemiljk/skills@ea8b3acc](https://github.com/kemiljk/skills/blob/ea8b3acc9cee36845db5a26bda24a49b09fcbc94/skills/dxe-ai-output-judgement/SKILL.md) | MIT | No scripts. | Drop an option that depends on data the product lacks. |
+| `brand-mark` | [#537](https://github.com/hyperlapse122/dotfiles/issues/537) | [Leonxlnx/taste-skill@033b4aa6](https://github.com/Leonxlnx/taste-skill/blob/033b4aa63209158a6a8dd90c8a20bc2e782efbca/skills/taste-skill/subskills/brand-mark/SKILL.md) | MIT | Bundles `check.mjs` and directs running it. | Judge a mark at its smallest size, in one color and on both backgrounds. |
+| `line-illustrations` | [#537](https://github.com/hyperlapse122/dotfiles/issues/537) | [batuhankarasakal/Skills@36b162c1](https://github.com/batuhankarasakal/Skills/blob/36b162c1db8272ccd529eab8fb6636c07c2740ba/skills/line-illustrations/SKILL.md) | MIT | Bundles two Node rendering scripts. | Keep detailed drawings where there is room for them. The drawing format is not used. |
+
+#### Added to mobile-lenses
+
+| Candidate | Reports | Source | License | Scripts and tools | Decision |
+| --- | --- | --- | --- | --- | --- |
+| `dxe-android-native-ui` | [#532](https://github.com/hyperlapse122/dotfiles/issues/532), [#535](https://github.com/hyperlapse122/dotfiles/issues/535) | [kemiljk/skills@ea8b3acc](https://github.com/kemiljk/skills/blob/ea8b3acc9cee36845db5a26bda24a49b09fcbc94/skills/dxe-android-native-ui/SKILL.md) | MIT | No scripts. Platform documentation and device checks. | Read the settled accessibility tree, and check permission recovery and disabled actions. |
+| `expo-ui` | [#530](https://github.com/hyperlapse122/dotfiles/issues/530) | [pproenca/dot-skills@cf93c57c](https://github.com/pproenca/dot-skills/blob/cf93c57cac89d6fc3e4194686000411567f5caf3/skills/.curated/expo-ui/SKILL.md) | MIT | No scripts. | Size the native host of a full-screen form. Checked against the Expo source. |
+
+#### Added to web-lenses
+
+| Candidate | Reports | Source | License | Scripts and tools | Decision |
+| --- | --- | --- | --- | --- | --- |
+| `prefer-container-queries` | [#529](https://github.com/hyperlapse122/dotfiles/issues/529) | [flornkm/skills@ba52b2f3](https://github.com/flornkm/skills/blob/ba52b2f3b47051ddc4e2d76352ff51ccd532276d/skills/prefer-container-queries/SKILL.md) | MIT | No scripts. | Size a reused component by its pane and test the narrowest one. |
+| `browser-verification` | [#529](https://github.com/hyperlapse122/dotfiles/issues/529), [#536](https://github.com/hyperlapse122/dotfiles/issues/536) | [markoblogo/abvx-agent-skills@d4af8c3a](https://github.com/markoblogo/abvx-agent-skills/blob/d4af8c3a5596ed055f5be5bbbd4c36b37d535530/skills/browser-verification/SKILL.md) | MIT | No scripts. Browser tooling and optional installation. | Read console errors and failed requests with the visible result. |
+
+### New candidates without a new check
+
+| Candidate | Reports | Source | License | Scripts and tools | Decision |
+| --- | --- | --- | --- | --- | --- |
+| `accessibility-audit` | [#529](https://github.com/hyperlapse122/dotfiles/issues/529) | [AccessLint/claude-marketplace@d21ef585](https://github.com/AccessLint/claude-marketplace/blob/d21ef5851de3a36f537aafc0582cdd2092a341a0/plugins/accesslint/skills/accessibility-audit/SKILL.md) | Unconfirmed | No scripts. Accessibility scan tools. | License unclear. Web-lenses already separates tree checks from screen reader results. |
+| `accessibility-engineering` | [#529](https://github.com/hyperlapse122/dotfiles/issues/529) | [addyosmani/agent-skills@702dac3b](https://github.com/addyosmani/agent-skills/blob/702dac3bb2282d8c88c003acb15070e21331cd08/skills/accessibility-engineering/SKILL.md) | MIT | Bundles `audit-a11y.sh` and directs `npx`. | Better-accessibility and web-lenses cover the keyboard, zoom and contrast checks. |
+| `apple-hig` | [#534](https://github.com/hyperlapse122/dotfiles/issues/534) | [nexu-io/openmotion@7390abc9](https://github.com/nexu-io/openmotion/blob/7390abc9237e80bf1846d5975f00a532c5c5466c/library/design/skills/apple-hig/SKILL.md) | Apache-2.0 | No scripts. A catalog entry that links upstream. | Holds no guidance of its own. The iOS guide and apple-design cover it. |
+| `ask-sonner` | [#529](https://github.com/hyperlapse122/dotfiles/issues/529) | [emilkowalski/skills@3ee2f065](https://github.com/emilkowalski/skills/blob/3ee2f065beba5b627beba0217d79d17b9c2a8423/skills/ask-sonner/SKILL.md) | MIT | No scripts. Library setup. | Specific to one toast library. |
+| `audit` | [#529](https://github.com/hyperlapse122/dotfiles/issues/529) | [pbakaus/impeccable@627cccb2](https://github.com/pbakaus/impeccable/blob/627cccb231eb9d83bd38ef8bcdbbae0fca7d3048/skill/reference/audit.md) | Apache-2.0 | Reference is prose. The parent package has scripts. | Existing design-lenses reference. |
+| `critique` | [#536](https://github.com/hyperlapse122/dotfiles/issues/536) | [pbakaus/impeccable@627cccb2](https://github.com/pbakaus/impeccable/blob/627cccb231eb9d83bd38ef8bcdbbae0fca7d3048/skill/reference/critique.md) | Apache-2.0 | Reference is prose. Directs subagents and snapshots. | Relies on impeccable’s agents. The comparison check in the flow guide covers the need. |
+| `design-playful-app-icons` | [#537](https://github.com/hyperlapse122/dotfiles/issues/537) | [chunkithwang/design-playful-app-icons@25999ce5](https://github.com/chunkithwang/design-playful-app-icons/blob/25999ce51318125524ce4672ed81a6aeafc5539e/skills/design-playful-app-icons/SKILL.md) | Unconfirmed | No scripts. Image generation tools. | License unclear and tied to one style. Apple-design covers app icons. |
+| `design-review` | [#536](https://github.com/hyperlapse122/dotfiles/issues/536) | [pproenca/dot-skills@cf93c57c](https://github.com/pproenca/dot-skills/blob/cf93c57cac89d6fc3e4194686000411567f5caf3/skills/.curated/design-review/SKILL.md) | MIT | No scripts. Browser inspection. | Better-interface and interface-review cover it. |
+| `design-system` | [#529](https://github.com/hyperlapse122/dotfiles/issues/529) | [nextlevelbuilder/ui-ux-pro-max-skill@336a501b](https://github.com/nextlevelbuilder/ui-ux-pro-max-skill/blob/336a501bafa5d34c3d91f39b45d35636d410252b/.claude/skills/design-system/SKILL.md) | MIT | Bundles token and slide scripts. | Better-colors covers semantic tokens. |
+| `dxe-prototype-to-production` | [#529](https://github.com/hyperlapse122/dotfiles/issues/529) | [kemiljk/skills@ea8b3acc](https://github.com/kemiljk/skills/blob/ea8b3acc9cee36845db5a26bda24a49b09fcbc94/skills/dxe-prototype-to-production/SKILL.md) | MIT | No scripts. | The flow state inventory and harden cover recovery. |
+| `HIGAgentSkills` | [#534](https://github.com/hyperlapse122/dotfiles/issues/534) | [justinwetch/HIGAgentSkills@2206ff93](https://github.com/justinwetch/HIGAgentSkills/blob/2206ff935b4affa9ad249a5399a3e8e29f5f6edd/SKILL.md) | MIT | Bundles Python tooling and native capture. | The iOS guide, apple-design and mobile-lenses cover the test conditions. |
+| `impeccable` | [#534](https://github.com/hyperlapse122/dotfiles/issues/534), [#535](https://github.com/hyperlapse122/dotfiles/issues/535) | [pbakaus/impeccable@5b8a57f5](https://github.com/pbakaus/impeccable/blob/5b8a57f563a217cdae9328ffe7adaae972be7b5c/cursor-plugin/skills/impeccable/SKILL.md) | Apache-2.0 | Bundles scripts and directs tool use. | Design-lenses packages its references without the workflow. |
+| `modern-web-guidance` | [#529](https://github.com/hyperlapse122/dotfiles/issues/529) | [vercel-labs/agent-browser@e461e8e9](https://github.com/vercel-labs/agent-browser/blob/e461e8e92fc8b90d1952259f52b0351045ee6594/skill-data/modern-web-guidance/SKILL.md) | Apache-2.0 | No scripts. Directs `npx` and a browser CLI. | Web-lenses already packages modern web guidance. |
+| `playwright-cli` | [#529](https://github.com/hyperlapse122/dotfiles/issues/529) | [microsoft/playwright-cli@030f1f2d](https://github.com/microsoft/playwright-cli/blob/030f1f2d2e9462631507ec8a4957d79d5f9ae5c5/skills/playwright-cli/SKILL.md) | Apache-2.0 | No scripts. Browser CLI commands. | Existing toolchain-lenses reference. |
+| `principle-exhaust-the-design-space` | [#536](https://github.com/hyperlapse122/dotfiles/issues/536) | [cursor/plugins@572c1166](https://github.com/cursor/plugins/blob/572c11662fb2a377c3704d21a73bd0ab1034459f/pstack/skills/principle-exhaust-the-design-space/SKILL.md) | Unconfirmed | No scripts. | Installed through pstack. |
+| `rams` | [#536](https://github.com/hyperlapse122/dotfiles/issues/536) | [rams-design/rams-plugin@1a3b94d0](https://github.com/rams-design/rams-plugin/blob/1a3b94d0b44109c7e138f6724ccb6f23d5104f97/skills/rams/SKILL.md) | MIT | No scripts. Optional MCP server. | Better-accessibility covers keyboard access and focus. |
+| `refactoring-ui-skill` | [#536](https://github.com/hyperlapse122/dotfiles/issues/536) | [s0xDk/refactoring-ui-skill@48872143](https://github.com/s0xDk/refactoring-ui-skill/blob/48872143abb0a8feb6d9bf58e222afbd800210b0/SKILL.md) | File present, unclassified | No scripts. | License unclear. Existing layout and colorize references cover hierarchy. |
+| `shadcn` | [#529](https://github.com/hyperlapse122/dotfiles/issues/529) | [pproenca/dot-skills@cf93c57c](https://github.com/pproenca/dot-skills/blob/cf93c57cac89d6fc3e4194686000411567f5caf3/skills/.curated/shadcn/SKILL.md) | MIT | No scripts. shadcn CLI. | Same reason as the shadcn row above. |
+| `shadcn` | [#529](https://github.com/hyperlapse122/dotfiles/issues/529) | [shadcn-ui/ui@42c55c5e](https://github.com/shadcn-ui/ui/blob/42c55c5e1be513ae0229df1a328816b6bd116e62/skills/shadcn/SKILL.md) | MIT | Bundles one script. Directs the shadcn CLI and registry. | Design-lenses already gives the project’s own components and tokens precedence. |
+| `ui-design` | [#529](https://github.com/hyperlapse122/dotfiles/issues/529) | [uxpilot-ai/frontend-design-skill@bb66c42c](https://github.com/uxpilot-ai/frontend-design-skill/blob/bb66c42c14385784d196b8b5c833946f082957f0/skills/ui-design/SKILL.md) | Apache-2.0 | No scripts. External design service. | Existing layout and typeset references cover hierarchy and spacing. |
+| `ui-review` | [#536](https://github.com/hyperlapse122/dotfiles/issues/536) | [arla6ka/skills@1ce53044](https://github.com/arla6ka/skills/blob/1ce5304466db2ba47a7a7524603e86df77c702bd/skills/ui-review/SKILL.md) | MIT | No scripts. Project lint and screenshots. | Better-interface and interface-review cover it. |
+| `ui-styling` | [#529](https://github.com/hyperlapse122/dotfiles/issues/529) | [nextlevelbuilder/ui-ux-pro-max-skill@336a501b](https://github.com/nextlevelbuilder/ui-ux-pro-max-skill/blob/336a501bafa5d34c3d91f39b45d35636d410252b/.claude/skills/ui-styling/SKILL.md) | MIT | Bundles Python scripts and directs the shadcn CLI. | Matching the existing theme is already a design-lenses rule. |
+| `uizze-ui` | [#529](https://github.com/hyperlapse122/dotfiles/issues/529) | [uizze/uizze@92951233](https://github.com/uizze/uizze/blob/9295123326b889c968b5bea4913b99aef78cdc19/skills/uizze-ui/SKILL.md) | MIT | No scripts. Hosted MCP service and image generation. | Better-accessibility and web-lenses cover the keyboard and narrow width checks. |
+| `web-design-guidelines` | [#529](https://github.com/hyperlapse122/dotfiles/issues/529) | vercel-labs/agent-skills@434b7f91 | Unconfirmed at the reported commit | Not read. GitHub has no commit `434b7f91`. | Existing web-lenses reference at its own pin. |
+
+Issue #529 also names `screenshot` from danny.md. Its repository, commit and license
+could not be verified, so it is excluded.
+
+### Repeated candidates
+
+The decisions above stand for these candidates. Later revisions were not reread.
+
+| Candidate | Repository | New reports |
+| --- | --- | --- |
+| `accessibility-compliance` | wshobson/agents | [#529](https://github.com/hyperlapse122/dotfiles/issues/529), [#532](https://github.com/hyperlapse122/dotfiles/issues/532), [#535](https://github.com/hyperlapse122/dotfiles/issues/535) |
+| `accessibility-inspect` | AccessLint/claude-marketplace | [#529](https://github.com/hyperlapse122/dotfiles/issues/529) |
+| `accessibility` | addyosmani/web-quality-skills | [#529](https://github.com/hyperlapse122/dotfiles/issues/529) |
+| `adapt` | pbakaus/impeccable | [#529](https://github.com/hyperlapse122/dotfiles/issues/529), [#535](https://github.com/hyperlapse122/dotfiles/issues/535) |
+| `apple-design-skill` | dickwu/apple-design-skill | [#534](https://github.com/hyperlapse122/dotfiles/issues/534) |
+| `appllama-app-design-skill` | Appllama/appllama-skills | [#530](https://github.com/hyperlapse122/dotfiles/issues/530), [#532](https://github.com/hyperlapse122/dotfiles/issues/532), [#535](https://github.com/hyperlapse122/dotfiles/issues/535) |
+| `balise-ux-writing` | mrstev3n/balise-skills | [#529](https://github.com/hyperlapse122/dotfiles/issues/529), [#532](https://github.com/hyperlapse122/dotfiles/issues/532), [#535](https://github.com/hyperlapse122/dotfiles/issues/535) |
+| `better-accessibility` | jakubkrehel/skills | [#529](https://github.com/hyperlapse122/dotfiles/issues/529) |
+| `better-colors` | jakubkrehel/skills | [#529](https://github.com/hyperlapse122/dotfiles/issues/529) |
+| `better-interface` | jakubkrehel/skills | [#529](https://github.com/hyperlapse122/dotfiles/issues/529) |
+| `better-layout` | jakubkrehel/skills | [#529](https://github.com/hyperlapse122/dotfiles/issues/529) |
+| `better-writing` | jakubkrehel/skills | [#529](https://github.com/hyperlapse122/dotfiles/issues/529), [#532](https://github.com/hyperlapse122/dotfiles/issues/532) |
+| `brand-identity` | fatihaydost/brand-identity-skill | [#537](https://github.com/hyperlapse122/dotfiles/issues/537) |
+| `clarify` | pbakaus/impeccable | [#529](https://github.com/hyperlapse122/dotfiles/issues/529) |
+| `dxe-apple-native-ui` | kemiljk/skills | [#532](https://github.com/hyperlapse122/dotfiles/issues/532), [#534](https://github.com/hyperlapse122/dotfiles/issues/534) |
+| `dxe-interface-affordances` | kemiljk/skills | [#535](https://github.com/hyperlapse122/dotfiles/issues/535) |
+| `dxe-real-content-design` | kemiljk/skills | [#536](https://github.com/hyperlapse122/dotfiles/issues/536) |
+| `dxe-semantic-html-first` | kemiljk/skills | [#529](https://github.com/hyperlapse122/dotfiles/issues/529) |
+| `dxe` | kemiljk/skills | [#536](https://github.com/hyperlapse122/dotfiles/issues/536) |
+| `expo-native-ui` | expo/skills | [#530](https://github.com/hyperlapse122/dotfiles/issues/530) |
+| `expo-router` | expo/skills | [#530](https://github.com/hyperlapse122/dotfiles/issues/530) |
+| `expo-ui` | expo/skills | [#530](https://github.com/hyperlapse122/dotfiles/issues/530), [#532](https://github.com/hyperlapse122/dotfiles/issues/532) |
+| `harden` | pbakaus/impeccable | [#529](https://github.com/hyperlapse122/dotfiles/issues/529), [#532](https://github.com/hyperlapse122/dotfiles/issues/532), [#536](https://github.com/hyperlapse122/dotfiles/issues/536) |
+| `interaction-states` | batuhankarasakal/Skills | [#529](https://github.com/hyperlapse122/dotfiles/issues/529) |
+| `interface-design` | Dammyjay93/interface-design | [#536](https://github.com/hyperlapse122/dotfiles/issues/536) |
+| `interface-review` | jakubkrehel/skills | [#529](https://github.com/hyperlapse122/dotfiles/issues/529) |
+| `ios-taste` | pproenca/dot-skills | [#534](https://github.com/hyperlapse122/dotfiles/issues/534) |
+| `layout` | pbakaus/impeccable | [#536](https://github.com/hyperlapse122/dotfiles/issues/536) |
+| `mobile-android-design` | wshobson/agents | [#532](https://github.com/hyperlapse122/dotfiles/issues/532), [#535](https://github.com/hyperlapse122/dotfiles/issues/535) |
+| `mobile-ios-design` | wshobson/agents | [#532](https://github.com/hyperlapse122/dotfiles/issues/532), [#534](https://github.com/hyperlapse122/dotfiles/issues/534) |
+| `mobile-native` | emilkowalski/skills | [#529](https://github.com/hyperlapse122/dotfiles/issues/529) |
+| `platform-design` | nexu-io/openmotion | [#534](https://github.com/hyperlapse122/dotfiles/issues/534) |
+| `polish` | pbakaus/impeccable | [#536](https://github.com/hyperlapse122/dotfiles/issues/536) |
+| `react-native-architecture` | wshobson/agents | [#530](https://github.com/hyperlapse122/dotfiles/issues/530), [#535](https://github.com/hyperlapse122/dotfiles/issues/535) |
+| `react-native-best-practices` | callstackincubator/agent-skills | [#530](https://github.com/hyperlapse122/dotfiles/issues/530) |
+| `react-native-design` | wshobson/agents | [#530](https://github.com/hyperlapse122/dotfiles/issues/530) |
+| `react-native-skills` | vercel-labs/agent-skills | [#530](https://github.com/hyperlapse122/dotfiles/issues/530), [#535](https://github.com/hyperlapse122/dotfiles/issues/535) |
+| `responsive-design` | wshobson/agents | [#529](https://github.com/hyperlapse122/dotfiles/issues/529) |
+| `screen-reader-testing` | wshobson/agents | [#529](https://github.com/hyperlapse122/dotfiles/issues/529) |
+| `table-behaviors` | batuhankarasakal/Skills | [#529](https://github.com/hyperlapse122/dotfiles/issues/529) |
+| `typeset` | pbakaus/impeccable | [#529](https://github.com/hyperlapse122/dotfiles/issues/529), [#536](https://github.com/hyperlapse122/dotfiles/issues/536) |
+| `unslop` | heydamir/unslop | [#536](https://github.com/hyperlapse122/dotfiles/issues/536) |
+| `viewport-audit` | jakubkrehel/skills | [#536](https://github.com/hyperlapse122/dotfiles/issues/536) |
+| `visual-design-foundations` | wshobson/agents | [#536](https://github.com/hyperlapse122/dotfiles/issues/536) |
+| `wcag-audit-patterns` | wshobson/agents | [#529](https://github.com/hyperlapse122/dotfiles/issues/529) |

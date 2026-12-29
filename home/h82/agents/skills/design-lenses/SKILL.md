@@ -1,15 +1,15 @@
 ---
 name: design-lenses
-description: "Design or review interfaces and user flows, including screens, CLIs, prompts, and notifications. Read the relevant reference."
+description: "Design or review interfaces and user flows, including screens, CLIs, prompts, and notifications. Read every reference that applies."
 ---
 
 # Design Lenses
 
 The UX flow guide and the AI interaction rubric are maintained here. The other references come from impeccable
-(Apache-2.0, see `LICENSE` and `NOTICE.md`) and are installed unchanged. Read the lens that matches the
-work, apply it, then check the result against it before calling the work done.
+(Apache-2.0, see `LICENSE` and `NOTICE.md`) and are installed unchanged. Read every reference that
+matches the work, apply them, then check the result against each before calling the work done.
 
-## Pick the lens
+## Pick the references
 
 | Work | Read |
 | --- | --- |
@@ -25,7 +25,7 @@ work, apply it, then check the result against it before calling the work done.
 | Motion and transitions | `references/animate.md` |
 | Too loud | `references/quieter.md` |
 | Too bland | `references/bolder.md` |
-| Too much on screen | `references/distill.md` |
+| Too much on screen, or a setup step that may not be needed | `references/distill.md` |
 | Moments of character | `references/delight.md` |
 | Final pass before shipping | `references/polish.md` |
 | Errors, edge cases, long or missing data, i18n | `references/harden.md` |
@@ -44,6 +44,15 @@ whole screen, `better-interface` selects the relevant checks. For a single
 issue, go directly to `better-layout`, `better-typography`, `better-colors`,
 `better-ui`, `better-motion` or `better-accessibility`. Use
 `emilkowalski-motion` to tune an existing transition.
+
+## Small marks and illustration
+
+Judge a mark or icon at the smallest size the product shows it, beside its
+label, before refining the large version. The silhouette must identify it there
+in one color, and again on light and dark backgrounds. Remove a detail that
+closes up or turns into a dot. Keep detailed illustration on surfaces with room
+for it, and out of forms and dense task areas. For Apple app icons, also read
+the icon references in `apple-design`.
 
 ## Check the result
 
