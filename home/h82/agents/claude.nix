@@ -157,7 +157,6 @@ let
   deft = import ./deft-server.nix;
   elevenlabs = import ./elevenlabs-server.nix;
   jpiBrain = import ./jpi-brain-server.nix;
-  secondBrain = import ./second-brain-server.nix;
   exa = import ./exa-server.nix { inherit config; };
   context7 = import ./context7-server.nix { inherit config; };
   firecrawl = import ./firecrawl-server.nix { inherit config pkgs; };
@@ -197,13 +196,6 @@ let
           entries.jpi-brain = {
             type = "http";
             inherit (jpiBrain) url;
-          };
-          # No Authorization header either, so OAuth again, for the memory store
-          # the shared instructions use.
-          entries.second-brain = {
-            type = "http";
-            inherit (secondBrain) url;
-            alwaysLoad = true;
           };
           # headersHelper runs at each connection and prints the Authorization
           # header from the key file, so no key enters this file.

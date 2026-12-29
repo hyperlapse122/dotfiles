@@ -62,7 +62,6 @@ let
   deft = import ./deft-server.nix;
   elevenlabs = import ./elevenlabs-server.nix;
   jpiBrain = import ./jpi-brain-server.nix;
-  secondBrain = import ./second-brain-server.nix;
   exa = import ./exa-server.nix { inherit config; };
   context7 = import ./context7-server.nix { inherit config; };
   figma = import ./figma-server.nix { inherit config; };
@@ -115,15 +114,6 @@ let
           entries.jpi-brain = {
             type = "http";
             inherit (jpiBrain) url;
-          };
-          # No Authorization header either, so OAuth again, for the memory store
-          # the shared instructions use.
-          # direct exposure declares its tools to the model instead of reaching
-          # them through codemode.
-          entries.second-brain = {
-            type = "http";
-            inherit (secondBrain) url;
-            exposure = "direct";
           };
           # Pi runs a `!command` header value at each connection; the command
           # prints the Authorization value from the key file.

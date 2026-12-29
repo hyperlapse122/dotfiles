@@ -167,11 +167,6 @@ let
       type = "http";
       url = "https://brain.jpi.app/mcp";
     };
-    second-brain = {
-      type = "http";
-      url = "https://brain.h82.dev/mcp";
-      exposure = "direct";
-    };
     exa = {
       type = "http";
       url = known.exa.url;

@@ -193,10 +193,6 @@ let
           jpi-brain = {
             url = "https://brain.jpi.app/mcp";
           };
-          second-brain = {
-            url = "https://brain.h82.dev/mcp";
-            omit_tools_from = [ "deferred" ];
-          };
           exa = {
             url = servers.exa.url;
             http_headers_helper = servers.exa.claudeHeaders;
@@ -531,7 +527,7 @@ pkgs.runCommand "codex-tests"
                             capture_output=True, text=True)
     assert result.returncode == 0, result.stderr
     for name in ("node_repl", "fff", "simlock", "decide", "firecrawl", "deft", "elevenlabs", "jpi-brain",
-                 "second-brain", "exa", "context7", "figma"):
+                 "exa", "context7", "figma"):
         assert name in result.stdout, (name, result.stdout)
     document = tomllib.loads(config.read_text())
     for name in ("exa", "context7"):

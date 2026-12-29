@@ -157,7 +157,6 @@ let
   deft = import ./deft-server.nix;
   elevenlabs = import ./elevenlabs-server.nix;
   jpiBrain = import ./jpi-brain-server.nix;
-  secondBrain = import ./second-brain-server.nix;
   exa = import ./exa-server.nix { inherit config; };
   context7 = import ./context7-server.nix { inherit config; };
   figma = import ./figma-server.nix { inherit config; };
@@ -210,10 +209,6 @@ let
             jpi-brain = {
               inherit (jpiBrain) url;
             };
-            second-brain = {
-              inherit (secondBrain) url;
-            }
-            // alwaysLoad;
             exa = {
               inherit (exa) url;
               http_headers_helper = "${bearer.claudeHeaders "exa" exa}";
