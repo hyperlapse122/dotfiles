@@ -10,6 +10,8 @@ cannot be rescued by layout or copy.
 - Find the shortest path to that outcome. Every extra step, choice, setting, or
   confirmation must earn its place by preventing a real mistake or answering a
   real need; otherwise remove it.
+- When a setting needs no decision from the person, choose the value and remove
+  the whole path: its menu entry, form, success message, and failure message.
 - Default to the common case. Put rare options behind the common path, not in
   front of it.
 
@@ -34,6 +36,13 @@ when the target or consequences change.
 For approvals, compare the current target and revision with the preview at
 commit time. If either changed, show the difference and request a fresh
 decision. Test undo after a later edit so it cannot silently overwrite that edit.
+
+For a connection to a device or service, list discovering, selecting,
+confirming, cancelling, disconnecting, and retrying as separate events. Bind a
+confirmation to the current connection, and drop it when that connection ends.
+Do not promise that cancelling reverses an effect that already happened
+elsewhere. Tie each status to an event you can observe: sent, saved on this
+device, and confirmed by the other side are different states.
 
 ## 3. Structure what they see
 
@@ -69,7 +78,15 @@ across sorts. Clear stale rows when access or account changes. Test a missing
 value beside zero and a long name beside the row action. For charts, label
 the unit, period and denominator before comparing rates or funnel stages.
 
-## 5. Command-line and prompt flows
+## 5. Compare alternatives
+
+When the structure is undecided, sketch two or three options that differ in
+how the task proceeds, not in styling. Run the same tasks through each, with
+the same realistic content, one interrupted action, and one delayed result.
+Drop any option that depends on data the product does not have. Choose a
+structure before mixing in parts of the others, then check the build itself.
+
+## 6. Command-line and prompt flows
 
 The same rules apply to a CLI, an interactive prompt, or a notification:
 

@@ -3,6 +3,7 @@ import hashlib
 import json
 import os
 from pathlib import Path
+import re
 import subprocess
 import sys
 import tempfile
@@ -39,7 +40,7 @@ DESIGN_HEADING = '# Design skills'
 # files and cannot say which sentence changed.
 DESIGN_RULES = [
     '- Before you design, build, restyle, or review a user interface, identify every design area the task '
-    'involves.',
+    'involves. Read the lenses that apply first, then search Deft.',
     '- For each area, run multiple Deft MCP `search_skills` queries using different terms and synonyms. '
     'Keep searching across all areas after the first match.',
     '- Combine the results and remove duplicates by `pathSlug`. Read every relevant skill with `get_skill`, '
@@ -53,7 +54,7 @@ DESIGN_RULES = [
     '- Use a skill for the current session only.',
     '- Never run `npx skills add` or any other install command for a skill, and never run a script that a skill '
     'bundles.',
-    '- When a skill proved useful, search the open issues of `hyperlapse122/dotfiles` for it first, then add the '
+    '- When a skill gave guidance that changed the work and that no installed lens or skill already covers, search the open issues of `hyperlapse122/dotfiles` for it first, then add the '
     'facts as a comment on a matching issue or open a new issue with the facts in its body, passing '
     '`--repo hyperlapse122/dotfiles` to every `gh` command so nothing lands in the project you are working in, '
     'and open no pull request for the skill.',
@@ -64,19 +65,48 @@ DESIGN_RULES = [
 ]
 
 
-def check_design_rules(text):
+LENS_HEADING = '# Lenses'
+LENS_RULES = [
+    '- Before you plan, change, or review anything, compare the task with every lens below. Open each '
+    'installed lens skill that applies, with no limit on how many, and compare again when the task grows.',
+    '- `design-lenses`: any interface or user flow, including screens, CLIs, prompts, and notifications.',
+    '- `mobile-lenses`: iOS, Android, SwiftUI, Jetpack Compose, Expo, and React Native.',
+    '- `web-lenses`: HTML, CSS, browser JavaScript, React, and browser tests.',
+    '- `writing-lenses`: interface copy, documents, commit and pull request text, and every Korean text '
+    'you deliver.',
+    '- `engineering-lenses`: library documentation lookup, CLI design, refactoring, and tests.',
+    '- `service-lenses`: Redis, Kafka, Hono, NestJS, FastMCP, the MCP SDK, and A2UI.',
+    '- `platform-lenses`: AWS storage, Cloudflare, GitLab CI, Flux, Docker, Terraform, and Grafana.',
+    '- `toolchain-lenses`: Gradle, .NET, Dart, Flutter, CUDA, and Playwright CLI.',
+    '- In each open lens, read every reference that matches the task, and the other lenses and installed '
+    'skills it names for that work. Leave the rest unread.',
+    '- Name the lenses you applied in your final reply. Leave out `writing-lenses`, which you apply '
+    'silently.',
+]
+
+
+def check_section(text, heading_line, rules):
     lines = text.splitlines()
-    assert lines.count(DESIGN_HEADING) == 1, 'the Design skills heading is missing or repeated'
-    heading = lines.index(DESIGN_HEADING)
+    assert lines.count(heading_line) == 1, heading_line + ' is missing or repeated'
+    heading = lines.index(heading_line)
     section = []
     for line in lines[heading + 1:]:
         if line.startswith('# '):
             break
         if line.strip():
             section.append(line)
-    assert section == DESIGN_RULES, 'the Design skills section differs from its rules'
-    for rule in DESIGN_RULES:
-        assert text.count(rule) == 1, 'a Design skills rule is missing or repeated'
+    assert section == rules, heading_line + ' differs from its rules'
+    for rule in rules:
+        assert text.count(rule) == 1, 'a rule of ' + heading_line + ' is missing or repeated'
+
+
+def check_design_rules(text):
+    check_section(text, DESIGN_HEADING, DESIGN_RULES)
+
+
+def check_lens_coverage(text, installed):
+    named = re.findall(r'^- `([a-z-]+-lenses)`:', text, re.MULTILINE)
+    assert sorted(named) == sorted(installed), f'the Lenses section names {named}, installed are {installed}'
 
 
 def check_design_rule_mutations(text):
@@ -118,6 +148,7 @@ def exercise(template, helper, renderer, kind, receipts):
             assert ('@~/.claude/pstack-models.md' in text) == (harness == 'claude'), harness
             assert ("# pstack model configuration" in text) == (harness == "codex"), harness
             assert "session hook:" not in text
+            check_section(text, LENS_HEADING, LENS_RULES)
             check_design_rules(text)
             check_design_rule_mutations(text)
             check_receipt(text, receipts, kind, harness)
@@ -155,6 +186,7 @@ def main():
                 assert destination.is_file() and not destination.is_symlink()
                 assert destination.stat().st_size > 0
                 receipt(body(home, harness), receipts, entry['kind'], harness)
+                check_lens_coverage(body(home, harness), entry['lenses'])
             sheet = Path(entry["sheet"]).read_text()
             codex = body(home, "codex")
             models = codex[codex.index("# pstack model configuration"):]

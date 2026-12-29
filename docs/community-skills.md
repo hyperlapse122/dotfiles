@@ -49,7 +49,7 @@ The project’s own design system and writing rules take precedence. Balise desc
 ## How a skill gets here
 
 1. An agent doing design work in any project finds a skill through Deft, reads it with `get_skill`, and uses it for that session only.
-2. If the skill helped, the agent searches the open issues of this repository for it, then comments on a match or opens one issue. The issue states the source repository and exact commit, the skill name and path, the license status, whether the skill bundles scripts or directs network or tool use, and why it helped. Agents open no registry pull request and run no install command.
+2. If the skill gave guidance that changed the work and that no installed lens or skill already covers, the agent searches the open issues of this repository for it, then comments on a match or opens one issue. The issue states the source repository and exact commit, the skill name and path, the license status, whether the skill bundles scripts or directs network or tool use, and why it helped. Agents open no registry pull request and run no install command.
 3. You read the issue and decide whether to admit the skill. A skill with no license, with bundled scripts, or with network or tool directions can be admitted when you judge it acceptable.
 4. You add one entry, check the pinned commit, and switch each host.
 

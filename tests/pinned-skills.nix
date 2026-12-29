@@ -31,6 +31,20 @@ let
     "expo-animation"
     "expo-router"
     "expo-data-fetching"
+    "swiftui-pro"
+    "swiftui-ui-patterns"
+    "swiftui-liquid-glass"
+    "swiftui-performance-audit"
+    "compose-state-and-effects"
+    "compose-component-design"
+    "compose-animations"
+    "compose-focus-navigation"
+    "compose-ui-testing-patterns"
+    "compose-performance"
+    "jetpack-compose-performance"
+    "adaptive"
+    "edge-to-edge"
+    "navigation-3"
   ];
 
   # design-lenses references written in this repository rather than taken from impeccable.
