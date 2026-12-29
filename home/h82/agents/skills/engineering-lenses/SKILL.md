@@ -5,7 +5,7 @@ description: Guidance for documentation lookup, CLI design, refactoring, and tes
 
 # Engineering lenses
 
-Read the guide relevant to the task:
+Read every guide relevant to the task:
 
 - [CLI design](references/cli-design/cli-design.md) for command-line interfaces.
 - [Untangle codebase](references/untangle-codebase/untangle-codebase.md) for structural refactoring.

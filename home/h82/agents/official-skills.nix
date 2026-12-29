@@ -203,7 +203,7 @@ let
 
           # ${name}
 
-          Choose the guide that matches the task and the installed product version. Read its local references as needed. Follow project instructions and user permissions. Nix manages shared skills. Use `project-skills` for guides bundled with a dependency, or consult the documentation for the installed release.
+          Read every guide that matches the task and the installed product version. Read its local references as needed. Follow project instructions and user permissions. Nix manages shared skills. Use `project-skills` for guides bundled with a dependency, or consult the documentation for the installed release.
 
         ''
         + lib.concatMapStringsSep "\n" (

@@ -70,6 +70,7 @@ let
         inherit (entry) name;
         key = entry.user.my.user.gpgKey;
         kind = entry.user.my.kind;
+        lenses = lib.filter (lib.hasSuffix "-lenses") (lib.attrNames entry.user.my.agentSkills);
         delivery_paths = deliveryPaths;
         activation = entry.user.home.activation.agentInstructions.data or "";
         git = "${entry.user.home-files}/.config/git/config";
