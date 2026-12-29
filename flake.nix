@@ -87,6 +87,23 @@
       url = "github:caldoai/skills/d5b68dace378219890d821adb3685538e2c69b04";
       flake = false;
     };
+    # The 2.0.0 tag nests a second copy of the skill inside itself.
+    swiftui-pro-skill = {
+      url = "github:twostraws/SwiftUI-Agent-Skill/f2920b63995263f57b3e198674e89a602efba6d2";
+      flake = false;
+    };
+    dimillian-skills = {
+      url = "github:Dimillian/Skills/05ba982bfeb0d77d3c97d4542b0ee15034d05f84";
+      flake = false;
+    };
+    chrisbanes-skills = {
+      url = "github:chrisbanes/skills/2026.12.28";
+      flake = false;
+    };
+    android-skills = {
+      url = "github:android/skills/v1.0.29";
+      flake = false;
+    };
     impeccable = {
       url = "github:pbakaus/impeccable/skill-v4.13.20";
       flake = false;

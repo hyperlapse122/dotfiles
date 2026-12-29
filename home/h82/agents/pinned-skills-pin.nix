@@ -145,6 +145,93 @@
             "prune-tests"
           ];
     }
+    {
+      input = "swiftui-pro-skill";
+      ref = "f2920b63995263f57b3e198674e89a602efba6d2";
+      expectedRev = "f2920b63995263f57b3e198674e89a602efba6d2";
+      skills = [
+        {
+          name = "swiftui-pro";
+          path = "swiftui-pro";
+          license = "LICENSE";
+          mobile = true;
+        }
+      ];
+    }
+    {
+      input = "dimillian-skills";
+      ref = "05ba982bfeb0d77d3c97d4542b0ee15034d05f84";
+      expectedRev = "05ba982bfeb0d77d3c97d4542b0ee15034d05f84";
+      skills =
+        map
+          (name: {
+            inherit name;
+            path = name;
+            license = "LICENSE";
+            mobile = true;
+          })
+          [
+            "swiftui-ui-patterns"
+            "swiftui-liquid-glass"
+            "swiftui-performance-audit"
+          ];
+    }
+    {
+      input = "chrisbanes-skills";
+      ref = "2026.12.28";
+      expectedRev = "bc640cd950632ed4119c2e8762692adea8383c7b";
+      # The six link to one another by relative path.
+      skills =
+        map
+          (name: {
+            inherit name;
+            path = "skills/${name}";
+            license = "LICENSE";
+            mobile = true;
+          })
+          [
+            "compose-state-and-effects"
+            "compose-component-design"
+            "compose-animations"
+            "compose-focus-navigation"
+            "compose-ui-testing-patterns"
+            "compose-performance"
+          ];
+    }
+    {
+      input = "android-skills";
+      ref = "v1.0.29";
+      expectedRev = "c3391a1fd07434c7d4e4b34838cbca26e5f569d0";
+      skills =
+        map
+          (
+            skill:
+            skill
+            // {
+              license = "LICENSE.txt";
+              mobile = true;
+            }
+          )
+          [
+            {
+              name = "jetpack-compose-performance";
+              path = "jetpack-compose/jetpack-compose-performance";
+            }
+            {
+              name = "adaptive";
+              path = "jetpack-compose/adaptive";
+            }
+            {
+              name = "edge-to-edge";
+              path = "system/edge-to-edge";
+            }
+            # adaptive requires Navigation 3 and sends agents to this one.
+            {
+              name = "navigation-3";
+              path = "navigation/navigation-3";
+            }
+          ];
+    }
   ];
 
   # impeccable contributes its lens references, from the tree its build

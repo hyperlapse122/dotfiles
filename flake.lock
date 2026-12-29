@@ -1,5 +1,22 @@
 {
   "nodes": {
+    "android-skills": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1798122932,
+        "narHash": "sha256-m973/W0HDFTNui1aUeEtNLDBF0JQ74RGSI4bPRf6Ht8=",
+        "owner": "android",
+        "repo": "skills",
+        "rev": "c3391a1fd07434c7d4e4b34838cbca26e5f569d0",
+        "type": "github"
+      },
+      "original": {
+        "owner": "android",
+        "ref": "v1.0.29",
+        "repo": "skills",
+        "type": "github"
+      }
+    },
     "anthropic-skills": {
       "flake": false,
       "locked": {
@@ -51,6 +68,23 @@
         "type": "github"
       }
     },
+    "chrisbanes-skills": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1798451341,
+        "narHash": "sha256-U3SVq6BlrIVhxhaWmDoTSpvuOZn+Pjbbn1goSJTKgGA=",
+        "owner": "chrisbanes",
+        "repo": "skills",
+        "rev": "bc640cd950632ed4119c2e8762692adea8383c7b",
+        "type": "github"
+      },
+      "original": {
+        "owner": "chrisbanes",
+        "ref": "2026.12.28",
+        "repo": "skills",
+        "type": "github"
+      }
+    },
     "crane": {
       "locked": {
         "lastModified": 1789760033,
@@ -63,6 +97,23 @@
       "original": {
         "owner": "ipetkov",
         "repo": "crane",
+        "type": "github"
+      }
+    },
+    "dimillian-skills": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1774798080,
+        "narHash": "sha256-7LzBhq/G3kH1O5L/D/0RVhoZAoklt6bP9AHJjY0owo0=",
+        "owner": "Dimillian",
+        "repo": "Skills",
+        "rev": "05ba982bfeb0d77d3c97d4542b0ee15034d05f84",
+        "type": "github"
+      },
+      "original": {
+        "owner": "Dimillian",
+        "repo": "Skills",
+        "rev": "05ba982bfeb0d77d3c97d4542b0ee15034d05f84",
         "type": "github"
       }
     },
@@ -381,8 +432,11 @@
     },
     "root": {
       "inputs": {
+        "android-skills": "android-skills",
         "anthropic-skills": "anthropic-skills",
         "caldo-skills": "caldo-skills",
+        "chrisbanes-skills": "chrisbanes-skills",
+        "dimillian-skills": "dimillian-skills",
         "disko": "disko",
         "expo-skills": "expo-skills",
         "home-manager": "home-manager",
@@ -398,6 +452,7 @@
         "playwright-best-practices-skill": "playwright-best-practices-skill",
         "pstack-plugin": "pstack-plugin",
         "sops-nix": "sops-nix",
+        "swiftui-pro-skill": "swiftui-pro-skill",
         "ux-writing-skill": "ux-writing-skill",
         "vercel-agent-skills": "vercel-agent-skills"
       }
@@ -440,6 +495,23 @@
       "original": {
         "owner": "Mic92",
         "repo": "sops-nix",
+        "type": "github"
+      }
+    },
+    "swiftui-pro-skill": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1793033598,
+        "narHash": "sha256-HOEP7KiY3gQRuE1ttj55BzuXBzV1ksn5UYRm54bV5HA=",
+        "owner": "twostraws",
+        "repo": "SwiftUI-Agent-Skill",
+        "rev": "f2920b63995263f57b3e198674e89a602efba6d2",
+        "type": "github"
+      },
+      "original": {
+        "owner": "twostraws",
+        "repo": "SwiftUI-Agent-Skill",
+        "rev": "f2920b63995263f57b3e198674e89a602efba6d2",
         "type": "github"
       }
     },

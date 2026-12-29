@@ -250,3 +250,32 @@ The decisions above stand for these candidates. Later revisions were not reread.
 | `viewport-audit` | jakubkrehel/skills | [#536](https://github.com/hyperlapse122/dotfiles/issues/536) |
 | `visual-design-foundations` | wshobson/agents | [#536](https://github.com/hyperlapse122/dotfiles/issues/536) |
 | `wcag-audit-patterns` | wshobson/agents | [#529](https://github.com/hyperlapse122/dotfiles/issues/529) |
+
+## Native app skills, 2026-12-29
+
+At the owner's request, `mobile-lenses` gained 14 upstream references for SwiftUI
+and Jetpack Compose. The [registry](../home/h82/agents/pinned-skills-pin.nix) pins
+them, and the build copies each repository's license beside its files. None
+bundles a script. `navigation-3` and `adaptive` mention `android skills add`, and
+one Navigation 3 recipe mentions `brew install`. The router tells agents not to
+run a command that installs a skill.
+
+| Skills | Source | License | Why |
+| --- | --- | --- | --- |
+| `swiftui-pro` | [twostraws/SwiftUI-Agent-Skill@f2920b63](https://github.com/twostraws/SwiftUI-Agent-Skill/tree/f2920b63995263f57b3e198674e89a602efba6d2/swiftui-pro) | MIT | Reviews SwiftUI code for current APIs, data flow, accessibility, localization and resizing. The 2.0.0 tag nests a second copy of the skill, so the pin is a later commit. |
+| `swiftui-ui-patterns`, `swiftui-liquid-glass`, `swiftui-performance-audit` | [Dimillian/Skills@05ba982b](https://github.com/Dimillian/Skills/tree/05ba982bfeb0d77d3c97d4542b0ee15034d05f84/) | MIT | Cover building views, Liquid Glass with a fallback, and profiling. Upstream has no tag. |
+| `compose-state-and-effects`, `compose-component-design`, `compose-animations`, `compose-focus-navigation`, `compose-ui-testing-patterns`, `compose-performance` | [chrisbanes/skills@bc640cd9](https://github.com/chrisbanes/skills/tree/bc640cd950632ed4119c2e8762692adea8383c7b/skills) | Apache-2.0 | Six short guides that link to one another. The pin is the 2026.12.28 tag. |
+| `jetpack-compose-performance`, `adaptive`, `edge-to-edge`, `navigation-3` | [android/skills@c3391a1f](https://github.com/android/skills/tree/c3391a1fd07434c7d4e4b34838cbca26e5f569d0/) | Apache-2.0 | Google’s guides for jank, large screens, insets and Navigation 3. The pin is the v1.0.29 tag. |
+
+These were found in the same search and left out. The decision rests on their
+license, file list and descriptions, not on a full reading.
+
+| Candidate | Reason |
+| --- | --- |
+| `AvdLee/SwiftUI-Agent-Skill` | Covers the same ground as the SwiftUI set and bundles 13 scripts. |
+| `dpearson2699/swift-ios-skills` | Uses the PolyForm Perimeter license, which limits use in competing products. |
+| `charliesbot/android-design` | Has no license. |
+| `skydoves/compose-performance-skills` | Splits Compose performance into 26 skills. The two pinned guides cover that topic. |
+| `aldefy/compose-skill`, `Meet-Miyani/compose-skill`, `new-silvermoon/awesome-android-agent-skills` | Broad Compose or Android collections that overlap the pinned guides. |
+| `android/skills` migration guides | Cover one-time moves from XML views and from Material 2. The Material 2 guide bundles a script. |
+| `swiftui-view-refactor`, `swift-concurrency-expert` from `Dimillian/Skills` | Overlap the view structure and concurrency rules in `swiftui-pro`. |
