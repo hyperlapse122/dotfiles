@@ -398,6 +398,13 @@ let
       (check (routingTable ? "docker.io" && !(routingTable ? "https://index.docker.io/v1/"))
         "${entry.name}: the credential helper must route docker.io and no longer the Docker Hub index alias"
       )
+      (check (
+        lib.mapAttrs (_: route: baseNameOf route.secret) (removeAttrs routingTable [ "docker.io" ]) == {
+          "ghcr.io" = "github_container_token";
+          "registry.gitlab.com" = "gitlab_container_token";
+          "registry.jpi.app" = "jpi_container_token";
+        }
+      ) "${entry.name}: the credential helper must read the container tokens")
       (check (lib.elem "sccache" pnames) "${entry.name}: sccache must be installed")
       (check
         (

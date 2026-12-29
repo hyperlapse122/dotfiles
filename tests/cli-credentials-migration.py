@@ -73,7 +73,11 @@ with tempfile.TemporaryDirectory() as directory:
     encrypt_legacy(json.dumps(expected).encode(), legacy, recipients)
 
     # The expected split is independent of the manifest used by the tool.
-    git_fields = {"github_token", "gitlab_token", "jpi_token"}
+    git_fields = {
+        "github_token", "gitlab_token", "jpi_token",
+        "github_package_token", "gitlab_package_token", "jpi_package_token",
+        "github_container_token", "gitlab_container_token", "jpi_container_token",
+    }
     git = "git-hosting.yaml"
     services = "provider-services.yaml"
 

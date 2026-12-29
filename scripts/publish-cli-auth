@@ -4,8 +4,11 @@ import argparse
 import json
 import os
 from pathlib import Path
+import re
 import sys
 import tempfile
+
+NPM_REGISTRIES = '@NPM_REGISTRIES@'
 
 
 def token(source, name):
@@ -13,6 +16,25 @@ def token(source, name):
     if not value or len(value) > 8192 or any(c.isspace() or ord(c) < 32 for c in value):
         raise ValueError('invalid token')
     return value
+
+
+def npmrc(path, source):
+    """Put our token lines first and keep every other line of path byte for byte."""
+    registries = json.loads(Path(NPM_REGISTRIES).read_text())
+    managed = []
+    for host, registry in registries.items():
+        value = token(source, registry['token'])
+        # npm expands ${} and cuts a value at ; or #.
+        if not re.fullmatch(r'[A-Za-z0-9._~+/=-]+', value):
+            raise ValueError('invalid token')
+        managed.append(f"//{host}{registry['path']}:_authToken={value}\n".encode())
+    # npm prefers the most specific path, so a stale longer key would win.
+    hosts = '|'.join(map(re.escape, registries))
+    stale = re.compile(rf'''\s*["']?//(?:{hosts})(?:/[^=]*)?:_authToken["']?\s*(?:=|$)'''.encode())
+    current = path.read_bytes() if path.exists() else b''
+    if b'\0' in current:
+        raise ValueError('npmrc is not a text file')
+    return b''.join(managed + [line for line in current.splitlines(keepends=True) if not stale.match(line)])
 
 
 def private_directory(path):
@@ -45,22 +67,23 @@ def publish(source, home, github_user, gitlab_user, jpi_user):
         },
     }
     # JSON is valid YAML for both CLIs and escapes every substituted value.
-    rendered = [(home / '.config' / name, json.dumps(data, indent=2) + '\n')
+    rendered = [(home / '.config' / name, (json.dumps(data, indent=2) + '\n').encode())
                 for name, data in configs.items()]
-    for _, text in rendered:
-        json.loads(text)
+    # A symlinked ~/.npmrc becomes a regular file with the same settings; its target is not written.
+    rendered.append((home / '.npmrc', npmrc(home / '.npmrc', source)))
     private_directory(home / '.config')
     staged = []
     try:
-        for destination, text in rendered:
-            private_directory(destination.parent)
-            if not destination.is_symlink() and destination.exists() and destination.read_text() == text:
+        for destination, content in rendered:
+            if destination.parent != home:
+                private_directory(destination.parent)
+            if not destination.is_symlink() and destination.exists() and destination.read_bytes() == content:
                 destination.chmod(0o600)
                 continue
             fd, temporary = tempfile.mkstemp(prefix='.auth-', dir=destination.parent)
             staged.append((Path(temporary), destination))
-            with os.fdopen(fd, 'w') as stream:
-                stream.write(text)
+            with os.fdopen(fd, 'wb') as stream:
+                stream.write(content)
                 stream.flush()
                 os.fsync(stream.fileno())
         for temporary, destination in staged:
@@ -84,7 +107,7 @@ def main():
         publish(args.source, args.home, args.github_user, args.gitlab_user, args.jpi_user)
     except (OSError, ValueError):
         # Never include exception values: they may contain decrypted material.
-        print('CLI authentication publication failed; check secret files and home permissions.', file=sys.stderr)
+        print('CLI authentication publication failed; check secret files, ~/.npmrc, and home permissions.', file=sys.stderr)
         return 1
     return 0
 

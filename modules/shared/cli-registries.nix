@@ -7,15 +7,15 @@
 {
   "ghcr.io" = {
     username = users.github;
-    secret = "${dir}/github_token";
+    secret = "${dir}/github_container_token";
   };
   "registry.gitlab.com" = {
     username = users.gitlab;
-    secret = "${dir}/gitlab_token";
+    secret = "${dir}/gitlab_container_token";
   };
   "registry.jpi.app" = {
     username = users.jpi;
-    secret = "${dir}/jpi_token";
+    secret = "${dir}/jpi_container_token";
   };
   "docker.io" = {
     username = users.docker;

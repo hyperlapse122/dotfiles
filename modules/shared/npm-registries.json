@@ -1,0 +1,5 @@
+{
+  "npm.pkg.github.com": { "path": "/", "token": "github_package_token" },
+  "gitlab.com": { "path": "/api/v4/", "token": "gitlab_package_token" },
+  "git.jpi.app": { "path": "/api/v4/", "token": "jpi_package_token" }
+}

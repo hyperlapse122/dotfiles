@@ -78,9 +78,12 @@ in
   } "synthetic-models-watch" ../scripts/synthetic-models-watch ./test_synthetic_models_watch.py;
   # Drives the packaged helper, so a package that lost nokogiri from its
   # interpreter fails here rather than in the update workflow.
-  publish-cli-auth =
-    pythonScriptCheck "publish-cli-auth" ../scripts/publish-cli-auth
-      ./test_publish_cli_auth.py;
+  publish-cli-auth = pythonScriptCheckWith {
+    setup = ''
+      mkdir -p modules/shared
+      cp ${../modules/shared/npm-registries.json} modules/shared/npm-registries.json
+    '';
+  } "publish-cli-auth" ../scripts/publish-cli-auth ./test_publish_cli_auth.py;
   docker-credential-sops =
     pythonScriptCheck "docker-credential-sops" ../scripts/docker-credential-sops
       ./test_docker_credential_sops.py;

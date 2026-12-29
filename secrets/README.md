@@ -60,8 +60,10 @@ file is a flat YAML map of strings.
 
 | Encrypted file | Field | Consumer |
 | --- | --- | --- |
-| `git-hosting.yaml` | `github_token` | GitHub CLI and registry credential helper |
-| `git-hosting.yaml` | `gitlab_token`, `jpi_token` | GitLab CLI and registry credential helper |
+| `git-hosting.yaml` | `github_token` | GitHub CLI |
+| `git-hosting.yaml` | `gitlab_token`, `jpi_token` | GitLab CLI |
+| `git-hosting.yaml` | `github_package_token`, `gitlab_package_token`, `jpi_package_token` | npm registries, through `~/.npmrc` and the Yarn plugin |
+| `git-hosting.yaml` | `github_container_token`, `gitlab_container_token`, `jpi_container_token` | Container registry credential helper |
 | `docker-registry.yaml` | `docker_token` | Docker Hub registry helper, NixOS opt-in |
 | `provider-services.yaml` | `tokscale_token` | Tokscale wrapper |
 | `provider-services.yaml` | `exa_api_key` | Exa MCP server, sent as a Bearer token |
@@ -72,16 +74,42 @@ file is a flat YAML map of strings.
 | `provider-services.yaml` | `opencode_go_api_key` | pi, read at run time by a command in `~/.pi/agent/auth.json` |
 
 NixOS uses sops-nix to publish enabled fields to `/run/secrets/cli-auth/<field>`
-and writes the user-owned, writable gh and glab configuration after decryption.
+and writes the user-owned, writable gh, glab, and npm configuration after decryption.
 The production profile enables the shared fields. Darwin stages those
 fields before Home Manager changes links, then publishes them
-to `~/.local/state/cli-auth/<field>` and writes the gh and glab configuration
+to `~/.local/state/cli-auth/<field>` and writes the gh, glab, and npm configuration
 after link generation. On NixOS, `my.cliAuth.enableDockerToken` enables
 publication from `secrets/docker-registry.yaml` to
 `/run/secrets/cli-auth/docker_token` once the ciphertext is provisioned.
 
-pi reads the published OpenCode Go key. For registry pulls, `github_token` needs `read:packages` or
-`write:packages`, and `gitlab_token` needs `read_registry` or `write_registry`.
+pi reads the published OpenCode Go key.
+
+Each Git host has one token per use. Give each token only these scopes:
+
+| Field | Scopes |
+| --- | --- |
+| `github_token` | `repo`, `workflow`, `gist`, `read:org`, `project`, `notifications` |
+| `github_package_token`, `github_container_token` | `read:packages` on a classic personal access token |
+| `gitlab_token`, `jpi_token` | `api`, `write_repository` |
+| `gitlab_package_token`, `jpi_package_token` | `read_api` |
+| `gitlab_container_token`, `jpi_container_token` | `read_registry` |
+
+The package and container tokens are read-only. Publishing a package or pushing an
+image needs a separate token.
+
+The [npm registry table](../modules/shared/npm-registries.json) maps each npm host to
+its package token. Activation puts one `:_authToken` line per host at the top of
+`~/.npmrc`, removes every other `:_authToken` line for those hosts, and keeps the
+remaining lines. If `~/.npmrc` is a symlink, a regular file with the same settings
+replaces it and the target stays unchanged. npm and pnpm read this file. Yarn 1 reads it
+too, but needs the exact registry path, so its GitLab requests stay unauthenticated.
+`pnpm login` writes pnpm's own `auth.ini`, which overrides `~/.npmrc`.
+
+Yarn 4 does not read `~/.npmrc`. Home Manager links `~/.yarnrc.yml`, which loads a
+[plugin](../scripts/yarn-registry-auth.js) that reads the package token at run time and
+adds it to requests that have no authorization, so a project's `npmAuthToken` wins. The
+link is read-only, so `yarn npm login` and `yarn config set --home` cannot write to it.
+
 Public usernames live in [cli-accounts.nix](../modules/shared/cli-accounts.nix).
 
 #### Rotate or add a CLI credential
