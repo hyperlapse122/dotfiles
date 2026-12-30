@@ -80,6 +80,24 @@ let
   # Pins a crates.io crate and the Cargo.lock its .crate ships.
   crateRelease = releaseHelper "crate-release" ../scripts/crate-release;
 
+  # Pins a pub.dev application and the lock file of its runtime dependencies.
+  # It resolves them with the Dart SDK buildDartApplication compiles with.
+  pubRelease = pkgs.symlinkJoin {
+    name = "pub-release";
+    paths = [ (releaseHelper "pub-release" ../scripts/pub-release) ];
+    nativeBuildInputs = [ pkgs.makeWrapper ];
+    postBuild = ''
+      wrapProgram $out/bin/pub-release \
+        --prefix PATH : ${
+          pkgs.lib.makeBinPath [
+            pkgs.dart
+            pkgs.yq-go
+          ]
+        }
+    '';
+    meta.mainProgram = "pub-release";
+  };
+
   preztoRelease = (pythonHelper "prezto-release" ../scripts/prezto-release).overrideAttrs (old: {
     nativeBuildInputs = old.nativeBuildInputs ++ [ pkgs.makeWrapper ];
     installPhase = old.installPhase + ''
@@ -148,6 +166,7 @@ in
     claudeCodeRelease
     miseRelease
     crateRelease
+    pubRelease
     preztoRelease
     codexRelease
     nodeReplRelease

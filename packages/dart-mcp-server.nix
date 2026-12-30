@@ -1,19 +1,24 @@
 # The Dart and Flutter MCP server from pub.dev. `dart mcp-server` downloads
 # this package on first use and is not pinned, so harnesses run this build.
+# scripts/pub-release writes the release and lock files.
 { pkgs }:
 let
   inherit (pkgs) lib;
-  version = "1.2.2";
+  release = lib.importJSON ./dart-mcp-server-release.json;
+  archive = pkgs.fetchurl {
+    url = "https://pub.dev/api/archives/dart_mcp_server-${release.version}.tar.gz";
+    inherit (release) hash;
+  };
 in
 pkgs.buildDartApplication {
   pname = "dart-mcp-server";
-  inherit version;
+  inherit (release) version;
 
-  src = pkgs.fetchzip {
-    url = "https://pub.dev/api/archives/dart_mcp_server-${version}.tar.gz";
-    stripRoot = false;
-    hash = "sha256-5FWUIibZNQTtuJvGMFLGkly9QQoDvlyp5a3u0q9s99g=";
-  };
+  # A pub.dev archive has no top-level directory.
+  src = pkgs.runCommand "source" { } ''
+    mkdir "$out"
+    tar -xzf ${archive} -C "$out"
+  '';
 
   pubspecLock = lib.importJSON ./dart-mcp-server/pubspec.lock.json;
   dartEntryPoints."bin/dart-mcp-server" = "bin/dart_mcp_server.dart";

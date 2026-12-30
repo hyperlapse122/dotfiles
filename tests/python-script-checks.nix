@@ -69,6 +69,13 @@ in
     modules = [ ../scripts/release_pin.py ];
     nativeBuildInputs = [ pkgs.curl ];
   } "crate-release" ../scripts/crate-release ./test_crate_release.py;
+  pub-release = pythonScriptCheckWith {
+    modules = [ ../scripts/release_pin.py ];
+    nativeBuildInputs = [
+      pkgs.curl
+      pkgs.yq-go
+    ];
+  } "pub-release" ../scripts/pub-release ./test_pub_release.py;
   synthetic-models-watch = pythonScriptCheckWith {
     modules = [ ../scripts/catalog_snapshot.py ];
     setup = ''

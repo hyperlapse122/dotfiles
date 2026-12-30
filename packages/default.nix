@@ -35,6 +35,7 @@ in
   orca-release = agentTools.orcaRelease;
   npm-release = agentTools.npmRelease;
   crate-release = agentTools.crateRelease;
+  pub-release = agentTools.pubRelease;
   acpx = import ./acpx.nix { inherit pkgs; };
   tanstack-intent = import ./tanstack-intent.nix { inherit pkgs; };
   t3code-release = agentTools.t3codeRelease;

@@ -1,7 +1,7 @@
 {
   "packages": {
     "args": {
-      "dependency": "transitive",
+      "dependency": "direct main",
       "description": {
         "name": "args",
         "sha256": "d0481093c50b1da8910eb0bb301626d4d8eb7284aa739614d2b394ee09e3ea04",
@@ -11,7 +11,7 @@
       "version": "2.7.0"
     },
     "async": {
-      "dependency": "transitive",
+      "dependency": "direct main",
       "description": {
         "name": "async",
         "sha256": "e2eb0491ba5ddb6177742d2da23904574082139b07c1e33b8503b9f46f3e1a37",
@@ -21,7 +21,7 @@
       "version": "2.13.1"
     },
     "cli_util": {
-      "dependency": "transitive",
+      "dependency": "direct main",
       "description": {
         "name": "cli_util",
         "sha256": "71e43f1976c3eae2d9468a5b4d6600bf8cae61508b87f27fa1799228935d48ab",
@@ -41,7 +41,7 @@
       "version": "1.1.3"
     },
     "collection": {
-      "dependency": "transitive",
+      "dependency": "direct main",
       "description": {
         "name": "collection",
         "sha256": "2f5709ae4d3d59dd8f7cd309b4e023046b57d8a6c82130785d2b0e5868084e76",
@@ -81,7 +81,7 @@
       "version": "1.4.0"
     },
     "dart_mcp": {
-      "dependency": "transitive",
+      "dependency": "direct main",
       "description": {
         "name": "dart_mcp",
         "sha256": "852b51da915d679be8d051e2e3b6c68ed19fe685f1c676bb35272a2d73ceac7a",
@@ -101,7 +101,7 @@
       "version": "0.0.3"
     },
     "dds_service_extensions": {
-      "dependency": "transitive",
+      "dependency": "direct main",
       "description": {
         "name": "dds_service_extensions",
         "sha256": "afe0fce921953ac0c5bb276bccd7e36fa5035d7769567d122523fdd09beb4d03",
@@ -111,7 +111,7 @@
       "version": "2.1.0"
     },
     "devtools_shared": {
-      "dependency": "transitive",
+      "dependency": "direct main",
       "description": {
         "name": "devtools_shared",
         "sha256": "13df2c17d5f21dd7c92d08145386d45e1153364c04e531e994afb0ee7b67554b",
@@ -121,7 +121,7 @@
       "version": "13.1.0"
     },
     "dtd": {
-      "dependency": "transitive",
+      "dependency": "direct main",
       "description": {
         "name": "dtd",
         "sha256": "09ddb228b3d1478a093556357692a4c203ff4f9d5f8cda05dfdca0ff3fb7c5d3",
@@ -151,7 +151,7 @@
       "version": "2.2.0"
     },
     "file": {
-      "dependency": "transitive",
+      "dependency": "direct main",
       "description": {
         "name": "file",
         "sha256": "a3b4f84adafef897088c160faf7dfffb7696046cb13ae90b508c2cbc95d3b8d4",
@@ -161,7 +161,7 @@
       "version": "7.0.1"
     },
     "http": {
-      "dependency": "transitive",
+      "dependency": "direct main",
       "description": {
         "name": "http",
         "sha256": "79f17b885a65319586e991fd2a5adaf1cb5d42e2a5c284ed9eb214fb7fa0346c",
@@ -181,7 +181,7 @@
       "version": "4.1.3"
     },
     "json_rpc_2": {
-      "dependency": "transitive",
+      "dependency": "direct main",
       "description": {
         "name": "json_rpc_2",
         "sha256": "82dfd37d3b2e5030ae4729e1d7f5538cbc45eb1c73d618b9272931facac3bec1",
@@ -191,7 +191,7 @@
       "version": "4.1.0"
     },
     "lints": {
-      "dependency": "transitive",
+      "dependency": "direct main",
       "description": {
         "name": "lints",
         "sha256": "12f842a479589fea194fe5c5a3095abc7be0c1f2ddfa9a0e76aed1dbd26a87df",
@@ -211,7 +211,7 @@
       "version": "1.3.0"
     },
     "meta": {
-      "dependency": "transitive",
+      "dependency": "direct main",
       "description": {
         "name": "meta",
         "sha256": "307249ce4ff29d58a18e97f6345f539382eb9c9c29ecda628900f31de0443dd9",
@@ -221,7 +221,7 @@
       "version": "1.19.0"
     },
     "mime": {
-      "dependency": "transitive",
+      "dependency": "direct main",
       "description": {
         "name": "mime",
         "sha256": "bd47de35f07e27267e69c8c8b22edf9473bfee170a60d60fcc93730c5144b7f6",
@@ -231,7 +231,7 @@
       "version": "2.1.0"
     },
     "package_config": {
-      "dependency": "transitive",
+      "dependency": "direct main",
       "description": {
         "name": "package_config",
         "sha256": "f096c55ebb7deb7e384101542bfba8c52696c1b56fca2eb62827989ef2353bbc",
@@ -241,7 +241,7 @@
       "version": "2.2.0"
     },
     "path": {
-      "dependency": "transitive",
+      "dependency": "direct main",
       "description": {
         "name": "path",
         "sha256": "75cca69d1490965be98c73ceaea117e8a04dd21217b37b292c9ddbec0d955bc5",
@@ -261,7 +261,7 @@
       "version": "3.2.0"
     },
     "pool": {
-      "dependency": "transitive",
+      "dependency": "direct main",
       "description": {
         "name": "pool",
         "sha256": "4177f68c237ea2128d1bee66ac17b2ce05ba3dbaafcbdd54c5d40a39d0b6b11c",
@@ -271,7 +271,7 @@
       "version": "1.5.3"
     },
     "process": {
-      "dependency": "transitive",
+      "dependency": "direct main",
       "description": {
         "name": "process",
         "sha256": "4242ba3508d37e01808bdf71ad1d5bb93a8d671bf2e7450e6b1b353fb0808891",
@@ -321,7 +321,7 @@
       "version": "1.12.2"
     },
     "stream_channel": {
-      "dependency": "transitive",
+      "dependency": "direct main",
       "description": {
         "name": "stream_channel",
         "sha256": "969e04c80b8bcdf826f8f16579c7b14d780458bd97f56d107d3950fdbeef059d",
@@ -371,7 +371,7 @@
       "version": "1.4.0"
     },
     "unified_analytics": {
-      "dependency": "transitive",
+      "dependency": "direct main",
       "description": {
         "name": "unified_analytics",
         "sha256": "4013958a461aafcd9b80baf96b85e1537ae10991a05e7b05f34e4bee6202dfb0",
@@ -381,7 +381,7 @@
       "version": "8.4.0"
     },
     "vm_service": {
-      "dependency": "transitive",
+      "dependency": "direct main",
       "description": {
         "name": "vm_service",
         "sha256": "89b11d62e1040ee681af3b4f1c97a803ecbf010c6e8b9c5896ee5b08c3bf7b78",
@@ -401,7 +401,7 @@
       "version": "1.1.2"
     },
     "web_socket": {
-      "dependency": "transitive",
+      "dependency": "direct main",
       "description": {
         "name": "web_socket",
         "sha256": "34d64019aa8e36bf9842ac014bb5d2f5586ca73df5e4d9bf5c936975cae6982c",
@@ -431,7 +431,7 @@
       "version": "1.2.1"
     },
     "yaml": {
-      "dependency": "transitive",
+      "dependency": "direct main",
       "description": {
         "name": "yaml",
         "sha256": "f67cdd8e07d3c6329146aaef1ba043542b3134c12489f553ca9a7435d1068aea",
@@ -452,6 +452,6 @@
     }
   },
   "sdks": {
-    "dart": ">=3.14.4 <4.0.0"
+    "dart": ">=3.13.0 <4.0.0"
   }
 }

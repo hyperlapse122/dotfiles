@@ -121,12 +121,7 @@ The update workflow refreshes both pins. `scripts/crate-release` resolves the ne
 
 `dart mcp-server` downloads the newest `dart_mcp_server` package from pub.dev, so it needs a network at first use and its version is not pinned. `packages/dart-mcp-server.nix` builds a pinned release instead, and the server starts offline.
 
-No workflow refreshes this pin. To update it:
-
-1. Set `version` and `hash` in `packages/dart-mcp-server.nix`.
-2. Run `dart pub get` in an unpacked copy of the new release.
-3. Convert the resulting `pubspec.lock` to JSON and save it as `packages/dart-mcp-server/pubspec.lock.json`.
-4. Build the `flutter` check, which starts the server and looks for the tools that agents use.
+The update workflow refreshes the pin. `scripts/pub-release` resolves the newest `dart_mcp_server` on pub.dev, checks the archive against the registry's sha256, and writes `packages/dart-mcp-server-release.json` with the locked runtime dependencies in `packages/dart-mcp-server/pubspec.lock.json`. It locks them with the Dart SDK that builds the server. When a release needs a newer SDK, the workflow keeps the current pin and prints a warning.
 
 ## Checking that a session lists the tools
 

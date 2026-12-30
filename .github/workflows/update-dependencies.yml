@@ -212,6 +212,14 @@ jobs:
             git checkout -- packages/agent-device-release.json packages/agent-device/package-lock.json
           fi
 
+          # 10f. Update the Dart and Flutter MCP server.
+          if ! nix run .#pub-release -- --package dart_mcp_server \
+            --output packages/dart-mcp-server-release.json \
+            --lock packages/dart-mcp-server/pubspec.lock.json; then
+            echo "::warning title=dart-mcp-server update skipped::pub-release failed; keeping the current pin in packages/dart-mcp-server-release.json."
+            git checkout -- packages/dart-mcp-server-release.json packages/dart-mcp-server/pubspec.lock.json
+          fi
+
           # 12. Update Orca. A release can be listed before its deb and macOS
           # zip and their digests are, so a failure keeps the current pin and
           # lets the other updates through.
@@ -297,6 +305,9 @@ jobs:
           fi
           if [ -n "$(git status --porcelain -- packages/agent-device-release.json packages/agent-device/package-lock.json)" ]; then
             commit_version agent-device packages/agent-device-release.json packages/agent-device/package-lock.json
+          fi
+          if [ -n "$(git status --porcelain -- packages/dart-mcp-server-release.json packages/dart-mcp-server/pubspec.lock.json)" ]; then
+            commit_version dart-mcp-server packages/dart-mcp-server-release.json packages/dart-mcp-server/pubspec.lock.json
           fi
           commit_if_pin_changed orca packages/orca-release.json
           commit_if_pin_changed t3code packages/t3code-release.json
