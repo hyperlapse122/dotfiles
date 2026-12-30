@@ -18,6 +18,18 @@
 - To wait for an app, a server, a device, or a log line, check the ready condition at short intervals, continue as soon as it holds, and stop with an error at a time limit.
 - Use a fixed `sleep` only when elapsed time is what you are testing, such as playback or a timeout, or when nothing observable signals readiness. Keep it as short as works.
 
+# Build output
+
+- Put temporary build output in one folder that belongs to the task, such as the session scratchpad, and reuse it for later builds. For Xcode, pass `-derivedDataPath` inside that folder.
+- Make a second clean build only when a check needs one, and delete its output when the check ends.
+- Before you delete a build folder, move out the logs, screenshots, test evidence, release packages, and source with uncommitted or unpushed changes.
+- Before you finish, delete the build output this task created: DerivedData, Cargo `target`, and `node_modules` or `Pods` in temporary source copies.
+{{- if eq .kind "darwin" }}
+- Before you remove a worktree, delete each folder in `~/Library/Developer/Xcode/DerivedData` whose `info.plist` has a `WorkspacePath` inside that worktree, even when another task created it.
+{{- end }}
+- Delete only what this task created. Leave a folder alone when a running process uses it or you cannot tell who created it, and name it in your final reply.
+- Leave shared caches alone, such as the Gradle, pnpm, and Cargo registry caches.
+
 # Lenses
 
 - Before you plan, change, or review anything, compare the task with every lens below. Open each installed lens skill that applies, with no limit on how many, and compare again when the task grows.
