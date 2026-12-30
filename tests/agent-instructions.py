@@ -149,7 +149,8 @@ def exercise(template, helper, renderer, kind, receipts):
             assert ("# pstack model configuration" in text) == (harness == "codex"), harness
             assert "session hook:" not in text
             assert text.count('# Build output\n') == 1, harness
-            assert ('~/Library/Developer/Xcode/DerivedData' in text) == (kind == 'darwin'), harness
+            for xcode in ('-derivedDataPath', 'created: DerivedData', '~/Library/Developer/Xcode/DerivedData'):
+                assert (xcode in text) == (kind == 'darwin'), (harness, xcode)
             check_section(text, LENS_HEADING, LENS_RULES)
             check_design_rules(text)
             check_design_rule_mutations(text)
