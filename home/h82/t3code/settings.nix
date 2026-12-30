@@ -194,16 +194,12 @@ in
         ];
       };
       textGenerationModelSelection = {
-        instanceId = "codex";
-        model = "gpt-6-luna";
+        instanceId = "claudeAgent";
+        model = "claude-haiku-5-5";
         options = [
           {
-            id = "reasoningEffort";
+            id = "effort";
             value = "medium";
-          }
-          {
-            id = "serviceTier";
-            value = "default";
           }
         ];
       };
