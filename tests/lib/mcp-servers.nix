@@ -2,7 +2,7 @@
 # and the checks of the two run-time header scripts.
 #
 #   mcp = import ./lib/mcp-servers.nix { inherit pkgs lib; };
-#   mcp.servers entry.user    # { decide, firecrawl, exa, context7 }
+#   mcp.servers entry.user    # { dart, decide, firecrawl, exa, context7 }
 #   mcp.helperChecks entry    # shell that fails the build when a script is wrong
 #
 # exa and context7 carry their URL and key file written here, independently of
@@ -46,8 +46,23 @@ let
         pname: lib.findFirst (package: (package.pname or "") == pname) null (user.home.packages or [ ]);
       decide = installed "decide";
       firecrawl = installed "firecrawl-local";
+      installedFlutter = lib.findFirst (package: (package.meta.mainProgram or "") == "flutter") null (
+        user.home.packages or [ ]
+      );
+      flutter = if installedFlutter == null then "/missing" else "${installedFlutter}";
     in
     {
+      dart = {
+        command = "${import ../../packages/dart-mcp-server.nix { inherit pkgs; }}/bin/dart-mcp-server";
+        args = [
+          "--dart-sdk"
+          "${flutter}/bin/cache/dart-sdk"
+          "--flutter-sdk"
+          flutter
+          "--enable"
+          "flutter_app_lifecycle"
+        ];
+      };
       decide = if decide == null then "/missing/bin/decide-mcp" else "${decide}/bin/decide-mcp";
       firecrawl =
         if firecrawl == null then "/missing/bin/firecrawl-local" else "${firecrawl}/bin/firecrawl-local";

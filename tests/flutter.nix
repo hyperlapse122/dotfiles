@@ -6,6 +6,7 @@
 let
   inherit (pkgs) lib;
   configurations = import ./lib/configurations.nix { inherit pkgs self; };
+  mcp = import ./lib/mcp-servers.nix { inherit pkgs lib; };
   userEntries = if entries == null then configurations.userEntries else entries;
   manifest = pkgs.writeText "flutter-profiles.json" (
     builtins.toJSON (
@@ -26,6 +27,7 @@ let
           inherit (entry) name bootstrap;
           profile = if user ? home.path then toString user.home.path else null;
           sdk = if flutter != null && flutter ? sdk then toString flutter.sdk else null;
+          mcp = (mcp.servers user).dart;
           android = if user ? home-files then "${user.home-files}/${androidPath}" else null;
         }
       ) userEntries

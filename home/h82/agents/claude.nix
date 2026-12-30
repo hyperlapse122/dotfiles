@@ -155,6 +155,7 @@ let
   # user adds with `claude mcp add -s user`.
   fff = import ./fff-server.nix { inherit pkgs; };
   simlock = import ./simlock-server.nix { inherit pkgs; };
+  dart = import ./dart-server.nix { inherit config pkgs; };
   decide = import ./decide-server.nix { inherit config pkgs; };
   deft = import ./deft-server.nix;
   elevenlabs = import ./elevenlabs-server.nix;
@@ -176,6 +177,10 @@ let
           entries.simlock = {
             type = "stdio";
             inherit (simlock) command args;
+          };
+          entries.dart = {
+            type = "stdio";
+            inherit (dart) command args;
           };
           entries.decide = {
             type = "stdio";

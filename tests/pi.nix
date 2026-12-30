@@ -136,6 +136,10 @@ let
       command = "${import ../packages/simlock.nix { inherit pkgs; }}/bin/simlock";
       args = [ "mcp" ];
     };
+    dart = {
+      type = "stdio";
+      inherit (known.dart) command args;
+    };
     decide = {
       type = "stdio";
       command = known.decide;
