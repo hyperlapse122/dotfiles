@@ -25,6 +25,7 @@ in
   );
   ant = import ./ant.nix { inherit pkgs; };
   mise-release = agentTools.miseRelease;
+  rust-release = agentTools.rustRelease;
   prezto-release = agentTools.preztoRelease;
   mise = import ./mise.nix { inherit pkgs; };
   overlay-release = pkgs.writeScriptBin "overlay-release" (
