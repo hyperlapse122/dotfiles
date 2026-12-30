@@ -158,17 +158,26 @@ let
             "dart-collect-coverage"
             "dart-fix-runtime-errors"
             "dart-generate-test-mocks"
+            "dart-migrate-to-checks-package"
             "dart-resolve-package-conflicts"
             "dart-run-static-analysis"
+            "dart-setup-ffi-assets"
             "dart-use-doc-examples"
+            "dart-use-ffigen"
+            "dart-use-path-package"
             "dart-use-pattern-matching"
+            "dart-use-primary-constructors"
             "dart-write-documentation"
           ];
         }
         {
           source = "flutter";
           paths = map (n: "skills/${n}") [
+            "flutter-add-integration-test"
+            "flutter-add-widget-preview"
             "flutter-add-widget-test"
+            "flutter-apply-architecture-best-practices"
+            "flutter-build-responsive-layout"
             "flutter-fix-layout-issues"
             "flutter-implement-json-serialization"
             "flutter-setup-declarative-routing"
