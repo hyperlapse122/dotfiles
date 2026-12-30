@@ -87,7 +87,7 @@ let
     preferredNotifChannel = "ghostty";
     agentPushNotifEnabled = false;
     inputNeededNotifEnabled = false;
-    cleanupPeriodDays = 30;
+    cleanupPeriodDays = 3650;
     disableClaudeAiConnectors = true;
     model = "opus[1m]";
     effortLevel = "medium";
@@ -373,7 +373,7 @@ let
                 preferredNotifChannel = "ghostty";
                 agentPushNotifEnabled = false;
                 inputNeededNotifEnabled = false;
-                cleanupPeriodDays = 30;
+                cleanupPeriodDays = 3650;
                 disableClaudeAiConnectors = true;
                 model = "opus[1m]";
                 effortLevel = "medium";
