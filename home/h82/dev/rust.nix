@@ -9,6 +9,22 @@ let
     (import ../../../packages/agent-tools.nix { inherit pkgs; }).agentSettings
   }/bin/agent-settings";
 
+  isDarwin = config.my.kind == "darwin";
+
+  androidTargets = [
+    "aarch64-linux-android"
+    "armv7-linux-androideabi"
+    "i686-linux-android"
+    "x86_64-linux-android"
+  ];
+  # Devices and Apple silicon simulators.
+  iosTargets = [
+    "aarch64-apple-ios"
+    "aarch64-apple-ios-sim"
+  ];
+
+  rustupTargets = lib.getExe (import ../../../packages/rustup-targets.nix { inherit pkgs; });
+
   # Cargo and the user both write under ~/.cargo/ and may maintain registries,
   # aliases, or build flags in ~/.cargo/config.toml, so activation merges the
   # managed keys into the existing file. The active Home Manager profile
@@ -26,15 +42,18 @@ let
           value = "${config.home.profileDirectory}/bin/sccache";
         }
       ]
-      ++ lib.optional (config.my.kind == "darwin") {
-        # The Nix GCC on PATH cannot link libiconv from the macOS SDK.
-        path = [
-          "target"
-          "aarch64-apple-darwin"
-          "linker"
-        ];
-        value = "/usr/bin/clang";
-      };
+      # The Nix GCC on PATH cannot link libiconv from the macOS SDK, nor build
+      # for iOS.
+      ++ lib.optionals isDarwin (
+        map (target: {
+          path = [
+            "target"
+            target
+            "linker"
+          ];
+          value = "/usr/bin/clang";
+        }) ([ "aarch64-apple-darwin" ] ++ iosTargets)
+      );
     }
   );
 in
@@ -60,6 +79,19 @@ in
         --label Cargo \
         --settings ${config.home.homeDirectory}/.cargo/config.toml \
         --declared ${declared}
+    fi
+  '';
+
+  # A toolchain installed after a switch gets the targets at the next one.
+  # Downloading them must not fail a switch or a boot without a network, nor
+  # outlast the five minutes systemd gives Home Manager on NixOS.
+  home.activation.rustTargets = lib.hm.dag.entryAfter [ "installPackages" ] ''
+    if [[ -v DRY_RUN ]]; then
+      echo "Adding the mobile Rust targets"
+    elif ! ${pkgs.coreutils}/bin/timeout 180 ${rustupTargets} ${
+      lib.escapeShellArgs (androidTargets ++ lib.optionals isDarwin iosTargets)
+    }; then
+      echo "rustTargets: some Rust targets are missing; the next switch tries again" >&2
     fi
   '';
 }

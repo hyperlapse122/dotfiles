@@ -145,7 +145,10 @@ let
     body = Path(sys.argv[1]).read_text()
     original = sys.argv[2]
     wrapper = sys.argv[3]
-    apple_target = {"aarch64-apple-darwin": {"linker": "/usr/bin/clang"}}
+    apple_target = {
+        target: {"linker": "/usr/bin/clang"}
+        for target in ("aarch64-apple-darwin", "aarch64-apple-ios", "aarch64-apple-ios-sim")
+    }
     with tempfile.TemporaryDirectory() as work:
         home = Path(work) / "home"
         target = home / ".cargo/config.toml"
