@@ -49,7 +49,9 @@ let
     preferredNotifChannel = "ghostty";
     agentPushNotifEnabled = false;
     inputNeededNotifEnabled = false;
-    cleanupPeriodDays = 30;
+    # Session transcripts are kept: 0 fails validation, so ten years stands in
+    # for "never".  Orphaned worktrees and other swept data share this cutoff.
+    cleanupPeriodDays = 3650;
     # Stops claude.ai connectors from loading into local sessions.  A settings
     # key rather than ENABLE_CLAUDEAI_MCP_SERVERS: Claude Code honours it from
     # any settings source, so a project-level file cannot turn it back on, and
