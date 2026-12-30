@@ -4,11 +4,40 @@ import re
 import subprocess
 import sys
 import tempfile
+import threading
 from pathlib import Path
 
 
 def version(value):
     return tuple(map(int, value.split(".")[:3]))
+
+
+def mcp_tools(server, env):
+    process = subprocess.Popen([server["command"], *server["args"]], env=env, cwd=env["HOME"], text=True, stdin=subprocess.PIPE, stdout=subprocess.PIPE)
+
+    def send(message):
+        process.stdin.write(json.dumps({"jsonrpc": "2.0", **message}) + "\n")
+        process.stdin.flush()
+
+    def reply(request_id):
+        for line in process.stdout:
+            message = json.loads(line)
+            if message.get("id") == request_id and "method" not in message:
+                return message["result"]
+        raise AssertionError(f"the Dart MCP server exited with status {process.wait()}")
+
+    watchdog = threading.Timer(120, process.kill)
+    watchdog.start()
+    try:
+        send({"id": 1, "method": "initialize", "params": {"protocolVersion": "2025-06-18", "capabilities": {}, "clientInfo": {"name": "flutter-check", "version": "1"}}})
+        reply(1)
+        send({"method": "notifications/initialized"})
+        send({"id": 2, "method": "tools/list"})
+        return {tool["name"] for tool in reply(2)["tools"]}
+    finally:
+        watchdog.cancel()
+        process.kill()
+        process.wait()
 
 
 entries = json.loads(Path(sys.argv[1]).read_text())
@@ -33,6 +62,10 @@ for entry in entries:
         }
         reported = json.loads(subprocess.check_output([profile / "bin/flutter", "--version", "--machine"], env=env, text=True))
         dart = subprocess.check_output([profile / "bin/dart", "--version"], env=env, text=True, stderr=subprocess.STDOUT)
+        # A session without the login PATH starts the server.
+        tools = mcp_tools(entry["mcp"], {"HOME": home})
+        missing = {"analyze_files", "launch_app", "list_devices", "stop_app"} - tools
+        assert not missing, f"{name}: the Dart MCP server does not offer {sorted(missing)}"
     installed = json.loads((sdk / "bin/cache/flutter.version.json").read_text())
     assert reported["frameworkVersion"] == installed["frameworkVersion"], f"{name}: profile reaches another Flutter SDK"
     assert reported["channel"] == "stable" and version(reported["frameworkVersion"]) >= (3, 47, 8), f"{name}: unpatched or unstable Flutter"

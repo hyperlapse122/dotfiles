@@ -166,6 +166,9 @@ let
             command = "${import ../packages/simlock.nix { inherit pkgs; }}/bin/simlock";
             args = [ "mcp" ];
           };
+          dart = {
+            inherit (servers.dart) command args;
+          };
           decide = {
             command = servers.decide;
             tool_timeout_sec = 1800;
@@ -526,7 +529,7 @@ pkgs.runCommand "codex-tests"
     result = subprocess.run([codex, "mcp", "list"], env=env, cwd=home,
                             capture_output=True, text=True)
     assert result.returncode == 0, result.stderr
-    for name in ("node_repl", "fff", "simlock", "decide", "firecrawl", "deft", "elevenlabs", "jpi-brain",
+    for name in ("node_repl", "fff", "simlock", "dart", "decide", "firecrawl", "deft", "elevenlabs", "jpi-brain",
                  "exa", "context7", "figma"):
         assert name in result.stdout, (name, result.stdout)
     document = tomllib.loads(config.read_text())

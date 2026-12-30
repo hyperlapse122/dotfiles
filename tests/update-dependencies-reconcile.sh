@@ -68,7 +68,7 @@ EOF
 }
 EOF
   mkdir -p "$clone/home/h82/agents" "$clone/packages/acpx" "$clone/packages/firecrawl-mcp" "$clone/packages/firecrawl-local" \
-    "$clone/packages/simlock" "$clone/packages/agent-device"
+    "$clone/packages/simlock" "$clone/packages/agent-device" "$clone/packages/dart-mcp-server"
   cat >"$clone/home/h82/agents/agent-plugin-pins.nix" <<'EOF'
 {
   pstack = {
@@ -99,6 +99,8 @@ EOF
   printf '{"lockfileVersion": 3, "name": "agent-device"}\n' >"$clone/packages/agent-device/package-lock.json"
   printf '{"version": "0.1.0"}\n' >"$clone/packages/firecrawl-local-release.json"
   printf 'version = 4\n' >"$clone/packages/firecrawl-local/Cargo.lock"
+  printf '{"version": "1.2.0"}\n' >"$clone/packages/dart-mcp-server-release.json"
+  printf '{"packages": {}}\n' >"$clone/packages/dart-mcp-server/pubspec.lock.json"
   printf 'base\n' >"$clone/tracked.txt"
   "$git_bin" -C "$clone" add -A
   "$git_bin" -C "$clone" commit -qm init
@@ -261,6 +263,16 @@ case "\$*" in
     printf '{"version": "0.2.0"}\n' >packages/firecrawl-local-release.json
     printf 'version = 4\n# new\n' >packages/firecrawl-local/Cargo.lock
     ;;
+  "run .#pub-release -- --package dart_mcp_server --output packages/dart-mcp-server-release.json --lock packages/dart-mcp-server/pubspec.lock.json")
+    if [[ " \${FAIL_SOFT:-} " == *" dart-mcp-server "* ]]; then
+      printf '{"version": "partial' >packages/dart-mcp-server-release.json
+      printf 'partial' >packages/dart-mcp-server/pubspec.lock.json
+      echo "pub-release: dart pub get failed" >&2
+      exit 1
+    fi
+    printf '{"version": "1.3.0"}\n' >packages/dart-mcp-server-release.json
+    printf '{"packages": {}, "new": true}\n' >packages/dart-mcp-server/pubspec.lock.json
+    ;;
   *)
     echo "unexpected nix invocation: \$*" >&2
     exit 99
@@ -328,13 +340,16 @@ grep -q '"9.9.9"' "$clone/packages/acpx-release.json" &&
 [[ $(jq -r .version "$clone/packages/firecrawl-local-release.json") == 0.2.0 ]] &&
   grep -q '# new' "$clone/packages/firecrawl-local/Cargo.lock" ||
   fail "update step did not update the firecrawl-local pin and Cargo.lock"
+[[ $(jq -r .version "$clone/packages/dart-mcp-server-release.json") == 1.3.0 ]] &&
+  grep -q '"new": true' "$clone/packages/dart-mcp-server/pubspec.lock.json" ||
+  fail "update step did not update the dart-mcp-server pin and lock file"
 [[ $(wc -l <"$clone/overlay-calls.log") == 2 ]] || fail 'missing imported pin updater'
 pass 'the update step runs flake update, each agent plugin pin/lock update, and all release updaters'
 
-read -r status clone <<<"$(run_update_step update-soft-fail "FAIL_SOFT=codex node-repl orca t3code acpx ollama firecrawl-mcp firecrawl-local simlock agent-device")"
+read -r status clone <<<"$(run_update_step update-soft-fail "FAIL_SOFT=codex node-repl orca t3code acpx ollama firecrawl-mcp firecrawl-local simlock agent-device dart-mcp-server")"
 ((status == 0)) || fail "soft-failing updaters aborted the update step: $(cat "$scratch/update-soft-fail-step.log")"
 for title in "Codex CLI update skipped" "Codex node_repl update skipped" "Orca update skipped" "T3 Code update skipped" "acpx update skipped" "Ollama update skipped" \
-  "firecrawl-mcp update skipped" "firecrawl-local update skipped" "simlock update skipped" "agent-device update skipped"; do
+  "firecrawl-mcp update skipped" "firecrawl-local update skipped" "simlock update skipped" "agent-device update skipped" "dart-mcp-server update skipped"; do
   grep -q "^::warning title=$title::" "$scratch/update-soft-fail-step.log" ||
     fail "missing warning for '$title': $(cat "$scratch/update-soft-fail-step.log")"
 done
@@ -353,9 +368,11 @@ done
   packages/simlock-release.json \
   packages/simlock/package-lock.json \
   packages/agent-device-release.json \
-  packages/agent-device/package-lock.json) ]] ||
+  packages/agent-device/package-lock.json \
+  packages/dart-mcp-server-release.json \
+  packages/dart-mcp-server/pubspec.lock.json) ]] ||
   fail "soft-failing updaters left partial changes in their pin or lock files"
-pass 'soft-failing updaters (codex, node-repl, orca, t3code, acpx, ollama, firecrawl-mcp, firecrawl-local, simlock, agent-device) warn, restore their files, and let the step continue'
+pass 'soft-failing updaters (codex, node-repl, orca, t3code, acpx, ollama, firecrawl-mcp, firecrawl-local, simlock, agent-device, dart-mcp-server) warn, restore their files, and let the step continue'
 
 read -r status clone <<<"$(run_update_step update-speech-catalog-failure "FAIL_SOFT=t3code-speech-catalog")"
 ((status == 0)) || fail "a failing speech catalog refresh aborted the update step: $(cat "$scratch/update-speech-catalog-failure-step.log")"
@@ -418,6 +435,8 @@ printf '{"version": "0.13.0"}\n' >"$clone/packages/simlock-release.json"
 printf '{"lockfileVersion": 3, "name": "simlock", "new": true}\n' >"$clone/packages/simlock/package-lock.json"
 printf '{"version": "0.23.0"}\n' >"$clone/packages/agent-device-release.json"
 printf '{"lockfileVersion": 3, "name": "agent-device", "new": true}\n' >"$clone/packages/agent-device/package-lock.json"
+printf '{"version": "1.3.0"}\n' >"$clone/packages/dart-mcp-server-release.json"
+printf '{"packages": {}, "new": true}\n' >"$clone/packages/dart-mcp-server/pubspec.lock.json"
 sed -i 's#pstack-claude/v0.9.176#pstack-claude/v0.9.177#' "$clone/flake.nix"
 sed -i 's/"v0.9.176"/"v0.9.177"/; s/5555555555555555555555555555555555555555/6666666666666666666666666666666666666666/' \
   "$clone/home/h82/agents/agent-plugin-pins.nix"
@@ -425,7 +444,7 @@ sed -i 's/5555555555555555555555555555555555555555/66666666666666666666666666666
 (cd "$clone" && bash -e -c "$push_script") >"$scratch/pin-bumps-step.log" 2>&1 ||
   fail "the push step failed on the per-pin updates: $(tail -n 5 "$scratch/pin-bumps-step.log")"
 commits=$("$git_bin" -C "$clone" log --reverse --format='%H %s' "$base_sha..HEAD")
-[[ $(wc -l <<<"$commits") == 15 ]] || fail "expected 15 per-pin commits, found: $commits"
+[[ $(wc -l <<<"$commits") == 16 ]] || fail "expected 16 per-pin commits, found: $commits"
 for expected in \
   'chore(packages): bump codex to 0.179.0|packages/codex-release.json' \
   'chore(packages): refresh node-repl-release|packages/node-repl-release.json' \
@@ -438,6 +457,7 @@ for expected in \
   'chore(packages): bump firecrawl-local to 0.2.0|packages/firecrawl-local-release.json packages/firecrawl-local/Cargo.lock' \
   'chore(packages): bump simlock to 0.13.0|packages/simlock-release.json packages/simlock/package-lock.json' \
   'chore(packages): bump agent-device to 0.23.0|packages/agent-device-release.json packages/agent-device/package-lock.json' \
+  'chore(packages): bump dart-mcp-server to 1.3.0|packages/dart-mcp-server-release.json packages/dart-mcp-server/pubspec.lock.json' \
   'chore(packages): bump orca to 1.4.285|packages/orca-release.json' \
   'chore(packages): bump t3code to 0.1.15|packages/t3code-release.json' \
   'chore(packages): refresh the t3 code speech catalog|packages/t3code-speech-release.json' \
@@ -448,6 +468,6 @@ for expected in \
   files=$("$git_bin" -C "$clone" show --format= --name-only "$sha" | sort | paste -sd ' ')
   [[ $files == "$want" ]] || fail "'$subject' carries $files, want $want"
 done
-pass 'the Prezto, claude-code, codex, node-repl, orca, t3code, ollama, acpx, firecrawl-mcp, firecrawl-local, simlock, agent-device, and pstack changes each land as their own commit with only their files'
+pass 'the Prezto, claude-code, codex, node-repl, orca, t3code, ollama, acpx, firecrawl-mcp, firecrawl-local, simlock, agent-device, dart-mcp-server, and pstack changes each land as their own commit with only their files'
 
 python3 "$runner" "$workflow" "$publisher" "$verifier" "$reporter"

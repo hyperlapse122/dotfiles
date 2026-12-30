@@ -8,8 +8,8 @@ let
   inherit (pkgs) lib;
   release = lib.importJSON ./flutter-release.json;
 
-  # The pinned nixpkgs release predates GHSA-frr6-h895-5pxp. Reuse its
-  # builders and patches until its stable SDK catches up with this hotfix.
+  # The pinned nixpkgs can trail Flutter's stable channel. Reuse its builders
+  # and patches until its stable SDK reaches this release.
   sdk =
     if lib.versionAtLeast pkgs.flutter.version release.version then
       pkgs.flutter

@@ -152,6 +152,7 @@ let
   nodeRepl = import ../../../packages/node-repl.nix { inherit pkgs; };
   fff = import ./fff-server.nix { inherit pkgs; };
   simlock = import ./simlock-server.nix { inherit pkgs; };
+  dart = import ./dart-server.nix { inherit config pkgs; };
   decide = import ./decide-server.nix { inherit config pkgs; };
   firecrawl = import ./firecrawl-server.nix { inherit config pkgs; };
   deft = import ./deft-server.nix;
@@ -181,6 +182,9 @@ let
             // alwaysLoad;
             simlock = {
               inherit (simlock) command args;
+            };
+            dart = {
+              inherit (dart) command args;
             };
             decide = {
               inherit (decide) command;

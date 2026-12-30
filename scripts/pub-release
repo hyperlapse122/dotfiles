@@ -1,0 +1,145 @@
+#!/usr/bin/env python3
+"""Resolve the newest release of one pub.dev package and pin it with a lock file.
+
+For a Dart application published on pub.dev, such as dart_mcp_server. Reads
+the registry's package record for the newest version and its sha256 checksum,
+and checks the archive against that checksum. Then it asks `dart pub get` to
+lock the runtime dependencies in the record's pubspec, and writes that lock
+file as JSON and the pin file packages/<name>.nix consumes: version and hash.
+
+The packaged script runs the Dart SDK that builds the application, so a
+release that needs a newer SDK fails here and keeps the current pin.
+
+Refuses a discontinued package, a retracted version, a version that is not
+plain dotted numbers, a checksum that is not one sha256 digest, an archive
+that does not match its checksum, and a lock file with a package from anywhere
+but pub.dev. Leaves both files alone when the resolved version is not strictly
+newer than the one already pinned, so a downgrade never reaches them.
+"""
+
+import argparse
+import hashlib
+import json
+import os
+import re
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+from release_pin import Failure, hex_to_sri, pinned_version, version_tuple
+
+DEFAULT_REGISTRY_URL = "https://pub.dev"
+STEP_TIMEOUT = 300
+
+NAME_PATTERN = re.compile(r"^[a-z_][a-z0-9_]*$")
+VERSION_PATTERN = re.compile(r"^\d+(?:\.\d+)*$")
+SHA256_HEX_PATTERN = re.compile(r"^[0-9a-f]{64}$")
+# pub get would resolve these too, and the application does not run them.
+DEVELOPER_FIELDS = ("dev_dependencies", "dependency_overrides", "resolution", "workspace")
+
+
+def fetch(url):
+    proc = subprocess.run(
+        ["curl", "-sfL", "--max-time", "120", url],
+        stdin=subprocess.DEVNULL,
+        capture_output=True,
+    )
+    if proc.returncode != 0:
+        raise Failure(f"fetching {url} failed with status {proc.returncode}")
+    return proc.stdout
+
+
+def resolve(record, name):
+    """Return the newest version, its sha256 hex, and its pubspec."""
+    if record.get("isDiscontinued"):
+        raise Failure(f"{name} is discontinued")
+    latest = record.get("latest") or {}
+    version = latest.get("version")
+    if not isinstance(version, str) or not VERSION_PATTERN.match(version):
+        raise Failure(f"newest version is not a plain version string: {version!r}")
+    if latest.get("retracted"):
+        raise Failure(f"{name} {version} is retracted")
+    checksum = latest.get("archive_sha256")
+    if not isinstance(checksum, str) or not SHA256_HEX_PATTERN.match(checksum):
+        raise Failure(f"invalid sha256 checksum for {name} {version}: {checksum!r}")
+    pubspec = latest.get("pubspec")
+    if not isinstance(pubspec, dict) or pubspec.get("name") != name:
+        raise Failure(f"the record holds no pubspec for {name} {version}")
+    return version, checksum, pubspec
+
+
+def run_step(command, **kwargs):
+    try:
+        proc = subprocess.run(command, stdin=subprocess.DEVNULL, capture_output=True, text=True,
+                              timeout=STEP_TIMEOUT, **kwargs)
+    except subprocess.TimeoutExpired:
+        raise Failure(f"{command[0]} timed out after {STEP_TIMEOUT} seconds") from None
+    if proc.returncode != 0:
+        raise Failure(f"{' '.join(command)} failed with status {proc.returncode}: {proc.stderr.strip()}")
+    return proc.stdout
+
+
+def lock_dependencies(pubspec):
+    """Return the lock data `dart pub get` writes for the runtime dependencies."""
+    manifest = {key: value for key, value in pubspec.items() if key not in DEVELOPER_FIELDS}
+    with tempfile.TemporaryDirectory(prefix="pub-release-") as work:
+        project = Path(work, "project")
+        project.mkdir()
+        # JSON is valid YAML.
+        (project / "pubspec.yaml").write_text(json.dumps(manifest), encoding="utf-8")
+        env = {**os.environ, "HOME": work, "PUB_CACHE": f"{work}/cache"}
+        run_step(["dart", "pub", "get"], cwd=project, env=env)
+        lock = json.loads(run_step(["yq", "-p=yaml", "-o=json", ".", str(project / "pubspec.lock")]))
+    packages = lock.get("packages")
+    if not isinstance(packages, dict):
+        raise Failure("dart pub get wrote a lock file without packages")
+    for name, entry in packages.items():
+        description = entry.get("description")
+        if entry.get("source") != "hosted" or description.get("url") != DEFAULT_REGISTRY_URL:
+            raise Failure(f"lock entry {name} comes from outside {DEFAULT_REGISTRY_URL}: {description!r}")
+        if not SHA256_HEX_PATTERN.match(description.get("sha256") or ""):
+            raise Failure(f"lock entry {name} has no sha256 checksum")
+    return lock
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--package", required=True, help="package name on pub.dev")
+    parser.add_argument("--output", required=True, help="pin file to write")
+    parser.add_argument("--lock", required=True, help="pubspec.lock.json file to write")
+    parser.add_argument("--registry-url", default=DEFAULT_REGISTRY_URL)
+    args = parser.parse_args(argv)
+
+    try:
+        name = args.package
+        if not NAME_PATTERN.match(name):
+            raise Failure(f"not a pub.dev package name: {name!r}")
+        try:
+            record = json.loads(fetch(f"{args.registry_url}/api/packages/{name}"))
+        except json.JSONDecodeError as exc:
+            raise Failure(f"the package record is not JSON: {exc}") from None
+        version, checksum, pubspec = resolve(record, name)
+
+        current = pinned_version(args.output)
+        if current is not None and version_tuple(version) <= version_tuple(current):
+            print(f"{args.output} is already up to date at version {current} (resolved {version} is not newer)")
+            return 0
+
+        archive = f"{name}-{version}.tar.gz"
+        actual = hashlib.sha256(fetch(f"{args.registry_url}/api/archives/{archive}")).hexdigest()
+        if actual != checksum:
+            raise Failure(f"{archive} has sha256 {actual}, the registry lists {checksum}")
+        lock = lock_dependencies(pubspec)
+
+        for path, data in ((args.lock, lock), (args.output, {"version": version, "hash": hex_to_sri(checksum)})):
+            Path(path).write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
+        print(f"updated {args.output} and {args.lock} to version {version}")
+        return 0
+    except (Failure, OSError, ValueError) as exc:
+        print(f"pub-release: {exc}", file=sys.stderr)
+        return 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())
