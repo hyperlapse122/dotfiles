@@ -195,11 +195,6 @@ let
         type = "http";
         url = "https://brain.jpi.app/mcp";
       };
-      entries.second-brain = {
-        type = "http";
-        url = "https://brain.h82.dev/mcp";
-        alwaysLoad = true;
-      };
       entries.exa = {
         type = "http";
         url = servers.exa.url;

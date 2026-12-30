@@ -1,6 +1,6 @@
 # Agent MCP servers
 
-Claude Code, Codex, and pi declare the same ten MCP servers at user scope. Pi and Codex also declare `figma`; Figma's registration endpoint refuses the client name `pi`, so pi signs in with one client registered once for it, while Codex registers itself. Codex alone declares `node_repl` on x86_64 Linux and Apple Silicon macOS. Each shared server has one definition in `home/h82/agents/`, and each harness module renders it into the entry shape its own file expects.
+Claude Code, Codex, and pi declare the same nine MCP servers at user scope. Pi and Codex also declare `figma`; Figma's registration endpoint refuses the client name `pi`, so pi signs in with one client registered once for it, while Codex registers itself. Codex alone declares `node_repl` on x86_64 Linux and Apple Silicon macOS. Each shared server has one definition in `home/h82/agents/`, and each harness module renders it into the entry shape its own file expects.
 
 | Server | Definition | What it is |
 | --- | --- | --- |
@@ -11,7 +11,6 @@ Claude Code, Codex, and pi declare the same ten MCP servers at user scope. Pi an
 | `deft` | `deft-server.nix` | `https://usedeft.dev/mcp`, a third-party, read-only search over design skills. It needs no account or API key and does not install anything. |
 | `elevenlabs` | `elevenlabs-server.nix` | `https://api.elevenlabs.io/v1/mcp`, ElevenLabs workspace tools for media generation and voice agents. It signs in with OAuth. See [OAuth sign-in](#oauth-sign-in). |
 | `jpi-brain` | `jpi-brain-server.nix` | `https://brain.jpi.app/mcp`, JPI Brain. It signs in with OAuth. See [OAuth sign-in](#oauth-sign-in). |
-| `second-brain` | `second-brain-server.nix` | `https://brain.h82.dev/mcp`, the Second Brain memory store the shared instructions use. It signs in with OAuth. See [OAuth sign-in](#oauth-sign-in). |
 | `exa` | `exa-server.nix` | `https://mcp.exa.ai/mcp`, Exa's remote web search and page fetch. It sends `exa_api_key` as a Bearer token, and answers without one. |
 | `context7` | `context7-server.nix` | `https://mcp.context7.com/mcp`, Context7's remote library documentation lookup. It sends `context7_api_key` as a Bearer token, and answers without one. |
 | `figma` | `figma-server.nix` | `https://mcp.figma.com/mcp`, Figma's remote design context. Pi and Codex declare it; pi signs in with one client registered once for pi. See [Figma](#figma). |
@@ -33,11 +32,10 @@ Claude Code and pi use `type = "stdio"` with `command` and `args`, or `type = "h
 
 ## Which tools load at session start
 
-Each harness hides most MCP tools behind a search step and declares only selected ones to the model at session start. `second-brain` and `deft` are always loaded, because the shared instructions call `recall` before other work and `search_skills` and `get_skill` before design work.
+Each harness hides most MCP tools behind a search step and declares only selected ones to the model at session start. `deft` is always loaded, because the shared instructions call `search_skills` and `get_skill` before design work.
 
 | Server | Claude Code | Codex | pi |
 | --- | --- | --- | --- |
-| `second-brain` | whole server | whole server | whole server |
 | `deft` | whole server | whole server | `search_skills`, `get_skill` |
 | `fff` | searched | whole server | whole server |
 | `exa` | searched | searched | `web_search_exa`, `web_fetch_exa` |
@@ -50,17 +48,17 @@ Each harness hides most MCP tools behind a search step and declares only selecte
 
 **Pi** sets `exposure = "direct"` for a whole server or `toolExposure` for single tools, which declares them like built-in tools instead of through `codemode`. The other tools of a server with `toolExposure` stay in codemode. For `firecrawl`, those include the cloud tools that fail with `FIRECRAWL_CLOUD=off`.
 
-The cost is a wait for servers to connect. Claude Code waits up to 5 seconds at session start, and pi waits when a prompt starts. Codex waits up to `mcp_optional_startup_grace_ms` before the first request, for every server and not only the always-loaded ones. The module sets it to 5000, because at the default of 1000 Codex can send the first request without a slow remote server. That server's tools then join at a later request. The wait is longest when `brain.h82.dev` is unreachable or you have not signed in yet.
+The cost is a wait for servers to connect. Claude Code waits up to 5 seconds at session start, and pi waits when a prompt starts. Codex waits up to `mcp_optional_startup_grace_ms` before the first request, for every server and not only the always-loaded ones. The module sets it to 5000, because at the default of 1000 Codex can send the first request without a slow remote server. That server's tools then join at a later request.
 
 ## OAuth sign-in
 
-`elevenlabs`, `jpi-brain`, and `second-brain` carry no `Authorization` header, so each harness reads the server's protected resource metadata, finds its authorization server, and signs in with OAuth. The harness stores the tokens itself, outside the repository and the configuration files, and refreshes them. Sign in once per harness and server after the switch:
+`elevenlabs` and `jpi-brain` carry no `Authorization` header, so each harness reads the server's protected resource metadata, finds its authorization server, and signs in with OAuth. The harness stores the tokens itself, outside the repository and the configuration files, and refreshes them. Sign in once per harness and server after the switch:
 
 | Harness | How to sign in |
 | --- | --- |
 | Claude Code | Run `/mcp`, select the server, and choose **Authenticate**. |
-| Codex | Run `codex mcp login elevenlabs`, `codex mcp login jpi-brain`, `codex mcp login second-brain`, or `codex mcp login figma`. Codex stores the tokens in `~/.codex`. |
-| pi | Run `pi mcp login elevenlabs`, `pi mcp login jpi-brain`, or `pi mcp login second-brain`. You can also select the server in `/mcp` and choose **Sign in**. Pi stores the tokens in `~/.pi/agent/mcp-auth.json`. |
+| Codex | Run `codex mcp login elevenlabs`, `codex mcp login jpi-brain`, or `codex mcp login figma`. Codex stores the tokens in `~/.codex`. |
+| pi | Run `pi mcp login elevenlabs` or `pi mcp login jpi-brain`. You can also select the server in `/mcp` and choose **Sign in**. Pi stores the tokens in `~/.pi/agent/mcp-auth.json`. |
 
 Until you sign in, the server answers `401` and the harness lists it as needing authentication rather than connected.
 
@@ -122,11 +120,11 @@ The update workflow refreshes both pins. `scripts/crate-release` resolves the ne
 
 A written file does not prove a session sees the servers. Run these after you apply the change on a host, and record the result for each harness. Agents do not run the switch.
 
-**Claude Code.** Start a fresh session and run `/mcp`. It lists `fff`, `decide`, `firecrawl`, `deft`, `elevenlabs`, `jpi-brain`, `second-brain`, `exa`, and `context7` as connected once you sign in to `elevenlabs`, `jpi-brain`, and `second-brain`. `claude mcp list` reports the same health from the shell.
+**Claude Code.** Start a fresh session and run `/mcp`. It lists `fff`, `decide`, `firecrawl`, `deft`, `elevenlabs`, `jpi-brain`, `exa`, and `context7` as connected once you sign in to `elevenlabs` and `jpi-brain`. `claude mcp list` reports the same health from the shell.
 
 **Codex.** Run `codex mcp list`. It lists every configured server and marks it enabled; `codex mcp get <name>` prints the transport and header helper. Start a fresh session and use `/mcp` to see the connected tools after signing in to the OAuth servers with `codex mcp login`.
 
-**pi.** Run `pi mcp list`. It connects to every enabled server and prints each one's state and tools, and exits with status 1 when an entry is invalid or an enabled server is not connected. All ten should show as connected with their tools after you sign in to the OAuth servers. Pi's default exposure for a server is `codemode`. `second-brain` and `fff` are direct, and `deft`, `exa`, and `firecrawl` declare selected tools direct; the other tools reach the model through scripts and `/mcp` rather than as declared tools. Then start a fresh session and run `/mcp`. A failed server shows its error there; a header script that fails appears as `Failed to resolve MCP server … header "Authorization" from shell command`.
+**pi.** Run `pi mcp list`. It connects to every enabled server and prints each one's state and tools, and exits with status 1 when an entry is invalid or an enabled server is not connected. All nine should show as connected with their tools after you sign in to the OAuth servers. Pi's default exposure for a server is `codemode`. `fff` is direct, and `deft`, `exa`, and `firecrawl` declare selected tools direct; the other tools reach the model through scripts and `/mcp` rather than as declared tools. Then start a fresh session and run `/mcp`. A failed server shows its error there; a header script that fails appears as `Failed to resolve MCP server … header "Authorization" from shell command`.
 
 When a harness does not list a server's tools, record which harness and server, and do not treat the change as done for that harness.
 
