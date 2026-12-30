@@ -23,7 +23,7 @@
 - Put temporary build output in one folder that belongs to the task, such as the session scratchpad, and reuse it for later builds.{{ if eq .kind "darwin" }} For Xcode, pass `-derivedDataPath` inside that folder.{{ end }}
 - Make a second clean build only when a check needs one, and delete its output when the check ends.
 - Before you delete a build folder, move out the logs, screenshots, test evidence, release packages, and source with uncommitted or unpushed changes.
-- Before you finish, delete the build output this task created: {{ if eq .kind "darwin" }}DerivedData, {{ end }}Cargo `target`, and `node_modules` or `Pods` in temporary source copies.
+- Before you finish, delete the build output this task created: {{ if eq .kind "darwin" }}DerivedData, {{ end }}Cargo `target`, and `node_modules`{{ if eq .kind "darwin" }} or `Pods`{{ end }} in temporary source copies.
 {{- if eq .kind "darwin" }}
 - Before you remove a worktree, delete each folder in `~/Library/Developer/Xcode/DerivedData` whose `info.plist` has a `WorkspacePath` inside that worktree, even when another task created it.
 {{- end }}
