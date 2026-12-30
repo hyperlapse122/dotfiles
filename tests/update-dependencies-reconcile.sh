@@ -83,6 +83,7 @@ EOF
   printf '{"version": "1.0.0"}\n' >"$clone/packages/claude-code-manifest.json"
   printf '{"latest": {"cmdline-tools": "19.0"}}\n' >"$clone/packages/android-sdk-repo.json"
   printf '{"version": "2026.10.0"}\n' >"$clone/packages/mise-release.json"
+  printf '{"version": "1.100.1"}\n' >"$clone/packages/rust-release.json"
   printf '{"version": "1.0.0"}\n' >"$clone/packages/ant-release.json"
   printf '{"tag": "v0.40.16"}\n' >"$clone/packages/ollama-release.json"
   printf '{"zshLock":{"archives":[{"commit":"1111111111111111111111111111111111111111"}]}}\n' >"$clone/packages/prezto-pin.json"
@@ -169,6 +170,14 @@ case "\$*" in
     ;;
   "run .#mise-release -- --output packages/mise-release.json")
     printf '{"version": "2026.10.5"}\n' >packages/mise-release.json
+    ;;
+  "run .#rust-release -- --output packages/rust-release.json")
+    if [[ " \${FAIL_SOFT:-} " == *" rust "* ]]; then
+      printf '{"version": "partial' >packages/rust-release.json
+      echo "rust-release: Rust 1.101.0 has no toolchain for aarch64-apple-darwin" >&2
+      exit 1
+    fi
+    printf '{"version": "1.101.0"}\n' >packages/rust-release.json
     ;;
   "run .#prezto-release -- --output packages/prezto-pin.json")
     if [[ \${FAIL_PREZTO:-0} == 1 ]]; then exit 1; fi
@@ -316,6 +325,7 @@ pin_pairs=$(sed -n 's/^  \([a-z-]*\) = {$/\1/p; s/.*\(tag\|expectedRev\) = "\(.*
 grep -q '"2.1.0"' "$clone/packages/claude-code-manifest.json" ||
   fail "update step did not update packages/claude-code-manifest.json"
 [[ $(jq -r .version "$clone/packages/ant-release.json") == 2.0.0 ]] || fail "ant updater did not run"
+[[ $(jq -r .version "$clone/packages/rust-release.json") == 1.101.0 ]] || fail "Rust updater did not run"
 [[ $(jq -r .tag "$clone/packages/ollama-release.json") == v0.40.17 ]] || fail "Ollama updater did not run"
 [[ $(jq -r .version "$clone/packages/orca-release.json") == 1.4.285 ]] ||
   fail "update step did not update packages/orca-release.json"
@@ -346,10 +356,10 @@ grep -q '"9.9.9"' "$clone/packages/acpx-release.json" &&
 [[ $(wc -l <"$clone/overlay-calls.log") == 2 ]] || fail 'missing imported pin updater'
 pass 'the update step runs flake update, each agent plugin pin/lock update, and all release updaters'
 
-read -r status clone <<<"$(run_update_step update-soft-fail "FAIL_SOFT=codex node-repl orca t3code acpx ollama firecrawl-mcp firecrawl-local simlock agent-device dart-mcp-server")"
+read -r status clone <<<"$(run_update_step update-soft-fail "FAIL_SOFT=codex node-repl orca t3code acpx ollama firecrawl-mcp firecrawl-local simlock agent-device dart-mcp-server rust")"
 ((status == 0)) || fail "soft-failing updaters aborted the update step: $(cat "$scratch/update-soft-fail-step.log")"
 for title in "Codex CLI update skipped" "Codex node_repl update skipped" "Orca update skipped" "T3 Code update skipped" "acpx update skipped" "Ollama update skipped" \
-  "firecrawl-mcp update skipped" "firecrawl-local update skipped" "simlock update skipped" "agent-device update skipped" "dart-mcp-server update skipped"; do
+  "firecrawl-mcp update skipped" "firecrawl-local update skipped" "simlock update skipped" "agent-device update skipped" "dart-mcp-server update skipped" "Rust update skipped"; do
   grep -q "^::warning title=$title::" "$scratch/update-soft-fail-step.log" ||
     fail "missing warning for '$title': $(cat "$scratch/update-soft-fail-step.log")"
 done
@@ -370,9 +380,10 @@ done
   packages/agent-device-release.json \
   packages/agent-device/package-lock.json \
   packages/dart-mcp-server-release.json \
-  packages/dart-mcp-server/pubspec.lock.json) ]] ||
+  packages/dart-mcp-server/pubspec.lock.json \
+  packages/rust-release.json) ]] ||
   fail "soft-failing updaters left partial changes in their pin or lock files"
-pass 'soft-failing updaters (codex, node-repl, orca, t3code, acpx, ollama, firecrawl-mcp, firecrawl-local, simlock, agent-device, dart-mcp-server) warn, restore their files, and let the step continue'
+pass 'soft-failing updaters (codex, node-repl, orca, t3code, acpx, ollama, firecrawl-mcp, firecrawl-local, simlock, agent-device, dart-mcp-server, rust) warn, restore their files, and let the step continue'
 
 read -r status clone <<<"$(run_update_step update-speech-catalog-failure "FAIL_SOFT=t3code-speech-catalog")"
 ((status == 0)) || fail "a failing speech catalog refresh aborted the update step: $(cat "$scratch/update-speech-catalog-failure-step.log")"
@@ -419,6 +430,7 @@ base_sha=$("$git_bin" -C "$clone" rev-parse HEAD)
 echo '{"version":"0.179.0"}' >"$clone/packages/codex-release.json"
 echo '{"x86_64-linux":{"version":"26.12.1"}}' >"$clone/packages/node-repl-release.json"
 printf '{"version": "2.0.0"}\n' >"$clone/packages/ant-release.json"
+printf '{"version": "1.101.0"}\n' >"$clone/packages/rust-release.json"
 printf '{"tag": "v0.40.17"}\n' >"$clone/packages/ollama-release.json"
 printf '{"zshLock":{"archives":[{"commit":"2222222222222222222222222222222222222222"}]}}\n' >"$clone/packages/prezto-pin.json"
 printf '{"version": "0.21.0"}\n' >"$clone/packages/acpx-release.json"
@@ -444,11 +456,12 @@ sed -i 's/5555555555555555555555555555555555555555/66666666666666666666666666666
 (cd "$clone" && bash -e -c "$push_script") >"$scratch/pin-bumps-step.log" 2>&1 ||
   fail "the push step failed on the per-pin updates: $(tail -n 5 "$scratch/pin-bumps-step.log")"
 commits=$("$git_bin" -C "$clone" log --reverse --format='%H %s' "$base_sha..HEAD")
-[[ $(wc -l <<<"$commits") == 16 ]] || fail "expected 16 per-pin commits, found: $commits"
+[[ $(wc -l <<<"$commits") == 17 ]] || fail "expected 17 per-pin commits, found: $commits"
 for expected in \
   'chore(packages): bump codex to 0.179.0|packages/codex-release.json' \
   'chore(packages): refresh node-repl-release|packages/node-repl-release.json' \
   'chore(packages): bump ant to 2.0.0|packages/ant-release.json' \
+  'chore(packages): bump rust to 1.101.0|packages/rust-release.json' \
   'chore(packages): refresh ollama-release|packages/ollama-release.json' \
   'chore(packages): refresh prezto to 222222222222|packages/prezto-pin.json' \
   'chore(packages): bump claude-code to 2.1.0|packages/claude-code-manifest.json' \
@@ -468,6 +481,6 @@ for expected in \
   files=$("$git_bin" -C "$clone" show --format= --name-only "$sha" | sort | paste -sd ' ')
   [[ $files == "$want" ]] || fail "'$subject' carries $files, want $want"
 done
-pass 'the Prezto, claude-code, codex, node-repl, orca, t3code, ollama, acpx, firecrawl-mcp, firecrawl-local, simlock, agent-device, dart-mcp-server, and pstack changes each land as their own commit with only their files'
+pass 'the Prezto, claude-code, codex, node-repl, orca, t3code, ollama, acpx, firecrawl-mcp, firecrawl-local, simlock, agent-device, dart-mcp-server, rust, and pstack changes each land as their own commit with only their files'
 
 python3 "$runner" "$workflow" "$publisher" "$verifier" "$reporter"

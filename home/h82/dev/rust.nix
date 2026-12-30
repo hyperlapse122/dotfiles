@@ -23,6 +23,10 @@ let
     "aarch64-apple-ios-sim"
   ];
 
+  # scripts/rust-release pins the newest stable release.
+  rustVersion = (lib.importJSON ../../../packages/rust-release.json).version;
+
+  rustupDefault = lib.getExe (import ../../../packages/rustup-default.nix { inherit pkgs; });
   rustupTargets = lib.getExe (import ../../../packages/rustup-targets.nix { inherit pkgs; });
 
   # Cargo and the user both write under ~/.cargo/ and may maintain registries,
@@ -59,8 +63,9 @@ let
 in
 {
   # rustup honours each project's rust-toolchain.toml; the toolchains it
-  # downloads are dynamically linked and run through nix-ld. The first
-  # toolchain is a one-time `rustup default stable`.
+  # downloads are dynamically linked and run through nix-ld. Everything else
+  # uses the pinned default that home.activation.rustToolchain installs. A switch
+  # undoes a manual `rustup default`; `rustup override set` stays.
   home.packages = [
     pkgs.rustup
     pkgs.sccache
@@ -82,13 +87,22 @@ in
     fi
   '';
 
+  # Downloading a toolchain or its targets must not fail a switch or a boot
+  # without a network. Together the two limits stay below the five minutes
+  # systemd gives Home Manager on NixOS.
+  home.activation.rustToolchain = lib.hm.dag.entryAfter [ "installPackages" ] ''
+    if [[ -v DRY_RUN ]]; then
+      echo "Making Rust ${rustVersion} the default toolchain"
+    elif ! ${pkgs.coreutils}/bin/timeout 150 ${rustupDefault} ${lib.escapeShellArg rustVersion}; then
+      echo "rustToolchain: Rust ${rustVersion} is not installed; the next switch tries again" >&2
+    fi
+  '';
+
   # A toolchain installed after a switch gets the targets at the next one.
-  # Downloading them must not fail a switch or a boot without a network, nor
-  # outlast the five minutes systemd gives Home Manager on NixOS.
-  home.activation.rustTargets = lib.hm.dag.entryAfter [ "installPackages" ] ''
+  home.activation.rustTargets = lib.hm.dag.entryAfter [ "rustToolchain" ] ''
     if [[ -v DRY_RUN ]]; then
       echo "Adding the mobile Rust targets"
-    elif ! ${pkgs.coreutils}/bin/timeout 180 ${rustupTargets} ${
+    elif ! ${pkgs.coreutils}/bin/timeout 90 ${rustupTargets} ${
       lib.escapeShellArgs (androidTargets ++ lib.optionals isDarwin iosTargets)
     }; then
       echo "rustTargets: some Rust targets are missing; the next switch tries again" >&2

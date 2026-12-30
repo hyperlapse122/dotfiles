@@ -77,6 +77,9 @@ let
   # latest GitHub release.
   miseRelease = releaseHelper "mise-release" ../scripts/mise-release;
 
+  # Resolves the newest stable Rust release from its channel manifest.
+  rustRelease = releaseHelper "rust-release" ../scripts/rust-release;
+
   # Pins a crates.io crate and the Cargo.lock its .crate ships.
   crateRelease = releaseHelper "crate-release" ../scripts/crate-release;
 
@@ -165,6 +168,7 @@ in
     claudeDesktopRelease
     claudeCodeRelease
     miseRelease
+    rustRelease
     crateRelease
     pubRelease
     preztoRelease

@@ -65,6 +65,10 @@ in
     pythonScriptCheck "t3code-speech-catalog" ../scripts/t3code-speech-catalog
       ./test_t3code_speech_catalog.py;
   npm-release = releaseScriptCheck "npm-release" ../scripts/npm-release ./test_npm_release.py;
+  rust-release = pythonScriptCheckWith {
+    modules = [ ../scripts/release_pin.py ];
+    nativeBuildInputs = [ pkgs.curl ];
+  } "rust-release" ../scripts/rust-release ./test_rust_release.py;
   crate-release = pythonScriptCheckWith {
     modules = [ ../scripts/release_pin.py ];
     nativeBuildInputs = [ pkgs.curl ];

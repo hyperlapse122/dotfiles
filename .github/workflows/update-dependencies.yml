@@ -172,6 +172,12 @@ jobs:
           # 6. Update mise
           nix run .#mise-release -- --output packages/mise-release.json
 
+          # 7. Update the default Rust toolchain
+          if ! nix run .#rust-release -- --output packages/rust-release.json; then
+            echo "::warning title=Rust update skipped::rust-release failed; keeping the current pin in packages/rust-release.json."
+            git checkout -- packages/rust-release.json
+          fi
+
           # 10. Update acpx
           if ! nix run .#npm-release -- --package acpx \
             --output packages/acpx-release.json \
@@ -317,6 +323,7 @@ jobs:
           fi
           commit_if_pin_changed ant packages/ant-release.json
           commit_if_pin_changed mise packages/mise-release.json
+          commit_if_pin_changed rust packages/rust-release.json
 
           if [ -n "$(git status --porcelain packages/prezto-pin.json)" ]; then
             NEW_REV=$(jq -r '.zshLock.archives[0].commit' packages/prezto-pin.json)

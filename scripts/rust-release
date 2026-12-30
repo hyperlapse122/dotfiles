@@ -1,0 +1,82 @@
+#!/usr/bin/env python3
+"""Resolve the newest stable Rust release from its channel manifest.
+
+Reads https://static.rust-lang.org/dist/channel-rust-stable.toml, the manifest
+rustup itself installs `stable` from, and writes the pin file
+home/h82/dev/rust.nix consumes: the version. The pin carries no hash, because
+rustup downloads the toolchain and checks each component against the sha256 in
+the manifest of that version.
+
+Refuses a version that is not plain dotted numbers and a release without a
+toolchain for every host platform. Leaves the pin alone when the resolved
+version is not strictly newer than the one already pinned, so a downgrade
+never reaches it.
+"""
+
+import argparse
+import json
+import re
+import sys
+import tomllib
+
+from release_pin import Failure, fetch, pinned_version, version_tuple
+
+DEFAULT_SOURCE_URL = "https://static.rust-lang.org/dist/channel-rust-stable.toml"
+
+# The platforms of the NixOS and nix-darwin hosts.
+HOST_PLATFORMS = ("x86_64-unknown-linux-gnu", "aarch64-apple-darwin")
+
+# The manifest writes "1.101.0 (4fe83d837 2026-12-22)".
+VERSION_PATTERN = re.compile(r"^(\d+\.\d+\.\d+) \([^()]*\)$")
+
+
+def resolve(content):
+    """Return the pin for the release a channel manifest describes."""
+    try:
+        rust = tomllib.loads(content)["pkg"]["rust"]
+        version, targets = rust["version"], rust["target"]
+    except tomllib.TOMLDecodeError as exc:
+        raise Failure(f"the channel manifest is not TOML: {exc}") from None
+    except (KeyError, TypeError):
+        raise Failure("the channel manifest describes no rust package") from None
+    match = VERSION_PATTERN.match(version) if isinstance(version, str) else None
+    if not match:
+        raise Failure(f"release version is not a plain version string: {version!r}")
+    missing = [p for p in HOST_PLATFORMS if targets.get(p, {}).get("available") is not True]
+    if missing:
+        raise Failure(f"Rust {match[1]} has no toolchain for {', '.join(missing)}")
+    return {"version": match[1]}
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--source-url", default=DEFAULT_SOURCE_URL, help="URL of the channel manifest")
+    parser.add_argument("--output", "-o", required=True, help="pin file to write")
+    args = parser.parse_args(argv)
+
+    try:
+        resolved = resolve(fetch(args.source_url))
+        version = resolved["version"]
+
+        current = pinned_version(args.output)
+        if current is not None:
+            try:
+                newer = version_tuple(version) > version_tuple(current)
+            except ValueError:
+                newer = True
+            if not newer:
+                print(f"{args.output} is already up to date at version {current} (resolved {version} is not newer)")
+                return 0
+
+        with open(args.output, "w", encoding="utf-8") as f:
+            json.dump(resolved, f, indent=2)
+            f.write("\n")
+        print(f"updated {args.output} to version {version}")
+        return 0
+    except (Failure, OSError) as exc:
+        print(f"rust-release: {exc}", file=sys.stderr)
+        return 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())
