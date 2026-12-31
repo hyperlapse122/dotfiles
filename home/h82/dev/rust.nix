@@ -11,11 +11,12 @@ let
 
   isDarwin = config.my.kind == "darwin";
 
-  androidTargets = [
+  commonTargets = [
     "aarch64-linux-android"
     "armv7-linux-androideabi"
     "i686-linux-android"
     "x86_64-linux-android"
+    "wasm32-unknown-unknown"
   ];
   # Devices and Apple silicon simulators.
   iosTargets = [
@@ -101,9 +102,9 @@ in
   # A toolchain installed after a switch gets the targets at the next one.
   home.activation.rustTargets = lib.hm.dag.entryAfter [ "rustToolchain" ] ''
     if [[ -v DRY_RUN ]]; then
-      echo "Adding the mobile Rust targets"
+      echo "Adding the managed Rust targets"
     elif ! ${pkgs.coreutils}/bin/timeout 90 ${rustupTargets} ${
-      lib.escapeShellArgs (androidTargets ++ lib.optionals isDarwin iosTargets)
+      lib.escapeShellArgs (commonTargets ++ lib.optionals isDarwin iosTargets)
     }; then
       echo "rustTargets: some Rust targets are missing; the next switch tries again" >&2
     fi
