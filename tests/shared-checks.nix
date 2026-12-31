@@ -38,7 +38,7 @@ in
   decide = import ./decide.nix { inherit pkgs self darwinFixtures; };
   yarn-registry-auth = import ./yarn-registry-auth.nix { inherit pkgs; };
   rustup-default = import ./rustup-default.nix { inherit pkgs; };
-  rustup-targets = import ./rustup-targets.nix { inherit pkgs; };
+  rustup-add = import ./rustup-add.nix { inherit pkgs; };
   simlock = import ./simlock.nix { inherit pkgs self darwinFixtures; };
   darwin-provisioning =
     pkgs.runCommand "darwin-provisioning-tests"

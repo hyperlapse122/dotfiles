@@ -11,6 +11,11 @@ let
 
   isDarwin = config.my.kind == "darwin";
 
+  # Editors need both, and rustup's default profile has neither.
+  components = [
+    "rust-analyzer"
+    "rust-src"
+  ];
   commonTargets = [
     "aarch64-linux-android"
     "armv7-linux-androideabi"
@@ -28,7 +33,7 @@ let
   rustVersion = (lib.importJSON ../../../packages/rust-release.json).version;
 
   rustupDefault = lib.getExe (import ../../../packages/rustup-default.nix { inherit pkgs; });
-  rustupTargets = lib.getExe (import ../../../packages/rustup-targets.nix { inherit pkgs; });
+  rustupAdd = lib.getExe (import ../../../packages/rustup-add.nix { inherit pkgs; });
 
   # Cargo and the user both write under ~/.cargo/ and may maintain registries,
   # aliases, or build flags in ~/.cargo/config.toml, so activation merges the
@@ -88,9 +93,9 @@ in
     fi
   '';
 
-  # Downloading a toolchain or its targets must not fail a switch or a boot
-  # without a network. Together the two limits stay below the five minutes
-  # systemd gives Home Manager on NixOS.
+  # Downloading a toolchain, its components, or its targets must not fail a
+  # switch or a boot without a network. Together the three limits stay below the
+  # five minutes systemd gives Home Manager on NixOS.
   home.activation.rustToolchain = lib.hm.dag.entryAfter [ "installPackages" ] ''
     if [[ -v DRY_RUN ]]; then
       echo "Making Rust ${rustVersion} the default toolchain"
@@ -99,11 +104,20 @@ in
     fi
   '';
 
-  # A toolchain installed after a switch gets the targets at the next one.
-  home.activation.rustTargets = lib.hm.dag.entryAfter [ "rustToolchain" ] ''
+  # A toolchain installed after a switch gets the components and targets at the
+  # next one.
+  home.activation.rustComponents = lib.hm.dag.entryAfter [ "rustToolchain" ] ''
+    if [[ -v DRY_RUN ]]; then
+      echo "Adding the managed Rust components"
+    elif ! ${pkgs.coreutils}/bin/timeout 50 ${rustupAdd} component ${lib.escapeShellArgs components}; then
+      echo "rustComponents: some Rust components are missing; the next switch tries again" >&2
+    fi
+  '';
+
+  home.activation.rustTargets = lib.hm.dag.entryAfter [ "rustComponents" ] ''
     if [[ -v DRY_RUN ]]; then
       echo "Adding the managed Rust targets"
-    elif ! ${pkgs.coreutils}/bin/timeout 90 ${rustupTargets} ${
+    elif ! ${pkgs.coreutils}/bin/timeout 70 ${rustupAdd} target ${
       lib.escapeShellArgs (commonTargets ++ lib.optionals isDarwin iosTargets)
     }; then
       echo "rustTargets: some Rust targets are missing; the next switch tries again" >&2
