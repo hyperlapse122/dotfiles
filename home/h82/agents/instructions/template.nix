@@ -1,10 +1,10 @@
-{ pkgs }:
+{ pkgs, inputs }:
 let
   inherit (pkgs) lib;
-  pstack = import ../pstack;
+  pstack = import ../pstack { inherit pkgs inputs; };
   fragments = {
-    claude = "@~/${pstack.claude.sheet.path}\n";
-    codex = pstack.codex.sheet.models;
+    codex = pstack.codex.sheet;
+    pi = pstack.pi.sheet;
   };
   renderedFragments = lib.concatMapAttrsStringSep "" (harness: content: ''
     {{- if .${harness} }}

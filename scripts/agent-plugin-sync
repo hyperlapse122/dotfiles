@@ -291,6 +291,7 @@ def main(argv=None):
     parser.add_argument('--segment', help='version segment, e.g. v3.28.0')
     parser.add_argument('--plugin', required=True, help='plugin name from plugin.json')
     parser.add_argument('--marketplace', required=True, help='marketplace name from marketplace.json')
+    parser.add_argument('--retire-marketplace', help='marketplace to unregister, with its plugins, after the sync')
     parser.add_argument('--dry-run', action='store_true')
     args = parser.parse_args(argv)
     harness = HARNESSES[args.harness](args.cli)
@@ -363,6 +364,10 @@ def marketplace_sync(args, harness):
         if prunable:
             for name in prune(args.base, args.segment, args.dry_run):
                 print('removed superseded plugin version {}'.format(name))
+        # Outside the restore below: the new registration stands by now.
+        previous = None
+        if args.retire_marketplace and find(registrations(harness, args.dry_run), args.retire_marketplace):
+            harness.remove_marketplace(args.retire_marketplace, args.dry_run)
         return 0
 
     except (Failure, OSError) as exc:

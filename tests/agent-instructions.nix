@@ -10,7 +10,10 @@
 }:
 let
   inherit (pkgs) lib;
-  template = import ../home/h82/agents/instructions/template.nix { inherit pkgs; };
+  template = import ../home/h82/agents/instructions/template.nix {
+    inherit pkgs;
+    inherit (self) inputs;
+  };
   configurations = import ./lib/configurations.nix { inherit pkgs self; };
   userEntries =
     if entries == null then
@@ -52,7 +55,6 @@ let
     in
     lib.concatMapStrings (target: homeFile name user target 0) deliveryPaths
     + homeFile name user ".local/share/nix-config/refresh-agent-instructions" 1
-    + homeFile name user ".codex/pstack-models.md" 1
     + lib.optionalString ((user.my.user.gpgKey or null) == null) ''
       echo ${esc "my.user.gpgKey is unset on ${name}"} >&2
       failed=1
@@ -74,7 +76,6 @@ let
         delivery_paths = deliveryPaths;
         activation = entry.user.home.activation.agentInstructions.data or "";
         git = "${entry.user.home-files}/.config/git/config";
-        sheet = "${entry.user.home-files}/.codex/pstack-models.md";
       }) presentEntries
     )
   );

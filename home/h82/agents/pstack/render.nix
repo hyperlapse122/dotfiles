@@ -1,41 +1,32 @@
+# Renders a harness's per-role model sheet with the role names the pstack
+# skills read. `# defaults: 3` is the setup version poteto-mode looks for.
 {
-  path,
+  source,
   defaultModel,
   featureModel,
-  strongestModel ? defaultModel,
   bugFixModel ? defaultModel,
   perfIssueModel ? defaultModel,
   hillclimbModel ? defaultModel,
   swarmModel ? defaultModel,
-  thermosModel ? defaultModel,
   panel,
-  defaultEffort ? "session",
-  sessionHook ? "on",
-  prefix ? "",
-  footer ? "",
+  notes,
 }:
 let
   panelModels = builtins.concatStringsSep ", " panel;
-  models = ''
-    # pstack model configuration
-
-    ${prefix}feature, refactoring: ${featureModel}
-    bug-fix: ${bugFixModel}
-    perf-issue: ${perfIssueModel}
-    hillclimb: ${hillclimbModel}
-    judgment and prose: ${defaultModel}
-    strongest judgment: ${strongestModel}
-    arena runners: ${panelModels}
-    arena cross-judge pool: ${panelModels}
-    swarm workers: ${swarmModel}
-    interrogate reviewers: ${panelModels}
-    thermos reviewers: ${thermosModel}
-    no-comments reviewer: ${defaultModel}
-
-    default effort: ${defaultEffort}
-  '';
 in
-{
-  inherit path models;
-  text = models + "session hook: ${sessionHook}\n" + footer;
-}
+''
+  # pstack model configuration
+
+  One line per role, overriding the model a pstack skill names. ${notes} The dotfiles declare this sheet in `home/h82/agents/pstack/${source}`: to change a role, edit that file and rebuild. `setup-pstack` must not write it.
+
+  # defaults: 3
+  feature, refactoring: ${featureModel}
+  bug-fix: ${bugFixModel}
+  perf-issue: ${perfIssueModel}
+  hillclimb: ${hillclimbModel}
+  judgment and prose: ${defaultModel}
+  arena runners: ${panelModels}
+  arena cross-judge pool: ${panelModels}
+  swarm workers: ${swarmModel}
+  interrogate reviewers: ${panelModels}
+''

@@ -97,12 +97,12 @@ let
     {
       path = [
         "extraKnownMarketplaces"
-        "pstack-claude"
+        "cursor-plugins"
       ];
       entries.autoUpdate = false;
       entries.source = {
         source = "directory";
-        path = toString self.inputs.pstack-plugin;
+        path = toString self.inputs.cursor-plugins;
       };
     }
   ];
@@ -111,7 +111,7 @@ let
     {
       path = [
         "enabledPlugins"
-        "pstack@pstack-claude"
+        "pstack@cursor-plugins"
       ];
       value = true;
     }
@@ -391,16 +391,16 @@ let
                   source = "directory";
                   path = "/keep";
                 };
-                extraKnownMarketplaces.pstack-claude = {
+                extraKnownMarketplaces.cursor-plugins = {
                   source = {
                     source = "directory";
-                    path = toString self.inputs.pstack-plugin;
+                    path = toString self.inputs.cursor-plugins;
                   };
                   autoUpdate = false;
                 };
                 enabledPlugins = {
                   custom = false;
-                  "pstack@pstack-claude" = true;
+                  "pstack@cursor-plugins" = true;
                   "cc-plugin-you-should-know@builtin" = true;
                 };
                 worktree = {

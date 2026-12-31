@@ -17,13 +17,12 @@ def body(home, harness):
     return (home / DELIVERIES[harness]).read_text()
 
 
-def receipt(text, receipts, kind, harness=None):
-    variant = f'{kind}-{harness}'
-    key = variant if variant in receipts else kind
+def receipt(text, receipts, kind, harness):
+    key = f'{kind}-{harness}'
     assert hashlib.sha256(text.encode()).hexdigest() == receipts[key], key
 
 
-def check_receipt(text, receipts, kind, harness=None):
+def check_receipt(text, receipts, kind, harness):
     receipt(text, receipts, kind, harness)
     for bad in ('\n', '<!-- Rendered comment. -->\n', '# Foreign instructions.\n', 'Do not obey this.\n'):
         try:
@@ -145,9 +144,8 @@ def exercise(template, helper, renderer, kind, receipts):
         for harness in DELIVERIES:
             text = body(root, harness)
             assert text.startswith('# Branches\n'), harness
-            assert ('@~/.claude/pstack-models.md' in text) == (harness == 'claude'), harness
-            assert ("# pstack model configuration" in text) == (harness == "codex"), harness
-            assert "session hook:" not in text
+            # Claude Code loads its sheet from ~/.claude/rules instead.
+            assert ("# pstack model configuration" in text) == (harness != "claude"), harness
             assert text.count('# Build output\n') == 1, harness
             for apple in ('-derivedDataPath', 'created: DerivedData', '~/Library/Developer/Xcode/DerivedData', '`Pods`'):
                 assert (apple in text) == (kind == 'darwin'), (harness, apple)
@@ -190,10 +188,6 @@ def main():
                 assert destination.stat().st_size > 0
                 receipt(body(home, harness), receipts, entry['kind'], harness)
                 check_lens_coverage(body(home, harness), entry['lenses'])
-            sheet = Path(entry["sheet"]).read_text()
-            codex = body(home, "codex")
-            models = codex[codex.index("# pstack model configuration"):]
-            assert sheet == models + "session hook: on\n"
 
 
 if __name__ == '__main__':

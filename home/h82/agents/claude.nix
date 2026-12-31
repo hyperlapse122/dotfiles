@@ -6,8 +6,7 @@
   ...
 }:
 let
-  pstack = (import ./pstack).claude;
-  inherit (pstack) installation;
+  pstack = import ./pstack { inherit pkgs inputs; };
   streamTimeoutEnabled =
     config.my.kind == "darwin" && config.my.networkRecovery.enable && !config.my.bootstrap;
   merger = "${
@@ -75,12 +74,12 @@ let
     {
       path = [
         "extraKnownMarketplaces"
-        installation.marketplace
+        pstack.marketplace
       ];
       entries.autoUpdate = false;
       entries.source = {
         source = "directory";
-        path = toString inputs.${installation.input};
+        path = toString pstack.source;
       };
     }
   ];
@@ -89,7 +88,7 @@ let
     {
       path = [
         "enabledPlugins"
-        installation.id
+        pstack.id
       ];
       value = true;
     }
@@ -227,10 +226,9 @@ in
   # rather than the directory leaves agents the user adds untouched.
   home.file.".claude/agents/advice.md".source = ./claude-agents/advice.md;
 
-  # The per-role pstack model sheet /setup-pstack writes. Claude Code only reads
-  # it, through the @ line the shared instructions render into CLAUDE.md, so a
-  # store symlink is safe; rerunning /setup-pstack means editing the source.
-  home.file.${pstack.sheet.path}.text = pstack.sheet.text;
+  # The per-role pstack model sheet, at the path upstream's setup-pstack writes.
+  # Claude Code only reads it, so a store symlink is safe.
+  home.file.${pstack.claude.sheetPath}.text = pstack.claude.sheet;
 
   # A running session drops a stream that stalls after a network switch within
   # a minute instead of Claude Code's 180-second default, so it recovers on the

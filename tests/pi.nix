@@ -36,11 +36,11 @@
     print the host's published synthetic_api_key and opencode_go_api_key, and
     does nothing on a dry run
     (tests/pi-auth-activation.py runs the block).
-  - The pstack sheet is linked at ~/.pi/agent/pstack-models.md and validated
-    against the Synthetic snapshot: every role line the skills read must be
-    present, every alias must map to a model the snapshot still serves, and
-    every effort level it runs at must be one the snapshot advertises, and
-    its `pi agent host: t3` line must route subagents through T3 Code.
+  - The pstack package port.nix derives is linked, and so is each of its agent
+    files under ~/.pi/agent/agents. The model sheet is validated against the
+    Synthetic snapshot and those files: every role line the skills read must be
+    present, and every alias a role names must have an agent file per type that
+    runs a model and effort the snapshot serves.
   - `home.activation.piSettings` exists, runs after installPackages, and
     re-applies the session default model (the opus-tier model) and effort
     and the bash this package set carries, and replaces enabledModels with
@@ -64,10 +64,14 @@ let
   authFile = ".pi/agent/auth.json";
   settingsFile = ".pi/agent/settings.json";
   agents = ../home/h82/agents;
-  sheetTarget = ".pi/agent/pstack-models.md";
   defaultModel = "hf:deepseek-ai/DeepSeek-V4.1-Flash-1214";
-  pins = import ../home/h82/agents/agent-plugin-pins.nix;
-  pstackPrefix = "git:github.com/${pins.pstack.upstream}";
+  pstack = import ../home/h82/agents/pstack {
+    inherit pkgs;
+    inherit (self) inputs;
+  };
+  pstackSheet = pkgs.writeText "pi-pstack-sheet.md" pstack.pi.sheet;
+  # What an earlier generation declared for the port this package replaced.
+  pstackPrefix = "git:github.com/michael-denyer/pstack-claude";
   pstackPath = ".local/share/agent-plugins/pi-pstack";
 
   # pi lists every snapshot row except the syn:* and infinite:* aliases,
@@ -256,8 +260,6 @@ let
       models = userConfig.home.activation.piModels or null;
       auth = userConfig.home.activation.piAuth or null;
       settings = userConfig.home.activation.piSettings or null;
-      sheetEntry = (userConfig.home.file or { }).${sheetTarget} or null;
-      sheetSource = if sheetEntry == null then null else (sheetEntry.source or null);
       after = activation: lib.elem "installPackages" (activation.after or [ ]);
       keyDirectory =
         if userConfig.my.kind == "nixos" then "/run/secrets/cli-auth" else userConfig.my.secrets.stateDir;
@@ -383,9 +385,9 @@ let
         failed=1
       fi
       ${lib.optionalString
-        (toString (userConfig.home.file.${pstackPath}.source or "") != toString self.inputs.pstack-plugin)
+        (toString (userConfig.home.file.${pstackPath}.source or "") != toString pstack.pi.package)
         ''
-          echo 'pi must link the pinned pstack source on ${hostName}' >&2
+          echo 'pi must link the derived pstack package on ${hostName}' >&2
           failed=1
         ''
       }
@@ -431,16 +433,18 @@ let
           };
         }}
       ''}
-      ${lib.optionalString (sheetSource == null) ''
-        echo 'missing ${sheetTarget} link on ${hostName}' >&2
-        failed=1
-      ''}
-      ${lib.optionalString (sheetSource != null) ''
-        if ! python3 ${./pi-pstack-models.py} ${sheetSource} ${agents + "/synthetic-catalog.json"}; then
-          echo 'the pstack model sheet on ${hostName} does not match the Synthetic catalog' >&2
-          failed=1
-        fi
-      ''}
+      ${lib.concatMapStrings (
+        name:
+        lib.optionalString
+          (
+            toString (userConfig.home.file.".pi/agent/agents/${name}.md".source or "")
+            != "${pstack.pi.package}/agents/${name}.md"
+          )
+          ''
+            echo 'pi does not get the pstack agent ${name} on ${hostName}' >&2
+            failed=1
+          ''
+      ) pstack.pi.agentNames}
     '';
 
   userEntries = if entries == null then configurations.userEntries else entries;
@@ -455,6 +459,13 @@ pkgs.runCommand "pi-tests"
   ''
       ${lib.optionalString (entries == null) configurations.guard}
       failed=0
+
+      if ! python3 ${./pi-pstack-models.py} ${pstackSheet} ${pstack.pi.package}/agents ${
+        agents + "/synthetic-catalog.json"
+      }; then
+        echo 'the pstack model sheet does not match the Synthetic catalog' >&2
+        failed=1
+      fi
 
       ${lib.optionalString (listedRows == [ ] || lib.length listedRows == lib.length catalogRows) ''
         echo 'the Synthetic snapshot must list models besides the aliases, and some aliases' >&2

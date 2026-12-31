@@ -14,7 +14,10 @@ import ./shared-checks.nix { inherit pkgs inputs; }
     pkgs = (builtins.head configurations).pkgs;
     inherit self entries;
   };
-  agent-unmanaged = import ./agent-unmanaged.nix { inherit pkgs entries; };
+  agent-unmanaged = import ./agent-unmanaged.nix {
+    inherit pkgs entries;
+    inherit (self) inputs;
+  };
   zsh-prezto = import ./zsh-prezto.nix { inherit pkgs entries; };
   nix-settings = import ./nix-settings.nix {
     inherit pkgs;

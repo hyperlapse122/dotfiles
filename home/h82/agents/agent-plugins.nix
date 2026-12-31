@@ -13,8 +13,8 @@ let
   # command's --cli flag can never drift onto a different agent build.
   claudeCode = import ../../../packages/claude-code.nix { inherit pkgs; };
 
-  inherit ((import ./pstack).claude) installation;
-  base = "${config.home.homeDirectory}/.local/share/agent-plugins/${installation.plugin}";
+  pstack = import ./pstack { inherit pkgs inputs; };
+  base = "${config.home.homeDirectory}/.local/share/agent-plugins/${pstack.plugin}";
 
   # Read the declared values rather than restating them: claude.nix owns this
   # tier, and the activation unit carries neither home.packages on PATH nor
@@ -31,11 +31,12 @@ let
     env ${claudeEnv} ${syncTool} \
       --harness claude \
       --cli ${claudeCode}/bin/claude \
-      --source ${inputs.${installation.input}} \
+      --source ${pstack.source} \
       --base ${lib.escapeShellArg base} \
-      --segment ${lib.escapeShellArg installation.version} \
-      --plugin ${lib.escapeShellArg installation.plugin} \
-      --marketplace ${lib.escapeShellArg installation.marketplace}'';
+      --segment ${lib.escapeShellArg pstack.version} \
+      --plugin ${lib.escapeShellArg pstack.plugin} \
+      --marketplace ${lib.escapeShellArg pstack.marketplace} \
+      --retire-marketplace ${lib.escapeShellArg pstack.retired.marketplace}'';
 
 in
 {
@@ -53,4 +54,8 @@ in
       ${syncInvocation}
     fi
   '';
+
+  # Every harness hides pstack's skills from the model, so writing-lenses, which
+  # names unslop for English, carries its own copy.
+  my.agentSkillReferences.writing-lenses.unslop = "${pstack.source}/pstack/skills/unslop";
 }

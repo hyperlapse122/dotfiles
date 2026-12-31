@@ -18,6 +18,7 @@ let
     agent-instructions = import ./agent-instructions.nix { inherit pkgs self; };
     agent-unmanaged = import ./agent-unmanaged.nix {
       inherit pkgs;
+      inherit (self) inputs;
       entries = configurations.userEntries;
     };
     android-sdk = import ./android-sdk.nix { inherit pkgs self; };
@@ -54,6 +55,12 @@ let
     pinned-skills = import ./pinned-skills.nix { inherit pkgs self; };
     podman-containers = import ./podman-containers.nix { inherit pkgs self; };
     printing = import ./printing.nix { inherit pkgs self; };
+    pstack-adapters = pkgs.runCommand "pstack-adapters" { nativeBuildInputs = [ pkgs.python3 ]; } ''
+      python3 ${./pstack-adapters.py} \
+        ${self.inputs.cursor-plugins}/harness/pstack/claude-code/docs/harness/claude-code.md \
+        ${../home/h82/agents/pstack/codex.md} ${../home/h82/agents/pstack/pi.md}
+      touch $out
+    '';
     python3-runtime = import ./python3-runtime.nix { inherit pkgs self; };
     qt-cuda-app-deps = import ./qt-cuda-app-deps.nix { inherit pkgs self; };
     resolved = import ./resolved.nix { inherit pkgs self; };

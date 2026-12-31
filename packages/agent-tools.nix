@@ -63,9 +63,6 @@ let
   # by store path and exports the declared environment tier around it.
   agentPluginSync = pythonHelper "agent-plugin-sync" ../scripts/agent-plugin-sync;
 
-  # Runs in continuous integration rather than at activation.
-  agentPluginRelease = pythonHelper "agent-plugin-release" ../scripts/agent-plugin-release;
-
   # Resolves the latest release of Claude Desktop from the Debian APT repository.
   claudeDesktopRelease = pythonHelper "claude-desktop-release" ../scripts/claude-desktop-release;
 
@@ -164,7 +161,6 @@ in
     agentInstructions
     agentSettingsPython
     agentPluginSync
-    agentPluginRelease
     claudeDesktopRelease
     claudeCodeRelease
     miseRelease

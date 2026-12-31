@@ -53,13 +53,13 @@ setup_clone() {
   cp "$gitignore" "$clone/.gitignore"
   cat >"$clone/flake.nix" <<'EOF'
 {
-  inputs.pstack-plugin.url = "github:michael-denyer/pstack-claude/v0.9.176";
+  inputs.nixpkgs.url = "github:NixOS/nixpkgs";
 }
 EOF
   cat >"$clone/flake.lock" <<'EOF'
 {
   "nodes": {
-    "pstack-plugin": {
+    "nixpkgs": {
       "locked": {
         "rev": "5555555555555555555555555555555555555555"
       }
@@ -69,14 +69,6 @@ EOF
 EOF
   mkdir -p "$clone/home/h82/agents" "$clone/packages/acpx" "$clone/packages/firecrawl-mcp" "$clone/packages/firecrawl-local" \
     "$clone/packages/simlock" "$clone/packages/agent-device" "$clone/packages/dart-mcp-server"
-  cat >"$clone/home/h82/agents/agent-plugin-pins.nix" <<'EOF'
-{
-  pstack = {
-    tag = "v0.9.176";
-    expectedRev = "5555555555555555555555555555555555555555";
-  };
-}
-EOF
   printf '{"version": "1.0.0"}\n' >"$clone/packages/claude-desktop-version.json"
   printf '{"version":"0.177.4"}\n' >"$clone/packages/codex-release.json"
   printf '{}\n' >"$clone/packages/node-repl-release.json"
@@ -111,7 +103,7 @@ EOF
 
 # --- Update step (full script execution) ------------------------------------
 
-update_script=$(step_run 'Update flake inputs, agent plugins, and packages')
+update_script=$(step_run 'Update flake inputs and packages')
 [[ -n $update_script ]] || fail "could not find the update step's run block in $workflow"
 
 # run_update_step <name> [env-assignments...]: runs the full update step script
@@ -127,15 +119,7 @@ set -euo pipefail
 printf '%s\n' "\$*" >>"$scratch/$name-nix.log"
 case "\$*" in
   "flake update")
-    exit 0
-    ;;
-  "run .#agent-plugin-release -- --source michael-denyer/pstack-claude --tag-prefix v")
-    printf '%s\n' "\${PSTACK_TAG:-v0.9.177}"
-    ;;
-  "flake lock --update-input pstack-plugin")
-    jq --arg rev "\${PSTACK_LOCKED_REV:-6666666666666666666666666666666666666666}" \
-      '.nodes["pstack-plugin"].locked.rev = \$rev' flake.lock >flake.lock.tmp
-    mv flake.lock.tmp flake.lock
+    sed -i 's/5555555555555555555555555555555555555555/6666666666666666666666666666666666666666/' flake.lock
     ;;
   "run .#claude-desktop-release -- --output packages/claude-desktop-version.json")
     printf '{"version": "1.1.0"}\n' >packages/claude-desktop-version.json
@@ -311,17 +295,8 @@ grep -qx 'changed=true' "$scratch/update-all-output" ||
 if grep -q '^::warning' "$scratch/update-all-step.log"; then
   fail "succeeding update step emitted a warning: $(cat "$scratch/update-all-step.log")"
 fi
-grep -q 'tag = "v0.9.177";' "$clone/home/h82/agents/agent-plugin-pins.nix" ||
-  fail "update step did not update tag in home/h82/agents/agent-plugin-pins.nix"
-grep -q 'expectedRev = "6666666666666666666666666666666666666666";' "$clone/home/h82/agents/agent-plugin-pins.nix" ||
-  fail "update step did not update expectedRev in home/h82/agents/agent-plugin-pins.nix"
-grep -q 'pstack-claude/v0.9.177' "$clone/flake.nix" ||
-  fail "update step did not update the pstack tag in flake.nix"
-# The plugin's tag and revision land in its own block of the pin file.
-pin_pairs=$(sed -n 's/^  \([a-z-]*\) = {$/\1/p; s/.*\(tag\|expectedRev\) = "\(.*\)";/\2/p' \
-  "$clone/home/h82/agents/agent-plugin-pins.nix" | paste -sd ' ')
-[[ $pin_pairs == "pstack v0.9.177 6666666666666666666666666666666666666666" ]] ||
-  fail "update step crossed plugin pins: $pin_pairs"
+grep -q '"rev": "6666666666666666666666666666666666666666"' "$clone/flake.lock" ||
+  fail "update step did not update flake.lock"
 grep -q '"2.1.0"' "$clone/packages/claude-code-manifest.json" ||
   fail "update step did not update packages/claude-code-manifest.json"
 [[ $(jq -r .version "$clone/packages/ant-release.json") == 2.0.0 ]] || fail "ant updater did not run"
@@ -354,7 +329,7 @@ grep -q '"9.9.9"' "$clone/packages/acpx-release.json" &&
   grep -q '"new": true' "$clone/packages/dart-mcp-server/pubspec.lock.json" ||
   fail "update step did not update the dart-mcp-server pin and lock file"
 [[ $(wc -l <"$clone/overlay-calls.log") == 2 ]] || fail 'missing imported pin updater'
-pass 'the update step runs flake update, each agent plugin pin/lock update, and all release updaters'
+pass 'the update step runs flake update and all release updaters'
 
 read -r status clone <<<"$(run_update_step update-soft-fail "FAIL_SOFT=codex node-repl orca t3code acpx ollama firecrawl-mcp firecrawl-local simlock agent-device dart-mcp-server rust")"
 ((status == 0)) || fail "soft-failing updaters aborted the update step: $(cat "$scratch/update-soft-fail-step.log")"
@@ -406,12 +381,6 @@ grep -q '"1.4.285"' "$clone/packages/orca-release.json" ||
   fail "a failing Claude Code release stopped the Orca update"
 pass 'a failing Claude Code release warns, restores the manifest, and lets later updates continue'
 
-read -r status _ <<<"$(run_update_step update-bad-rev "PSTACK_LOCKED_REV=null")"
-((status != 0)) || fail "update step accepted a non-hex locked revision for pstack-plugin"
-grep -q 'flake.lock recorded no usable revision' "$scratch/update-bad-rev-step.log" ||
-  fail "update step did not report unusable flake.lock revision: $(cat "$scratch/update-bad-rev-step.log")"
-pass 'the update step rejects an unusable locked revision for pstack-plugin'
-
 read -r status clone <<<"$(run_update_step prezto-failure FAIL_PREZTO=1)"
 ((status != 0)) || fail 'a failed Prezto refresh did not stop the update step'
 [[ $(jq -r '.zshLock.archives[0].commit' "$clone/packages/prezto-pin.json") == 1111111111111111111111111111111111111111 ]] ||
@@ -449,9 +418,6 @@ printf '{"version": "0.23.0"}\n' >"$clone/packages/agent-device-release.json"
 printf '{"lockfileVersion": 3, "name": "agent-device", "new": true}\n' >"$clone/packages/agent-device/package-lock.json"
 printf '{"version": "1.3.0"}\n' >"$clone/packages/dart-mcp-server-release.json"
 printf '{"packages": {}, "new": true}\n' >"$clone/packages/dart-mcp-server/pubspec.lock.json"
-sed -i 's#pstack-claude/v0.9.176#pstack-claude/v0.9.177#' "$clone/flake.nix"
-sed -i 's/"v0.9.176"/"v0.9.177"/; s/5555555555555555555555555555555555555555/6666666666666666666666666666666666666666/' \
-  "$clone/home/h82/agents/agent-plugin-pins.nix"
 sed -i 's/5555555555555555555555555555555555555555/6666666666666666666666666666666666666666/' "$clone/flake.lock"
 (cd "$clone" && bash -e -c "$push_script") >"$scratch/pin-bumps-step.log" 2>&1 ||
   fail "the push step failed on the per-pin updates: $(tail -n 5 "$scratch/pin-bumps-step.log")"
@@ -474,13 +440,13 @@ for expected in \
   'chore(packages): bump orca to 1.4.285|packages/orca-release.json' \
   'chore(packages): bump t3code to 0.1.15|packages/t3code-release.json' \
   'chore(packages): refresh the t3 code speech catalog|packages/t3code-speech-release.json' \
-  'chore(agents): bump pstack to v0.9.177|flake.lock flake.nix home/h82/agents/agent-plugin-pins.nix'; do
+  'chore(flake): update flake.lock|flake.lock'; do
   subject=${expected%%|*} want=${expected#*|}
   sha=$(awk -v s="$subject" '{ sha = $1; sub(/^[^ ]+ /, "") } $0 == s { print sha }' <<<"$commits")
   [[ -n $sha ]] || fail "no commit '$subject' among: $commits"
   files=$("$git_bin" -C "$clone" show --format= --name-only "$sha" | sort | paste -sd ' ')
   [[ $files == "$want" ]] || fail "'$subject' carries $files, want $want"
 done
-pass 'the Prezto, claude-code, codex, node-repl, orca, t3code, ollama, acpx, firecrawl-mcp, firecrawl-local, simlock, agent-device, dart-mcp-server, rust, and pstack changes each land as their own commit with only their files'
+pass 'the Prezto, claude-code, codex, node-repl, orca, t3code, ollama, acpx, firecrawl-mcp, firecrawl-local, simlock, agent-device, dart-mcp-server, rust, and flake.lock changes each land as their own commit with only their files'
 
 python3 "$runner" "$workflow" "$publisher" "$verifier" "$reporter"

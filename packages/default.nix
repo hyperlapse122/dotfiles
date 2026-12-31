@@ -15,7 +15,6 @@ in
   disko = inputs.disko.packages.${system}.disko;
   # Exposed so the release-tracking workflow invokes the packaged helper
   # rather than running scripts/ with whatever interpreter the runner has.
-  agent-plugin-release = agentTools.agentPluginRelease;
   claude-desktop-release = agentTools.claudeDesktopRelease;
   claude-desktop = import ./claude-desktop.nix { inherit pkgs; };
   claude-code-release = agentTools.claudeCodeRelease;

@@ -2,8 +2,10 @@
 {
   pkgs,
   entries,
+  inputs,
 }:
 let
+  pstack = import ../home/h82/agents/pstack { inherit pkgs inputs; };
   manifest = pkgs.writeText "agent-unmanaged.json" (
     builtins.toJSON (
       map (entry: {
@@ -11,11 +13,10 @@ let
         files = toString entry.user.home-files;
         profile = toString entry.user.home.path;
         # The links Home Manager places under ~/.pi, all of which pi only reads:
-        # the pstack sheet and one directory link per shared skill.
-        piLinks = [
-          ".pi/agent/pstack-models.md"
-        ]
-        ++ map (name: ".pi/agent/skills/${name}") (builtins.attrNames entry.user.my.agentSkills);
+        # one file link per pstack agent and one directory link per shared skill.
+        piLinks =
+          map (name: ".pi/agent/agents/${name}.md") pstack.pi.agentNames
+          ++ map (name: ".pi/agent/skills/${name}") (builtins.attrNames entry.user.my.agentSkills);
       }) entries
     )
   );
