@@ -6,20 +6,12 @@
   ...
 }:
 let
-  pstack = (import ./pstack).codex;
-  inherit (pstack) installation;
+  pstack = import ./pstack { inherit pkgs inputs; };
   codex = import ../../../packages/codex.nix { inherit pkgs; };
-  marketplaceSource = inputs.${installation.input};
-  catalog = builtins.fromJSON (
-    builtins.readFile "${marketplaceSource}/.agents/plugins/marketplace.json"
-  );
-  plugin = lib.findFirst (entry: entry.name == installation.plugin) null catalog.plugins;
-  pluginSource =
-    assert catalog.name == installation.marketplace;
-    assert plugin.source.source == "local";
-    "${marketplaceSource}/${lib.removePrefix "./" plugin.source.path}";
-  pluginCacheBase = "${stateDirectory}/plugins/cache/${installation.marketplace}/${installation.plugin}";
-  pluginCache = "${pluginCacheBase}/${installation.version}";
+  marketplaceSource = pstack.codex.marketplaceRoot;
+  pluginSource = "${marketplaceSource}/plugins/${pstack.plugin}";
+  pluginCacheBase = "${stateDirectory}/plugins/cache/${pstack.marketplace}/${pstack.plugin}";
+  pluginCache = "${pluginCacheBase}/${pstack.version}";
   merger = "${
     (import ../../../packages/agent-tools.nix { inherit pkgs; }).agentSettings
   }/bin/agent-settings";
@@ -123,7 +115,7 @@ let
     {
       path = [
         "marketplaces"
-        installation.marketplace
+        pstack.marketplace
         "source_type"
       ];
       value = "local";
@@ -131,7 +123,7 @@ let
     {
       path = [
         "marketplaces"
-        installation.marketplace
+        pstack.marketplace
         "source"
       ];
       value = toString marketplaceSource;
@@ -139,7 +131,7 @@ let
     {
       path = [
         "plugins"
-        installation.id
+        pstack.id
         "enabled"
       ];
       value = true;
@@ -299,7 +291,6 @@ let
 in
 {
   home.packages = [ codex ];
-  home.file.${pstack.sheet.path}.text = pstack.sheet.text;
 
   # No executable-existence guard; ordered after installPackages as on
   # claudeSettings in claude.nix: a refusal must fail the rebuild loudly
@@ -326,11 +317,20 @@ in
             ${lib.escapeShellArg pluginSource} ${lib.escapeShellArg pluginCache} >/dev/null 2>&1; then
           cd ${lib.escapeShellArg config.home.homeDirectory}
           CODEX_HOME=${lib.escapeShellArg stateDirectory} \
-            ${lib.getExe codex} plugin add ${lib.escapeShellArg installation.id}
+            ${lib.getExe codex} plugin add ${lib.escapeShellArg pstack.id}
           ${pkgs.diffutils}/bin/diff -qr --no-dereference -- \
             ${lib.escapeShellArg pluginSource} ${lib.escapeShellArg pluginCache}
         fi
       )
+      if ${pkgs.gnugrep}/bin/grep -qF ${lib.escapeShellArg "[marketplaces.${pstack.retired.marketplace}]"} \
+        ${lib.escapeShellArg "${stateDirectory}/config.toml"}; then
+        CODEX_HOME=${lib.escapeShellArg stateDirectory} \
+          ${lib.getExe codex} plugin remove ${lib.escapeShellArg pstack.retired.id}
+        CODEX_HOME=${lib.escapeShellArg stateDirectory} \
+          ${lib.getExe codex} plugin marketplace remove ${lib.escapeShellArg pstack.retired.marketplace}
+      fi
+      # The settings ledger may have dropped the entry above already.
+      rm -rf ${lib.escapeShellArg "${stateDirectory}/plugins/cache/${pstack.retired.marketplace}"}
     fi
   '';
 

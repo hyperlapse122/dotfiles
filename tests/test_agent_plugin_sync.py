@@ -216,6 +216,28 @@ class SyncTestCase(FakeCliCase):
         self.assertIn('plugin install compound-engineering@compound-engineering-plugin', verbs)
         self.assertIn('plugin update compound-engineering@compound-engineering-plugin', verbs)
 
+    # -- retired marketplace -------------------------------------------
+
+    def test_a_registered_retired_marketplace_is_removed_after_the_sync(self):
+        self.reset_state([{'name': 'old', 'source': 'directory', 'path': '/old'}])
+        result = self.run_sync(extra=['--retire-marketplace', 'old'])
+        self.assertEqual(result.returncode, 0, result.stderr)
+        state = self.read_state()
+        self.assertEqual([m['name'] for m in state['markets']], ['compound-engineering-plugin'])
+        self.assertEqual(state['calls'][-1][:4], ['plugin', 'marketplace', 'remove', 'old'])
+
+    def test_an_absent_retired_marketplace_is_left_alone(self):
+        result = self.run_sync(extra=['--retire-marketplace', 'old'])
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertNotIn('plugin marketplace remove', self.verbs())
+
+    def test_a_failed_sync_keeps_the_retired_marketplace(self):
+        self.reset_state([{'name': 'old', 'source': 'directory', 'path': '/old'}])
+        result = self.run_sync(
+            env={'FAKE_ENABLE_MSG': 'permission denied'}, extra=['--retire-marketplace', 'old'])
+        self.assertEqual(result.returncode, 1)
+        self.assertIn('old', [m['name'] for m in self.read_state()['markets']])
+
     # -- version bump --------------------------------------------------
 
     def test_bump_repoints_registration_and_prunes_the_old_version(self):

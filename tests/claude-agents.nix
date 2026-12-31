@@ -10,8 +10,8 @@
   Home Manager user environment, production and bootstrap alike, with the model,
   effort, tool allowlist, and turn bound it is declared with.
 
-  Also asserts that the pstack model sheet reaches ~/.claude/pstack-models.md,
-  which the rendered CLAUDE.md includes with an @ line.
+  Also asserts that the pstack model sheet reaches
+  ~/.claude/rules/pstack-models.md, which Claude Code loads into each session.
 
   Verifies, per user environment:
   - exactly one enabled Home Manager file targets .claude/agents/advice.md,
@@ -42,7 +42,7 @@ let
 
   agentTarget = ".claude/agents/advice.md";
   agentsDirectory = ".claude/agents";
-  sheetTarget = ".claude/pstack-models.md";
+  sheetTarget = ".claude/rules/pstack-models.md";
 
   expected = {
     name = "advice";
@@ -95,8 +95,8 @@ let
       else
         ''
           agent=${esc "${homeFiles}/${agentTarget}"}
-          if ! grep -qx 'session hook: on' ${esc "${homeFiles}/${sheetTarget}"}; then
-            echo ${esc "~/${sheetTarget} on ${name} is missing or does not keep the session hook on"} >&2
+          if ! grep -qx '# defaults: 3' ${esc "${homeFiles}/${sheetTarget}"}; then
+            echo ${esc "~/${sheetTarget} on ${name} is missing or lacks the defaults line poteto-mode looks for"} >&2
             failed=1
           fi
           if [ ! -f "$agent" ]; then

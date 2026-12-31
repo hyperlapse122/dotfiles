@@ -1,8 +1,7 @@
-# Per-role model choices for the pstack skills, in the shape /setup-pstack
-# writes. The roles are data rather than a hand-written sheet so
-# tests/pi-pstack-models.py can check every value against the Synthetic
-# snapshot: a model the provider stops serving, or an effort level it no
-# longer advertises, then fails a check instead of failing a dispatch.
+# Per-role model choices for the pstack skills. tests/pi-pstack-models.py checks
+# every value against the Synthetic snapshot: a model the provider stops
+# serving, or an effort level it no longer advertises, then fails a check
+# instead of failing a dispatch.
 #
 # The choices follow Artificial Analysis Intelligence Index v5.0.2 data
 # fetched 2026-12-16, ranked by the index and time per task, with
@@ -11,22 +10,30 @@
 # the opus alias from here as the session default model, run at high; the
 # sonnet model takes no image input, so it cannot be the session default.
 #
-# Agent dispatch note: pi passes a role's slug as the subagent's model, and
-# the slug's full ID is read from the `pi models:` line under the heading, so a
-# model that does not serve an effort the role asks for fails at validation
-# rather than at a dispatch.
+# Pi's subagent tool takes no model argument, only an agent name, and reads the
+# model from that agent's file. port.nix therefore writes one agent file per
+# agent type and alias, such as poteto-agent-sonnet, and the sheet names aliases.
 let
   provider = "synthetic";
   model = id: "${provider}/${id}";
 
-  # The aliases the pstack skills speak, re-pointed at synthetic-provider
-  # models: the catalog has no opus/fable/sonnet/haiku defaults, so without
-  # this line each alias resolves to an Anthropic ID the session cannot use.
-  piModels = {
-    opus = model "hf:deepseek-ai/DeepSeek-V4.1-Flash-1214";
-    fable = model "hf:moonshotai/Kimi-K3.1-Pro";
-    sonnet = model "hf:Amazon-FMR/Ergo";
-    haiku = model "hf:zai-org/GLM-5.3";
+  models = {
+    opus = {
+      model = model "hf:deepseek-ai/DeepSeek-V4.1-Flash-1214";
+      effort = "max";
+    };
+    fable = {
+      model = model "hf:moonshotai/Kimi-K3.1-Pro";
+      effort = "max";
+    };
+    sonnet = {
+      model = model "hf:Amazon-FMR/Ergo";
+      effort = "high";
+    };
+    haiku = {
+      model = model "hf:zai-org/GLM-5.3";
+      effort = "low";
+    };
   };
 
   # Every model the snapshot serves, from Artificial Analysis: Intelligence
@@ -50,37 +57,19 @@ let
   # now a fourth family, so the four-seat panels hold four families. Artificial
   # Analysis names no effort for Ergo, so the sonnet roles run it at high, the
   # level the old sonnet ran at.
-  # The alias order is the one /setup-pstack documents, so the sheet reads
-  # the same way every time.
-  piModelLine = builtins.concatStringsSep ", " (
-    map (alias: "${alias}=${piModels.${alias}}") [
+in
+{
+  inherit models;
+  sheet = import ./render.nix {
+    source = "pi.nix";
+    defaultModel = "opus";
+    featureModel = "sonnet";
+    panel = [
       "opus"
       "fable"
       "sonnet"
       "haiku"
-    ]
-  );
-in
-import ./render.nix {
-  path = ".pi/agent/pstack-models.md";
-  defaultModel = "opus";
-  featureModel = "sonnet @high";
-  strongestModel = "fable";
-  panel = [
-    "opus"
-    "fable"
-    "sonnet @high"
-    "haiku @low"
-  ];
-  defaultEffort = "max";
-  prefix = ''
-    Per-role model overrides for pstack skills. Each pstack SKILL.md names its defaults in a Models section; the values below override those defaults. The values are declared in the dotfiles' `home/h82/agents/pstack/pi.nix`; edit that file and rebuild rather than this generated sheet. A value of `inherit-parent` or `auto` runs that role on the parent session's model; an alias entry in a panel list counts toward that panel's fan-out. A role value is `<alias>`, running at the sheet's `default effort`, or `<alias> @<level>`, running at that level. `default effort` itself fills in `session` if this line is removed, which starts from the session's thinking level. `session hook: off` stops the pstack Pi extension adding the poteto-mode mandate to the system prompt; any other value, or no line, leaves it on. `pi agent host: t3` makes the extension's `agent` tool start each subagent as a T3 Code child thread through T3 Code's `delegate_task` when Pi runs inside T3 Code (T3 Code sets `T3_MCP_URL` and `T3_MCP_BEARER_TOKEN`); outside T3 Code it starts a `pi --mode rpc` child. The root session's default model and effort are pi's own settings, not this sheet; see the declaration in `home/h82/agents/pi.nix`.
-
-    pi models: ${piModelLine}
-
-  '';
-  footer = "pi agent host: t3\n";
-}
-// {
-  inherit piModels;
+    ];
+    notes = "A value is an alias with a fixed model and effort. Append it to the agent type to pick the `subagent` tool's `agent`, as in `poteto-agent-sonnet`.";
+  };
 }

@@ -16,8 +16,8 @@ let
   authFile = "${config.home.homeDirectory}/.pi/agent/auth.json";
   keyDirectory = import ../security/cli-auth-directory.nix config.my;
 
-  pstack = (import ./pstack).pi;
-  inherit (pstack) installation;
+  pstack = import ./pstack { inherit pkgs inputs; };
+  pstackPackage = "~/${pstack.pi.path}/";
 
   declared = pkgs.writeText "pi-declared-settings.json" (
     builtins.toJSON {
@@ -29,7 +29,7 @@ let
       # no image input, and the session is where screenshots get pasted. pi
       # has no #variant on its default-model setting, so the effort belongs
       # here, beside defaultModel.
-      set.defaultModel = lib.removePrefix "synthetic/" pstack.sheet.piModels.opus;
+      set.defaultModel = lib.removePrefix "synthetic/" pstack.pi.models.opus.model;
       set.defaultProvider = "synthetic";
       set.defaultThinkingLevel = "high";
       # The bash this package set carries, on both hosts. Pi saves whatever
@@ -44,13 +44,13 @@ let
       prefixEntries = [
         {
           path = [ "packages" ];
-          prefix = installation.legacyPrefix;
+          prefix = pstack.retired.piPrefix;
           value = null;
         }
         {
           path = [ "packages" ];
-          prefix = installation.package;
-          value = installation.package;
+          prefix = pstackPackage;
+          value = pstackPackage;
         }
       ];
     }
@@ -230,10 +230,19 @@ in
 {
   home.packages = [ inputs.pi.packages.${pkgs.system}.pi ];
 
-  # The pstack sheet is read, never written, by the extension, so a store
-  # link is safe here.
-  home.file.${installation.path}.source = inputs.${installation.input}.outPath;
-  home.file.${pstack.sheet.path}.text = pstack.sheet.text;
+  # The agent files are linked one by one, which leaves agents the user adds to
+  # the directory untouched.
+  home.file = {
+    ${pstack.pi.path}.source = pstack.pi.package;
+  }
+  // lib.listToAttrs (
+    map (
+      name:
+      lib.nameValuePair ".pi/agent/agents/${name}.md" {
+        source = "${pstack.pi.package}/agents/${name}.md";
+      }
+    ) pstack.pi.agentNames
+  );
 
   # Pi rewrites its own settings.json (`pi install`, saved preferences), so a
   # store link would block those writes; activation assigns the declared keys

@@ -100,6 +100,22 @@
         "type": "github"
       }
     },
+    "cursor-plugins": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1798702558,
+        "narHash": "sha256-WHHhmPMpJD/CDsUdxZfos+ch4FnoK5jGEjEkDa6R0WI=",
+        "owner": "cursor",
+        "repo": "plugins",
+        "rev": "6806285baa693aa11896f68bdb1b9d12d54ff779",
+        "type": "github"
+      },
+      "original": {
+        "owner": "cursor",
+        "repo": "plugins",
+        "type": "github"
+      }
+    },
     "dimillian-skills": {
       "flake": false,
       "locked": {
@@ -413,29 +429,13 @@
         "type": "github"
       }
     },
-    "pstack-plugin": {
-      "flake": false,
-      "locked": {
-        "lastModified": 1798647670,
-        "narHash": "sha256-YsOwhYS2CAN36xveinONn3gCRQEyFAhGFCidWGfbL2I=",
-        "owner": "michael-denyer",
-        "repo": "pstack-claude",
-        "rev": "eeeed4acaf1d6b6cf4680b48c3d1510f659b8a68",
-        "type": "github"
-      },
-      "original": {
-        "owner": "michael-denyer",
-        "ref": "v1.0.4",
-        "repo": "pstack-claude",
-        "type": "github"
-      }
-    },
     "root": {
       "inputs": {
         "android-skills": "android-skills",
         "anthropic-skills": "anthropic-skills",
         "caldo-skills": "caldo-skills",
         "chrisbanes-skills": "chrisbanes-skills",
+        "cursor-plugins": "cursor-plugins",
         "dimillian-skills": "dimillian-skills",
         "disko": "disko",
         "expo-skills": "expo-skills",
@@ -450,7 +450,6 @@
         "nixpkgs": "nixpkgs",
         "pi": "pi",
         "playwright-best-practices-skill": "playwright-best-practices-skill",
-        "pstack-plugin": "pstack-plugin",
         "sops-nix": "sops-nix",
         "swiftui-pro-skill": "swiftui-pro-skill",
         "ux-writing-skill": "ux-writing-skill",

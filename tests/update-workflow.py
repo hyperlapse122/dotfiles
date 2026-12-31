@@ -133,10 +133,6 @@ if args[:2] == ['flake', 'update']:
         pathlib.Path('untracked-output').write_text('failed producer output')
         sys.exit(1)
     sys.exit(0)
-if args[:2] == ['run', '.#agent-plugin-release']:
-    # The plugin resolves to the tag the fixture already pins.
-    print({'michael-denyer/pstack-claude': 'v0.9.176'}[args[args.index('--source') + 1]])
-    sys.exit(0)
 if args[:2] == ['run', '.#synthetic-models-watch']:
     event('synthetic-fetch')
     if c.get('catalog_change', True):
@@ -185,7 +181,7 @@ class Fixture:
         self.call('-C', str(self.repo), 'checkout', '-qb', 'main')
         files = {
             'tracked.txt': 'base dependency\n',
-            'flake.nix': '{\n  inputs.pstack-plugin.url = "github:michael-denyer/pstack-claude/v0.9.176";\n}\n',
+            'flake.nix': '{\n  inputs.nixpkgs.url = "github:NixOS/nixpkgs";\n}\n',
             'home/h82/agents/synthetic-catalog.json': '{"data":[{"id":"old"}]}\n',
             'scripts/ci-update-publish': publisher,
             'scripts/ci-update-verify': verifier,

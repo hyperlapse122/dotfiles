@@ -1,5 +1,6 @@
 {
   config,
+  inputs,
   lib,
   pkgs,
   ...
@@ -7,7 +8,7 @@
 let
   hostFacts = import ../../../../lib/host-facts.nix { inherit lib; };
   renderer = import ../../../../packages/text-template.nix { inherit pkgs; };
-  template = import ./template.nix { inherit pkgs; };
+  template = import ./template.nix { inherit pkgs inputs; };
 
   helper = (import ../../../../packages/agent-tools.nix { inherit pkgs; }).agentInstructions;
   context = pkgs.writeText "agent-instructions-context.json" (

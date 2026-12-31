@@ -99,7 +99,7 @@ jobs:
         id: prepare_dependencies
         if: "!cancelled() && (github.event_name == 'schedule' || inputs.part == 'all' || inputs.part == '' || inputs.part == 'dependencies') && steps.initialize.outcome == 'success'"
         continue-on-error: true
-      - name: Update flake inputs, agent plugins, and packages
+      - name: Update flake inputs and packages
         id: update
         run: |
           set -euo pipefail
@@ -121,31 +121,6 @@ jobs:
           # 1. Update flake inputs
           nix flake update
 
-          # 2. Update agent plugins. Each edit is scoped to the plugin's own
-          # block of the pin file, which holds every plugin's tag and revision.
-          update_plugin() {
-            local key=$1 input=$2 source=$3 prefix=$4 pins=home/h82/agents/agent-plugin-pins.nix
-            local block="/^  $key = {\$/,/^  };\$/" resolved current rev
-            resolved=$(nix run .#agent-plugin-release -- --source "$source" --tag-prefix "$prefix")
-            current=$(sed -n "s#.*url = \"github:$source/\(.*\)\";#\1#p" flake.nix)
-            if [ -n "$resolved" ] && [ "$resolved" != "$current" ]; then
-              case "$resolved" in
-                "$prefix"v[0-9]* | "$prefix"[0-9]*) ;;
-                *) echo "refusing an unexpected resolved tag: $resolved" >&2; exit 1 ;;
-              esac
-              sed -i "s#github:$source/$current\"#github:$source/$resolved\"#" flake.nix
-              sed -i "$block s#tag = \"$current\";#tag = \"$resolved\";#" "$pins"
-              nix flake lock --update-input "$input"
-              rev=$(jq -r --arg input "$input" '.nodes[$input].locked.rev' flake.lock)
-              case "$rev" in
-                [0-9a-f][0-9a-f]*) ;;
-                *) echo "flake.lock recorded no usable revision for $input" >&2; exit 1 ;;
-              esac
-              sed -i "$block s#expectedRev = \"[0-9a-f]*\";#expectedRev = \"$rev\";#" "$pins"
-            fi
-          }
-          update_plugin pstack pstack-plugin michael-denyer/pstack-claude v
-
           # Refresh the imported application and font asset pins.
           for pin in bun-pin overlay-fonts; do
             nix run .#overlay-release -- --output "packages/$pin.json"
@@ -155,24 +130,24 @@ jobs:
             git checkout -- packages/ollama-release.json
           fi
 
-          # 3. Update Claude Desktop
+          # 2. Update Claude Desktop
           nix run .#claude-desktop-release -- --output packages/claude-desktop-version.json
 
-          # 4. Update Claude Code
+          # 3. Update Claude Code
           update_harness_release claude-code "Claude Code" packages/claude-code-manifest.json
 
           update_harness_release codex "Codex CLI" packages/codex-release.json
           update_harness_release node-repl "Codex node_repl" packages/node-repl-release.json
 
-          # 5. Update the Android SDK pin
+          # 4. Update the Android SDK pin
           nix run .#android-sdk-release -- --output packages/android-sdk-repo.json
 
           nix run .#ant-release -- --output packages/ant-release.json
 
-          # 6. Update mise
+          # 5. Update mise
           nix run .#mise-release -- --output packages/mise-release.json
 
-          # 7. Update the default Rust toolchain
+          # 6. Update the default Rust toolchain
           if ! nix run .#rust-release -- --output packages/rust-release.json; then
             echo "::warning title=Rust update skipped::rust-release failed; keeping the current pin in packages/rust-release.json."
             git checkout -- packages/rust-release.json
@@ -335,23 +310,6 @@ jobs:
             PINNED=$(jq -r '.latest | to_entries | map("\(.key) \(.value)") | join(", ")' packages/android-sdk-repo.json)
             git add packages/android-sdk-repo.json
             git commit -m "chore(packages): bump android sdk pin" -m "Pinned: $PINNED"
-          fi
-
-          PINS=home/h82/agents/agent-plugin-pins.nix
-          if [ -n "$(git status --porcelain "$PINS")" ]; then
-            plugin_tag() {
-              sed -n "/^  $1 = {\$/,/^  };\$/ s/.*tag = \"\(.*\)\";/\1/p"
-            }
-            BUMPS=
-            for key in $(sed -n 's/^  \([a-z0-9-]*\) = {$/\1/p' "$PINS"); do
-              NEW_TAG=$(plugin_tag "$key" <"$PINS")
-              OLD_TAG=$(git show "HEAD:$PINS" | plugin_tag "$key")
-              if [ "$NEW_TAG" != "$OLD_TAG" ]; then
-                BUMPS="${BUMPS:+$BUMPS, }$key to $NEW_TAG"
-              fi
-            done
-            git add flake.nix flake.lock "$PINS"
-            git commit -m "chore(agents): bump ${BUMPS:-agent plugin pins}"
           fi
 
           for pin in bun-pin overlay-fonts ollama-release node-repl-release; do

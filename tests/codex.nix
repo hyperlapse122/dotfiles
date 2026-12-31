@@ -33,6 +33,10 @@ let
   inherit (pkgs) lib;
 
   codex = import ../packages/codex.nix { inherit pkgs; };
+  pstack = import ../home/h82/agents/pstack {
+    inherit pkgs;
+    inherit (self) inputs;
+  };
   configurations = import ./lib/configurations.nix { inherit pkgs self; };
   executeActivation = import ./lib/agent-activation.nix { inherit pkgs; };
   mcp = import ./lib/mcp-servers.nix { inherit pkgs lib; };
@@ -127,7 +131,7 @@ let
     {
       path = [
         "marketplaces"
-        "pstack-claude"
+        "cursor-plugins"
         "source_type"
       ];
       value = "local";
@@ -135,15 +139,15 @@ let
     {
       path = [
         "marketplaces"
-        "pstack-claude"
+        "cursor-plugins"
         "source"
       ];
-      value = toString self.inputs.pstack-plugin;
+      value = toString pstack.codex.marketplaceRoot;
     }
     {
       path = [
         "plugins"
-        "pstack@pstack-claude"
+        "pstack@cursor-plugins"
         "enabled"
       ];
       value = true;
@@ -407,9 +411,9 @@ pkgs.runCommand "codex-tests"
     result = run(root / "settings.sh")
     assert result.returncode == 0, result.stderr
 
-    source = Path("${self.inputs.pstack-plugin}")
-    marketplace = "pstack-claude"
-    plugin_id = "pstack@pstack-claude"
+    source = Path("${pstack.codex.marketplaceRoot}")
+    marketplace = "cursor-plugins"
+    plugin_id = "pstack@cursor-plugins"
     pinned_plugin = source / "plugins" / "pstack"
     manifest = Path(".codex-plugin/plugin.json")
     version = json.loads((pinned_plugin / manifest).read_text())["version"]
@@ -430,6 +434,23 @@ pkgs.runCommand "codex-tests"
         capture_output=True, text=True,
     )
     assert (cache / "old-source-marker").is_file()
+
+    # The marketplace this one replaced, installed by an earlier generation.
+    retired_source = root / "retired-source"
+    shutil.copytree(old_source, retired_source)
+    retired_manifest = retired_source / ".agents" / "plugins" / "marketplace.json"
+    retired_manifest.chmod(0o644)
+    retired_manifest.write_text(retired_manifest.read_text().replace(marketplace, "pstack-claude"))
+    config.write_text(
+        config.read_text()
+        + f'\n[marketplaces.pstack-claude]\nsource_type = "local"\nsource = "{retired_source}"\n'
+    )
+    subprocess.run(
+        [codex, "plugin", "add", "pstack@pstack-claude"], cwd=home, env=env, check=True,
+        capture_output=True, text=True,
+    )
+    retired_cache = cache.parent.parent.parent / "pstack-claude"
+    assert retired_cache.is_dir()
     old_config = config.read_bytes()
     subprocess.run(
         [bash, "-euo", "pipefail", str(plugin_script)], cwd=home,
@@ -447,6 +468,8 @@ pkgs.runCommand "codex-tests"
     assert document["marketplaces"][marketplace]["source"] == str(source)
     assert document["plugins"][plugin_id]["enabled"] is True
     assert document["plugins"]["other@local"]["enabled"] is False
+    assert "pstack-claude" not in config_text
+    assert not retired_cache.exists()
     assert "# keep me" in config_text
     assert (cache / manifest).read_bytes() == (pinned_plugin / manifest).read_bytes()
     assert (cache / "skills" / "poteto-mode" / "SKILL.md").is_file()
