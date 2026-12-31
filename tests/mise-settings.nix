@@ -31,6 +31,8 @@
   - with that file installed under a sandboxed $XDG_CONFIG_HOME,
     `mise settings ls --json-extended` reports all_compile as false, sourced
     from mise/config.toml.
+  - a project whose mise.toml pins rust and node resolves node but not rust, so
+    mise leaves Rust to the Nix rustup.
   - the Home Manager warnings name no programs.mise option, so a deprecated
     option name such as enableMutableConfig cannot come back.
 
@@ -127,6 +129,12 @@ pkgs.runCommand "mise-settings-tests" { nativeBuildInputs = [ pkgs.jq ]; } ''
     [ "$value" = false ] || fail "all_compile is '$value', expected 'false'"
     [ "$source" = "$installed" ] || fail "all_compile comes from '$source', expected '$installed'"
 
+    printf '[tools]\nrust = "1.99.1"\nnode = "24.0.0"\n' > mise.toml
+    tools=$(MISE_OFFLINE=1 MISE_TRUSTED_CONFIG_PATHS=$PWD "$mise" ls --current --json 2> /dev/null | jq -r 'keys | join(" ")') || {
+      fail "mise ls exited non-zero"
+      exit
+    }
+    [ "$tools" = node ] || fail "mise resolves '$tools' for a project pinning rust and node, expected only node"
   )
 
   ${lib.concatMapStringsSep "\n" assertEntry configurations.userEntries}
