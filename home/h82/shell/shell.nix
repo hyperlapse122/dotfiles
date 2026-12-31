@@ -103,9 +103,17 @@ in
     # Track upstream releases instead of nixpkgs' lagging version.
     package = import ../../../packages/mise.nix { inherit pkgs; };
     enableZshIntegration = true;
-    # mise compiles runtimes from source by default on NixOS; nix-ld runs the
-    # precompiled binaries instead.
-    globalConfig.settings.all_compile = false;
+    globalConfig.settings = {
+      # mise compiles runtimes from source by default on NixOS; nix-ld runs the
+      # precompiled binaries instead.
+      all_compile = false;
+    }
+    // lib.optionalAttrs (config.my.kind != "darwin") {
+      # mise installs upstream rustup, whose toolchains link without an rpath to
+      # Nix libraries such as OpenSSL. The Nix rustup patches their linker.
+      # Projects pin a version in rust-toolchain.toml; mise.toml pins are ignored.
+      disable_tools = [ "rust" ];
+    };
   };
 
   # A writable config.toml would collide with the store link. The force
