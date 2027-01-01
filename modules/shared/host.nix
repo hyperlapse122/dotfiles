@@ -24,6 +24,20 @@
       description = "Whether the host runs NixOS or macOS.";
     };
 
+    sccache = {
+      enable = lib.mkEnableOption "local compiler caching with sccache";
+      cacheDir = lib.mkOption {
+        type = lib.types.strMatching "[^/].*";
+        default = ".cache/sccache";
+        description = "Local sccache directory relative to the user's home directory.";
+      };
+      cacheSizeGiB = lib.mkOption {
+        type = lib.types.ints.positive;
+        default = 10;
+        description = "Maximum size of the local sccache cache in GiB.";
+      };
+    };
+
     desktopSSH.publicKey = lib.mkOption {
       type = lib.types.nullOr lib.types.path;
       default = null;

@@ -11,6 +11,7 @@
     ./git.nix
     ./kubernetes.nix
     ./rust.nix
+    ./sccache.nix
     ./simlock.nix
     ./swift.nix
     ./tool-environment.nix

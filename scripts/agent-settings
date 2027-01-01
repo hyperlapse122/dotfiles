@@ -23,6 +23,8 @@ The declared document is a JSON object with these fields:
   set       {name: scalar}          top-level keys to assign
   setPaths  [{path: [key, ...], value: scalar}]
                                     leaves to assign inside nested objects
+            [{path: [key, ...], removeIfEqual: string}]
+                                    remove a leaf only if its string still matches
   upsertPaths [{path: [key, ...], key: name, value: object}]
                                     one entry in the list at path: replaces the
                                     entry whose `key` field equals value[key],
@@ -91,6 +93,7 @@ ATTEMPTS = 3
 # Syntaxes the settings file may be in. The declaration is always JSON.
 FORMATS = ('json', 'toml')
 
+RemoveIfEqual = collections.namedtuple('RemoveIfEqual', 'expected')
 EntrySet = collections.namedtuple('EntrySet', 'path key entries pre_ledger')
 
 
@@ -198,9 +201,15 @@ def nested_paths(entries, assign, declared):
         raise ValueError('declared "setPaths" is not a list: {}'.format(declared))
     paths = []
     for entry in entries:
-        if not isinstance(entry, dict) or set(entry) != {'path', 'value'}:
-            raise ValueError('declared "setPaths" entry is not {{path, value}}: {}'.format(declared))
-        path, value = entry['path'], entry['value']
+        if isinstance(entry, dict) and set(entry) == {'path', 'removeIfEqual'}:
+            if not isinstance(entry['removeIfEqual'], str):
+                raise ValueError('removeIfEqual requires a string')
+            value = RemoveIfEqual(entry['removeIfEqual'])
+        elif isinstance(entry, dict) and set(entry) == {'path', 'value'}:
+            value = entry['value']
+        else:
+            raise ValueError('declared "setPaths" entry needs path and value or removeIfEqual: {}'.format(declared))
+        path = entry['path']
         check_path(path, declared)
         # Values stay scalars for the same reason as `set`: an object would
         # replace whatever the owner keeps beside the declared keys.
@@ -353,8 +362,17 @@ def apply(current, assign, paths, owned=None, upserts=None, prefixes=None, entry
     # A copy, so a later edit to the result never reaches the declaration.
     merged.update(copy.deepcopy(owned or {}))
     for path, value in paths:
-        node = parent_of(merged, path)
-        node[path[-1]] = value
+        if isinstance(value, RemoveIfEqual):
+            node = merged
+            for key in path[:-1]:
+                if not isinstance(node, dict):
+                    break
+                node = node.get(key)
+            if isinstance(node, dict) and node.get(path[-1]) == value.expected:
+                del node[path[-1]]
+        else:
+            node = parent_of(merged, path)
+            node[path[-1]] = value
     for path, key, value in upserts or []:
         node = parent_of(merged, path)
         if path[-1] not in node:

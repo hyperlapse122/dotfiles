@@ -1,6 +1,11 @@
 {
   my.user.name = "hyperlapse";
   my.user.home = "/Users/hyperlapse";
+  my.sccache = {
+    enable = true;
+    cacheDir = "Library/Caches/Mozilla.sccache";
+    cacheSizeGiB = 10;
+  };
   my.tlsInspectionCa.enable = true;
   my.networkRecovery.enable = true;
   # The multilingual Qwen3 recognizer, which the app runs on this machine's

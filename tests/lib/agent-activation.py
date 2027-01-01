@@ -81,6 +81,8 @@ if os.environ['ACTIVATION_MODE'] == 'settings':
         for key, value in declared.get('set', {}).items():
             seed[key] = not value if isinstance(value, bool) else 'divergent'
         for row in declared.get('setPaths', []):
+            if 'removeIfEqual' in row:
+                continue
             parent = seed
             for key in row['path'][:-1]:
                 parent = parent.setdefault(key, {})
@@ -132,6 +134,9 @@ if os.environ['ACTIVATION_MODE'] == 'settings':
             assert_types(actual[key], value)
             assert actual[key] == value, 'activation did not reassert ' + key
         for row in declared.get('setPaths', []):
+            if 'removeIfEqual' in row:
+                assert 'expected' in contract, 'conditional removal needs an expected document'
+                continue
             value = value_at(actual, row['path'])
             assert_types(value, row['value'])
             assert value == row['value'], 'activation did not reassert nested setting'

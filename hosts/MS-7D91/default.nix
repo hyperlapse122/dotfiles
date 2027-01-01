@@ -6,6 +6,11 @@
   ];
   my.user.name = "h82";
   my.user.home = "/home/h82";
+  my.sccache = {
+    enable = true;
+    cacheDir = ".cache/sccache";
+    cacheSizeGiB = 10;
+  };
   my.nuphyGem80.enable = true;
   # T3 Code's multilingual recognizer, because the English-only default cannot
   # transcribe Korean. The app picks the accelerator itself.
