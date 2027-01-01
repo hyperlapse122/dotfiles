@@ -5,7 +5,7 @@
 
   Asserts, on every configuration `tests/lib/configurations.nix` yields, that
   the 1Password CLI module is enabled, and that the login autostart entries and
-  the restart drop-ins for the chat clients are declared on production
+  the restart drop-ins for the chat clients and T3 Code are declared on production
   configurations only. The split is taken from each configuration's
   `my.bootstrap`, not from any option the autostart module sets.
 
@@ -17,9 +17,10 @@
     --silent.
   - The same for autostart/kleopatra.desktop with --daemon,
     autostart/discord.desktop with --start-minimized,
-    autostart/telegram.desktop with -startintray, and
-    autostart/claude-desktop.desktop with --startup, each running the package
-    found in that configuration's user package list.
+    autostart/telegram.desktop with -startintray,
+    autostart/claude-desktop.desktop with --startup, and
+    autostart/t3code.desktop with no argument, each running the package found
+    in that configuration's user package list.
   - Where services.tailscale.enable is true, the same for
     autostart/tailscale-systray.desktop running that configuration's
     services.tailscale.package with `systray`; where it is false, no entry
@@ -36,11 +37,11 @@
     node chosen from the tray, would break re-authentication.
   - Every entry declares Type=Application and X-KDE-autostart-phase=2.
   - systemd/user/app-discord@autostart.service.d/restart.conf and the
-    app-telegram equivalent are enabled and set Restart=on-failure and
+    app-telegram and app-t3code equivalents are enabled and set Restart=on-failure and
     RestartSec=5s under [Service]. Those unit names are what
-    systemd-xdg-autostart-generator derives from the two desktop file ids.
-  - No full user unit named app-discord@autostart.service or
-    app-telegram@autostart.service is declared, because it would shadow the
+    systemd-xdg-autostart-generator derives from the three desktop file ids.
+  - No full user unit named app-discord@autostart.service,
+    app-telegram@autostart.service, or app-t3code@autostart.service is declared, because it would shadow the
     generated unit, ExecStart included.
   - Every bootstrap configuration declares none of these files.
 
@@ -80,6 +81,7 @@ let
   apps = [
     "discord"
     "telegram"
+    "t3code"
   ];
 
   # Production configurations, plus each one re-evaluated with Tailscale
@@ -121,6 +123,7 @@ let
     "autostart/discord.desktop"
     "autostart/telegram.desktop"
     "autostart/claude-desktop.desktop"
+    "autostart/t3code.desktop"
     "autostart/tailscale-systray.desktop"
   ];
 
@@ -144,6 +147,7 @@ let
       discordPackage = userPackage "discord";
       telegramPackage = userPackage "telegram-desktop";
       claudePackage = userPackage "claude-desktop";
+      t3codePackage = userPackage "t3code-desktop";
       tailscaleEnabled = entry.config.services.tailscale.enable;
       tailscalePackage = entry.config.services.tailscale.package;
       operatorFlag = "--operator=${entry.config.my.user.name}";
@@ -153,6 +157,7 @@ let
       discordEntry = entryFor user "autostart/discord.desktop";
       telegramEntry = entryFor user "autostart/telegram.desktop";
       claudeEntry = entryFor user "autostart/claude-desktop.desktop";
+      t3codeEntry = entryFor user "autostart/t3code.desktop";
       tailscaleEntry = entryFor user "autostart/tailscale-systray.desktop";
 
       missing = name: fail "no Home Manager autostart entry targets ${name} on ${host}";
@@ -207,6 +212,10 @@ let
 
       claudeExec = lib.optionalString (claudeEntry != null && claudePackage != null) (
         "Exec=${claudePackage}/bin/claude-desktop --startup"
+      );
+
+      t3codeExec = lib.optionalString (t3codeEntry != null && t3codePackage != null) (
+        "Exec=${t3codePackage}/bin/t3code-desktop"
       );
 
       tailscaleExec = lib.optionalString (tailscaleEntry != null) (
@@ -304,6 +313,10 @@ let
       ${lib.optionalString (claudeEntry == null) (missing "autostart/claude-desktop.desktop")}
       ${present "Claude Desktop" claudeEntry claudeExec}
 
+      ${packageAbsent "t3code-desktop" t3codePackage}
+      ${lib.optionalString (t3codeEntry == null) (missing "autostart/t3code.desktop")}
+      ${present "T3 Code" t3codeEntry t3codeExec}
+
       ${
         if tailscaleEnabled then
           ''
@@ -317,7 +330,7 @@ let
           )
       }
 
-      # The chat clients restart after a crash through drop-ins on the units
+      # The chat clients and T3 Code restart after a crash through drop-ins on the units
       # systemd-xdg-autostart-generator creates, never through a full unit.
       ${dropInChecks}
     '';

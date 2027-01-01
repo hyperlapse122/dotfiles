@@ -13,6 +13,7 @@
     ./system/boot.nix
     ./system/boot-splash.nix
     ./desktop/desktop.nix
+    ./desktop/unattended-login.nix
     ./desktop/user-avatar.nix
     ./desktop/winbox.nix
     ./desktop/fonts.nix

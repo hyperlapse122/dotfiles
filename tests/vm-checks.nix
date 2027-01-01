@@ -27,5 +27,6 @@
   docker-registry-auth = import ./docker-registry-auth.nix { inherit pkgs inputs; };
   docker-runtime = import ./docker-runtime.nix { inherit pkgs; };
   nvidia-cdi = import ./nvidia-cdi.nix { inherit pkgs; };
+  unattended-login = import ./unattended-login.nix { inherit pkgs; };
   ollama-boot = import ./ollama-boot.nix { inherit pkgs; };
 }
