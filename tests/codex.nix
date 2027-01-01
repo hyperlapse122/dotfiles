@@ -49,7 +49,7 @@ let
     }
     {
       path = [ "model_reasoning_effort" ];
-      value = "low";
+      value = "medium";
     }
     {
       path = [ "service_tier" ];

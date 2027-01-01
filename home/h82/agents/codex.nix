@@ -26,9 +26,8 @@ let
       value = "gpt-6.3-astra";
     }
     {
-      # gpt-6.3-astra's default reasoning level in the bundled catalog is low.
       path = [ "model_reasoning_effort" ];
-      value = "low";
+      value = "medium";
     }
     {
       path = [ "service_tier" ];
