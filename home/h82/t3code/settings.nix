@@ -185,7 +185,7 @@ in
         options = [
           {
             id = "reasoningEffort";
-            value = "low";
+            value = "medium";
           }
           {
             id = "serviceTier";
