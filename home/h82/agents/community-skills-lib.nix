@@ -83,7 +83,9 @@ let
         exit 1
       fi
       mkdir -p "$out"
-      cp -r --no-preserve=mode ${esc directory}/. "$out/"
+      # Keep the executable bits: a skill may tell agents to run its launcher.
+      cp -r ${esc directory}/. "$out/"
+      chmod -R u+w "$out"
       ${lib.optionalString (license != null && !licenseInside) ''
         cp --no-preserve=mode ${esc "${source}/${license}"} "$out"/${esc (baseNameOf license)}
       ''}

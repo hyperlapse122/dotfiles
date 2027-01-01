@@ -10,7 +10,8 @@
   - a fixture entry with no declared license becomes a skill directory holding
     SKILL.md and a LICENSE-SOURCE note that carries the owner's text and names
     the source commit.
-  - a fixture entry that names a license file gets that file beside SKILL.md.
+  - a fixture entry that names a license file gets that file beside SKILL.md,
+    and a launcher that is executable at the source stays executable.
   - evaluated through the real skills module, each fixture skill is linked into
     the Claude Code, pi, and Codex skill roots as a directory with SKILL.md,
     the license file and its text.
@@ -45,6 +46,8 @@ let
     mkdir -p $out/skills/demo-skill $out/skills/licensed-skill
     printf -- '---\nname: demo-skill\ndescription: A fixture skill.\n---\n# Demo\n' > $out/skills/demo-skill/SKILL.md
     printf -- '---\nname: licensed-skill\ndescription: A fixture skill.\n---\n# Licensed\n' > $out/skills/licensed-skill/SKILL.md
+    printf '#!/bin/sh\n' > $out/skills/licensed-skill/launcher
+    chmod +x $out/skills/licensed-skill/launcher
     printf 'FIXTURE LICENSE TEXT\n' > $out/LICENSE
   '';
 
@@ -242,6 +245,12 @@ let
     rev = "719bc4d770751e89b8937629f83a2f87bcdef070";
     hash = "sha256-xpSuQcB2C81rJ4PZmTVooP7ZImtxVAbYtRzOsiNC2/I=";
   };
+  agentReadinessSource = pkgs.fetchFromGitHub {
+    owner = "cursor";
+    repo = "cookbook";
+    rev = "0483bbf9cc7e31393042acfd0604efcae30f3709";
+    hash = "sha256-fpixamkGIea8naPQ+MEPcI8poJjKCyjEW8GD7oAIML4=";
+  };
   designNames = [
     "apple-design"
     "balise-ux-writing"
@@ -265,6 +274,7 @@ let
     ++ lynxNames
     ++ designNames
     ++ [
+      "agent-readiness"
       "claude-api"
       "gpui-kit"
       "gpui-kit-design-guides"
@@ -298,6 +308,10 @@ pkgs.runCommand "community-skills-tests" { } ''
   skill=${(build [ licensed ])."licensed-skill"}
   if ! cmp -s "$skill/LICENSE" ${fixtureTree}/LICENSE; then
     echo 'the licensed fixture skill lacks the source license file' >&2
+    failed=1
+  fi
+  if [ ! -x "$skill/launcher" ]; then
+    echo 'the licensed fixture skill lost the executable bit of its launcher' >&2
     failed=1
   fi
   if [ -e "$skill/LICENSE-SOURCE" ]; then
@@ -373,6 +387,18 @@ pkgs.runCommand "community-skills-tests" { } ''
       failed=1
     fi
   '') designNames}
+  skill=${shippedConfig.my.agentSkills.agent-readiness}
+  upstream=${agentReadinessSource}/software-factory/agent-readiness/plugin
+  diff -r --exclude=LICENSE "$upstream/skills/agent-readiness" "$skill" || failed=1
+  cmp "$skill/LICENSE" "$upstream/LICENSE" || failed=1
+  # The launcher checks the Node.js version itself before it prints its usage.
+  if [ ! -x "$skill/scripts/readiness" ] \
+    || ! PATH=${
+      lib.makeBinPath [ pkgs.nodejs ]
+    }:$PATH sh "$skill/scripts/readiness" --help | grep '^readiness <command>' >/dev/null; then
+    echo 'the agent-readiness launcher must be executable and run on the packaged Node.js' >&2
+    failed=1
+  fi
   diff -r ${claudeApiSource}/skills/claude-api ${shippedConfig.my.agentSkills.claude-api} || failed=1
   ${lib.optionalString (!lib.hasInfix "./community-skills.nix" defaultImports) ''
     echo 'home/h82/agents/default.nix must import the community skill registry module' >&2
