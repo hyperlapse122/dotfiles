@@ -6,6 +6,10 @@
   ];
   my.user.name = "h82";
   my.user.home = "/home/h82";
+  home-manager.users.${config.my.user.name}.home.sessionVariables = {
+    SCCACHE_DIR = "${config.my.user.home}/.cache/sccache";
+    SCCACHE_CACHE_SIZE = "10G";
+  };
   my.nuphyGem80.enable = true;
   # T3 Code's multilingual recognizer, because the English-only default cannot
   # transcribe Korean. The app picks the accelerator itself.

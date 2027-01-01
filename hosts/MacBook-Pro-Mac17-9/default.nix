@@ -1,6 +1,11 @@
+{ config, ... }:
 {
   my.user.name = "hyperlapse";
   my.user.home = "/Users/hyperlapse";
+  home-manager.users.${config.my.user.name}.home.sessionVariables = {
+    SCCACHE_DIR = "${config.my.user.home}/Library/Caches/Mozilla.sccache";
+    SCCACHE_CACHE_SIZE = "10G";
+  };
   my.tlsInspectionCa.enable = true;
   my.networkRecovery.enable = true;
   # The multilingual Qwen3 recognizer, which the app runs on this machine's
