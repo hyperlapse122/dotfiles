@@ -210,6 +210,40 @@ Reboot to confirm that `cryptroot` unlocks automatically without prompting for t
 
 Immediately after enrollment, back up the LUKS header and `/var/lib/sbctl` to external media using the procedure in [Back up LUKS and Secure Boot recovery material](recovery.md#back-up-luks-and-secure-boot-recovery-material). Confirm hardware behavior separately from repository checks.
 
+## Unattended login
+
+A host with `my.unattendedLogin.enable` (today `MS-7D91`) needs nobody at the machine after a reboot. The TPM unlocks the disk, SDDM logs the user into Plasma with the screen locked, and T3 Code starts with the session and reconnects T3 Connect. Everything that depends on an active local session works as it does after a typed login: the YubiKey through `pcscd`, the desktop SSH agent, the browser, and minikube.
+
+The YubiKey PIN and the SSH key password are in KWallet, which opens only with the login password. Seal that password to the TPM once, after [TPM2 automatic unlocking](#tpm2-automatic-unlocking) works. The owner runs this, because it asks for the password:
+
+```sh
+sudo sh -c '
+  install -d -m 700 /etc/credstore.encrypted
+  systemd-ask-password -n "Login password:" |
+    systemd-creds encrypt --name=kwallet-password --with-key=tpm2 --tpm2-pcrs=7 \
+      - /etc/credstore.encrypted/kwallet-password
+'
+```
+
+The file holds only ciphertext that this machine's TPM opens in its current Secure Boot state. At boot, `kwallet-password.service` hands the password to SDDM's autologin through root's kernel keyring, where it expires after two minutes. Run the command again after changing the login password or KWallet password, and after anything that changes PCR 7.
+
+Root on the running machine can read the sealed password, and the locked session has its wallet open. Anyone who can boot this disk in this machine reaches the lock screen, not the desktop.
+
+Before relying on it remotely, reboot once while you can still reach the machine. Then, without unlocking the screen, run these from T3 Code on another device:
+
+```sh
+systemctl status kwallet-password.service --no-pager
+busctl --user get-property org.freedesktop.secrets \
+  /org/freedesktop/secrets/collection/kdewallet org.freedesktop.Secret.Collection Locked
+echo test | gpg --clearsign
+```
+
+The second command prints `b false`, and the third signs without asking for a PIN. A YubiKey that has never been used on this host has no PIN in the wallet yet, so sign once with it at the machine first.
+
+The firmware decides whether the machine starts again after a power cut. In MSI Click BIOS, set the restore-after-AC-power-loss option to power on.
+
+If T3 Code is unreachable after a reboot, connect over Tailscale SSH, which needs no login session, and see [no remote access after a reboot](recovery.md#no-remote-access-after-a-reboot).
+
 ## Per-host notes
 
 ### MS-7D91
@@ -222,6 +256,7 @@ MSI MS-7D91 desktop workstation (Intel i7-13700F, NVIDIA GeForce RTX 3060, KDE P
 - `hosts/MS-7D91/hardware.nix` enables Intel CPU microcode, the proprietary NVIDIA driver (`hardware.nvidia.open = false`, `modesetting.enable = true`), `nvidia-container-toolkit`, and loads `nvidia`, `nvidia_modeset`, and `nvidia_drm` in the initrd on the production output for early graphics on the boot console.
 - `hosts/MS-7D91/default.nix` enables `my.nuphyGem80.enable` (udev access for the NuPhy Gem80 keyboard), `my.printing.queues = [ "office" ]`, and `my.tailscale.advertiseRoutes = !config.my.bootstrap`.
 - `hosts/MS-7D91/default.nix` also enables `my.wiredNetwork.enable`, which gives the wired adapter its static address on the office network; see [Wired network](#wired-network).
+- `hosts/MS-7D91/default.nix` enables `my.unattendedLogin.enable` on the production output; see [Unattended login](#unattended-login).
 - In MSI Click BIOS, enter Secure Boot Setup Mode through the firmware's Secure Boot settings before running `sudo sbctl enroll-keys --microsoft`.
 
 #### Wired network

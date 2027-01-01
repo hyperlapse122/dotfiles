@@ -86,6 +86,25 @@ sudo systemd-cryptenroll /dev/disk/by-partlabel/disk-main-luks \
 
 Use `--wipe-slot=tpm2` only for TPM slots; never delete the recovery passphrase slot. Reboot to verify both automatic TPM unlock and passphrase unlock, then update the external LUKS header backup below.
 
+On a host with `my.unattendedLogin.enable`, the same change makes the sealed KWallet password unreadable. Seal it again with the command in [unattended login](install.md#unattended-login).
+
+## No remote access after a reboot
+
+Connect with `ssh <host>` over Tailscale and find the step that stopped:
+
+```sh
+loginctl list-sessions
+systemctl status display-manager.service kwallet-password.service --no-pager
+systemctl --user status app-t3code@autostart.service --no-pager
+```
+
+- **No session on `seat0`**: run `sudo systemctl restart display-manager.service`, which logs in again.
+- **`kwallet-password.service` failed or was skipped**: the sealed password is missing or the TPM refused it. T3 Code still works, but Git signing and the desktop SSH key wait for the wallet. Seal the password again, then reboot.
+- **`kwallet-password.service` succeeded but the wallet is closed**: the sealed password is not the wallet's password. Seal the right one, then reboot.
+- **T3 Code is not running**: run `systemctl --user restart app-t3code@autostart.service`. It restarts by itself after a crash, but not after you quit it.
+
+If Tailscale does not answer either, the machine did not finish booting. Check for a LUKS passphrase prompt on its screen.
+
 ## Back up LUKS and Secure Boot recovery material
 
 Immediately after installing `MS-7D91` and after updating TPM slots, connect external media and verify that it is mounted. Replace `backup_mount` below with the external media's mount point, never a path on the target disk. `backup_dir` stores each host's backup in a directory named by `uname -n`. Both archives are encrypted to the OpenPGP key in `keys/signing.asc` (`621512777E6933FEB4458FDC4945855D4F283F05`), and temporary plaintext stays in `/run/user/$(id -u)`:

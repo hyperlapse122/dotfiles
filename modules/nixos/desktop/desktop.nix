@@ -1,4 +1,9 @@
-{ config, pkgs, ... }:
+{
+  config,
+  lib,
+  pkgs,
+  ...
+}:
 {
   services.desktopManager.plasma6.enable = true;
   services.displayManager.sddm.enable = true;
@@ -184,9 +189,11 @@
   # The file lives in /etc/xdg because the daemon reads kscreenlockerrc through
   # KConfig's system cascade; the user's own file still wins for any key it
   # sets, and LockOnResume stays at its default so a manual sleep still locks.
+  # An unattended login starts locked, so booting the machine opens no desktop.
   environment.etc."xdg/kscreenlockerrc".text = ''
     [Daemon]
     Autolock=false
+    LockOnStart=${lib.boolToString config.my.unattendedLogin.enable}
   '';
 
   environment.etc."xdg/dolphinrc".text = ''

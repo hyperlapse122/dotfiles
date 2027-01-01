@@ -47,6 +47,7 @@ Traits and shared host options live in `modules/shared/host.nix`:
 | `my.tlsInspectionCa.enable` | Decrypts `secrets/hosts/<host>/tls-inspection-ca.yaml` into `/etc/ssl/nix-config/` and configures system and tool CA trust (macOS). |
 | `my.networkRecovery.enable` | Runs the `org.nixos.network-recovery` launch daemon and sets `CLAUDE_BYTE_STREAM_IDLE_TIMEOUT_MS=60000` (macOS). |
 | `my.wiredNetwork.enable` | Applies the static IPv4, DNS, and IPv6-off settings in `secrets/hosts/<host>/wired-network.yaml` by rendering the `wired-static` NetworkManager profile from the same file through `ensureProfiles` on a production output (NixOS hosts only). |
+| `my.unattendedLogin.enable` | Logs the user into Plasma at boot behind the lock screen and opens KWallet with the password sealed to the TPM; see [unattended login](install.md#unattended-login) (NixOS). |
 | `my.dock.hostApps` | List of `.app` paths inserted into the macOS Dock after the personal apps and before Ghostty (`modules/darwin/dock.nix`). |
 
 Other NixOS options keep their own meaning: `my.tailscale.advertiseRoutes` makes the host the tailnet's subnet router, and `my.cliAuth.enableDockerToken` decrypts `docker_token` from the optional `secrets/docker-registry.yaml` (see [CLI credentials](../secrets/README.md#shared-cli-credentials)).

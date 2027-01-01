@@ -13,6 +13,8 @@
   my.printing.queues = [ "office" ];
   my.tailscale.advertiseRoutes = !config.my.bootstrap;
   my.wiredNetwork.enable = true;
+  # Used remotely, so a reboot must bring the whole session back by itself.
+  my.unattendedLogin.enable = !config.my.bootstrap;
   # The UUID matches the profile first made by hand in
   # /etc/NetworkManager/system-connections, so this replaces it rather than
   # adding a second profile with the same id.
