@@ -104,6 +104,10 @@ pkgs.runCommand "simlock-tests"
     echo '{"downloads":{"policy":"always"},"lease":{"maxTtlMs":7200000}}' > "$SIMLOCK_HOME/config.json"
     ${merger}/bin/agent-settings --label simlock --settings "$SIMLOCK_HOME/config.json" \
       --declared ${pkgs.writeText "simlock-declared.json" (builtins.toJSON settings)}
+    jq -e '.android.emulator.gpu == "software"' "$SIMLOCK_HOME/config.json" >/dev/null || {
+      echo "the NixOS worker needs software rendering without a display" >&2
+      exit 1
+    }
     jq -e '.downloads.policy == "never" and .lease.maxTtlMs == 7200000' "$SIMLOCK_HOME/config.json" >/dev/null || {
       echo "the merge did not apply the download policy, or dropped a user key" >&2
       exit 1
