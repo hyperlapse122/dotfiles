@@ -75,13 +75,18 @@ in
           path = lib.splitString "." path;
           inherit value;
         })
-        {
-          "update.check" = false;
-          "downloads.policy" = "never";
-          "capabilities.agent-device.enabled" = true;
-          "capabilities.agent-device.command" = agentDevice.script;
-          "capabilities.stream.enabled" = true;
-          "capabilities.input.enabled" = true;
-        };
+        (
+          {
+            "update.check" = false;
+            "downloads.policy" = "never";
+            "capabilities.agent-device.enabled" = true;
+            "capabilities.agent-device.command" = agentDevice.script;
+            "capabilities.stream.enabled" = true;
+            "capabilities.input.enabled" = true;
+          }
+          // lib.optionalAttrs (!darwin) {
+            "android.emulator.gpu" = "software";
+          }
+        );
   };
 }
