@@ -26,6 +26,20 @@ Codex and pi receive it. Claude Code bundles its own `claude-api` and updates it
 
 The skill includes Python and Node.js scripts that agents can run. `latency_probe.py` and `drop_block_probe.py` send paid requests with `ANTHROPIC_API_KEY` or `ANTHROPIC_AUTH_TOKEN` from the environment. When neither variable is set, `latency_probe.py` falls back to the login of the installed Anthropic Python SDK. Both scripts send only when an agent passes `--yes`. `profile_check.py` runs shell commands from a project's `plan.json`. Its `dry` command uses stand-in replies, and its `send` command sends requests to the API only after a dry run and a `yes` typed in a terminal.
 
+## Agent readiness skill
+
+The registry pins `agent-readiness` 0.3.2 from `cursor/cookbook` at commit `0483bbf9cc7e31393042acfd0604efcae30f3709`. It audits whether coding agents can work in a repository. The entry takes the copy under `plugin/`, which carries the MIT license; its files match the standalone copy. The plugin's Cursor hooks are not installed. [Pinned skill source](https://github.com/cursor/cookbook/tree/0483bbf9cc7e31393042acfd0604efcae30f3709/software-factory/agent-readiness)
+
+The audit runs a repository's install, build, and test commands in a container, downloads base images, and writes `.agent-readiness/` in that repository. Ask an agent for a readiness audit, or run `~/.claude/skills/agent-readiness/scripts/readiness probe --json` from a repository for a read-only first look.
+
+| Requirement | Where it comes from |
+| --- | --- |
+| Node.js 22.14 or later, Git | Home Manager installs both on every host. |
+| `gh`, only for the `external-systems` tier | Home Manager installs it and the managed sign-in covers it. |
+| Docker, to prove Level 1 or higher | The Docker Engine on NixOS, and [Colima](macos.md#docker-engine-in-colima) on macOS. |
+
+On macOS, a build that copies a directory with Node 22's `fs.cpSync` fails with `EACCES` on a folder shared from the Mac, so the audit reports that step as undetermined. Run such an audit on NixOS or in CI.
+
 ## Design references
 
 See the [Deft candidate review](deft-review.md) for the checks incorporated into the local lenses and the reasons for keeping or excluding each candidate.

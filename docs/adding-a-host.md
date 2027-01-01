@@ -32,7 +32,7 @@ A directory under `hosts/` without a `host.nix` file is a NixOS host. Create `ho
 }
 ```
 
-Do not import `modules/nixos/profile.nix` in `default.nix`. `mkHost` imports it automatically for every NixOS host, and the profile imports every NixOS module under `modules/nixos/`. It also sets the shared defaults with `lib.mkDefault`: rootless Podman, `my.cliAuth` (plus `enableTokscaleToken`, `enableExaApiKey`, `enableContext7ApiKey`, `enableSyntheticApiKey`, `enableOpenRouterApiKey`, and `enableOpencodeGoApiKey` on production outputs), Tailscale, and systemd-resolved (both off on bootstrap outputs). A host can override any of them.
+Do not import `modules/nixos/profile.nix` in `default.nix`. `mkHost` imports it automatically for every NixOS host, and the profile imports every NixOS module under `modules/nixos/`. It also sets the shared defaults with `lib.mkDefault`: the Docker Engine, `my.cliAuth` (plus `enableTokscaleToken`, `enableExaApiKey`, `enableContext7ApiKey`, `enableSyntheticApiKey`, `enableOpenRouterApiKey`, and `enableOpencodeGoApiKey` on production outputs), Tailscale, and systemd-resolved (both off on bootstrap outputs). A host can override any of them.
 
 ### Traits and per-host options
 
@@ -187,10 +187,10 @@ The flake builds two outputs for each macOS host, `darwinConfigurations.<host>` 
 
 - `/etc/nix/nix.conf` with the shared Nix settings and `auto-optimise-store = false` (`modules/darwin/nix.nix`).
 - `/etc/nix-config-host` recording `host=<host>` and `variant=bootstrap|production` (`modules/darwin/host-marker.nix`).
-- Homebrew via `nix-homebrew`, the `aria2` and `container` formulae, and the casks from `modules/shared/darwin-apps.nix` with cleanup `"none"` (`modules/darwin/homebrew.nix`).
+- Homebrew via `nix-homebrew`, the `aria2` formula, and the casks from `modules/shared/darwin-apps.nix` with cleanup `"none"` (`modules/darwin/homebrew.nix`).
 - Xcode provisioning via `xcodes` on production switches (`!config.my.bootstrap`), reading the store copy of `secrets/hosts/<host>/apple-account.yaml` (`my.xcode.appleAccountFile`, `modules/darwin/xcode.nix`).
 - KakaoTalk and Flighty via `mas` (`modules/darwin/app-store.nix`).
-- Apple's `container` runtime setup (`modules/darwin/container.nix`).
+- The Docker Engine in a Colima VM (`home/h82/dev/containers.nix`).
 - The macOS Dock (`modules/darwin/dock.nix`) and automatic appearance (`modules/darwin/defaults.nix`).
 - Optional TLS inspection CA trust (`modules/darwin/tls-inspection-ca.nix`) and network recovery daemon (`modules/darwin/network-recovery.nix`).
 - System-wide fonts from `modules/shared/font-packages.nix` (`modules/darwin/fonts.nix`).

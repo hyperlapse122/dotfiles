@@ -24,9 +24,8 @@
   desktop-ssh-session = import ./desktop-ssh-session.nix { inherit pkgs inputs; };
   wifi-provisioning = import ./wifi-provisioning.nix { inherit pkgs inputs; };
   tailscale-provisioning = import ./tailscale-provisioning.nix { inherit pkgs inputs; };
-  podman-registry-auth = import ./podman-registry-auth.nix { inherit pkgs inputs; };
-  podman-prune = import ./podman-prune.nix { inherit pkgs; };
-  podman-exec-oom = import ./podman-exec-oom.nix { inherit pkgs; };
+  docker-registry-auth = import ./docker-registry-auth.nix { inherit pkgs inputs; };
+  docker-runtime = import ./docker-runtime.nix { inherit pkgs; };
   nvidia-cdi = import ./nvidia-cdi.nix { inherit pkgs; };
   ollama-boot = import ./ollama-boot.nix { inherit pkgs; };
 }

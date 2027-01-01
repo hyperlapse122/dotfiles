@@ -395,11 +395,20 @@ let
       (check (missingNixApps == [ ])
         "${entry.name}: apps the mapping installs from Nix are missing: ${lib.concatStringsSep ", " missingNixApps}"
       )
-      (check (routingTable ? "docker.io" && !(routingTable ? "https://index.docker.io/v1/"))
-        "${entry.name}: the credential helper must route docker.io and no longer the Docker Hub index alias"
+      (check
+        (
+          routingTable ? "docker.io"
+          && routingTable."https://index.docker.io/v1/" or null == routingTable."docker.io"
+        )
+        "${entry.name}: the credential helper must route Docker Hub by name and by the index URL the Docker CLI asks for"
       )
       (check (
-        lib.mapAttrs (_: route: baseNameOf route.secret) (removeAttrs routingTable [ "docker.io" ]) == {
+        lib.mapAttrs (_: route: baseNameOf route.secret) (
+          removeAttrs routingTable [
+            "docker.io"
+            "https://index.docker.io/v1/"
+          ]
+        ) == {
           "ghcr.io" = "github_container_token";
           "registry.gitlab.com" = "gitlab_container_token";
           "registry.jpi.app" = "jpi_container_token";
@@ -479,22 +488,36 @@ let
         && !(agents.podman-machine-podman-machine-default.enable or false)
         && !(agents.container-environment.enable or false)
         && !(sessionVariables ? REGISTRY_AUTH_FILE)
-        && !(activation ? containersAuth)
+        && !(activation ? dockerConfig)
       ) "${entry.name}: Podman automation reached Darwin")
-      (check (
-        let
-          sock = "${home}/.socktainer/container.sock";
-          argv = config.launchd.user.agents.socktainer.serviceConfig.ProgramArguments or [ ];
-        in
-        lib.elem "docker" pnames
-        && sessionVariables.DOCKER_HOST or null == "unix://${sock}"
-        &&
-          argv == [
-            "${config.homebrew.prefix}/bin/socktainer"
-            "--no-auto-start"
-            "--no-docker-context"
+      (check
+        (
+          lib.elem "docker" pnames
+          && sessionVariables.DOCKER_HOST or null == "unix://${home}/.colima/default/docker.sock"
+          && (agents.colima-default.enable or false)
+          && !(config.launchd.user.agents ? socktainer)
+        )
+        "${entry.name}: the Docker CLI must reach the Engine the Colima agent runs, with no socktainer agent left"
+      )
+      (check
+        (
+          let
+            settings = user.services.colima.profiles.default.settings;
+          in
+          settings.sshConfig or true == false
+          && lib.any (
+            step: step.mode == "system" && lib.hasInfix "apparmor_restrict_unprivileged_userns=0" step.script
+          ) settings.provision
+          && lib.elem "macos-bwrap" (map lib.getName user.home.packages)
+          && lib.all (path: lib.any (mount: mount.location == path && mount.writable) settings.mounts) [
+            home
+            "/private/tmp"
+            "/var/folders"
+            "/private/var/folders"
           ]
-      ) "${entry.name}: the Docker CLI must reach Apple container through the socktainer agent")
+        )
+        "${entry.name}: Colima must leave ~/.ssh/config alone, allow the user namespaces macos-bwrap needs, and share the home and temporary directories"
+      )
       (check (
         !lib.elem "docker-podman-compat" pnames && lib.elem "kubectl" pnames && lib.elem "minikube" pnames
       ) "${entry.name}: keep Kubernetes clients without Docker compatibility")
@@ -537,11 +560,13 @@ let
         lib.hasInfix "host=${entry.fixture}\n" marker
         && lib.hasInfix "variant=${if entry.bootstrap then "bootstrap" else "production"}\n" marker
       ) "${entry.name}: /etc/nix-config-host must record the host and variant")
-      (check (lib.all (name: lib.elem name (map (brew: brew.name) config.homebrew.brews)) [
-        "aria2"
-        "container"
-        "socktainer"
-      ]) "${entry.name}: missing overlay formula")
+      (check (
+        lib.elem "aria2" (map (brew: brew.name) config.homebrew.brews)
+        && lib.all (name: !lib.elem name (map (brew: brew.name) config.homebrew.brews)) [
+          "container"
+          "socktainer"
+        ]
+      ) "${entry.name}: Homebrew must install aria2 and no Apple container runtime")
       (check (
         (lib.any (lib.hasInfix "/bin/macos-xcode") rootLines) == production
         && !lib.hasInfix "xcodeMas" postActivation
@@ -986,7 +1011,7 @@ pkgs.runCommand "darwin-config"
     ];
   }
   ''
-    python3 ${./test_darwin_provisioning.py} ${../scripts/macos-xcode.py} ${../scripts/macos-container.sh} ${../scripts/macos-container-state.sh} ${
+    python3 ${./test_darwin_provisioning.py} ${../scripts/macos-xcode.py} ${
       pkgs.writeText "darwin-activation-provisioning.json" (
         builtins.toJSON (
           map (entry: {
@@ -994,7 +1019,6 @@ pkgs.runCommand "darwin-config"
             tlsInspection = entry.host.config.my.tlsInspectionCa.enable;
             host = entry.host.config.my.hostName;
             home = entry.host.config.my.user.home;
-            homebrewPrefix = entry.host.config.homebrew.prefix;
             owner = entry.host.config.my.user.name;
             source = if entry.bootstrap then null else plain "${entry.host.config.my.xcode.appleAccountFile}";
             text = plain entry.host.config.system.activationScripts.postActivation.text;

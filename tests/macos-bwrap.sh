@@ -15,12 +15,12 @@ pass() { printf 'macos-bwrap: ok - %s\n' "$*"; }
 
 fake_bin=$scratch/bin
 mkdir -p "$fake_bin"
-cat >"$fake_bin/container" <<'EOF'
+cat >"$fake_bin/docker" <<'EOF'
 #!/bin/sh
 printf '%s\0' "$@" >"$MACOS_BWRAP_TEST_CAPTURE"
 exit "${MACOS_BWRAP_TEST_STATUS:-0}"
 EOF
-chmod +x "$fake_bin/container"
+chmod +x "$fake_bin/docker"
 
 real=$scratch/real\ tree
 link=$scratch/link\ tree
@@ -67,8 +67,8 @@ run_cli
 [[ $rc -eq 0 ]] || fail "the default smoke command exited $rc: $(cat "$scratch/stderr")"
 [[ -f $capture ]] || fail 'the default smoke command did not start a container'
 mapfile -d '' argv <"$capture"
-[[ ${#argv[@]} -eq 17 && ${argv[14]} == sh && ${argv[15]} == -c &&
-   ${argv[16]} == 'bwrap --version && bwrap --unshare-all --ro-bind / / true' ]] ||
+[[ ${#argv[@]} -eq 21 && ${argv[18]} == sh && ${argv[19]} == -c &&
+   ${argv[20]} == 'bwrap --version && bwrap --unshare-all --ro-bind / / true' ]] ||
   fail "no command did not select the namespace smoke test: ${argv[*]}"
 pass 'no command selects the version and namespace smoke test'
 
@@ -76,28 +76,31 @@ run_cli -- printf '%s' 'hello world'
 [[ $rc -eq 0 ]] || fail "-- command exited $rc: $(cat "$scratch/stderr")"
 [[ -f $capture ]] || fail 'the fake container did not run'
 mapfile -d '' argv <"$capture"
-[[ ${#argv[@]} -eq 17 ]] ||
+[[ ${#argv[@]} -eq 21 ]] ||
   fail "container received ${#argv[@]} arguments: ${argv[*]}"
 [[ ${argv[0]} == run && ${argv[1]} == --rm ]] ||
   fail "container did not start with 'run --rm': ${argv[*]}"
-[[ ${argv[2]} == --mount &&
-   ${argv[3]} == "type=bind,source=$physical,target=/workspace" ]] ||
-  fail "mount is not the physical cwd at /workspace: '${argv[3]}'"
-[[ ${argv[4]} == --workdir && ${argv[5]} == /workspace ]] ||
-  fail "workdir is not /workspace: '${argv[4]}' '${argv[5]}'"
-[[ ${argv[6]} == --entrypoint && ${argv[7]} == /bin/sh ]] ||
-  fail "entrypoint is not /bin/sh: '${argv[6]}' '${argv[7]}'"
-[[ ${argv[8]} == docker.io/library/node:26.12.1-bookworm ]] ||
-  fail "unexpected guest image: '${argv[8]}'"
-[[ ${argv[9]} == -c && -n ${argv[10]} ]] ||
-  fail "guest bootstrap is missing: '${argv[9]}' '${argv[10]}'"
-sh -n -c "${argv[10]}" || fail 'guest bootstrap has invalid POSIX shell syntax'
-[[ ${argv[11]} == macos-bwrap ]] ||
-  fail "guest positional name is not macos-bwrap: '${argv[11]}'"
-[[ ${argv[12]} == "$(id -u)" && ${argv[13]} == "$(id -g)" ]] ||
-  fail "host uid/gid did not reach the guest: '${argv[12]}' '${argv[13]}'"
-[[ ${argv[14]} == printf && ${argv[15]} == '%s' && ${argv[16]} == 'hello world' ]] ||
-  fail "command arguments changed after --: '${argv[14]}' '${argv[15]}' '${argv[16]}'"
+[[ ${argv[2]} == --security-opt && ${argv[3]} == seccomp=unconfined &&
+   ${argv[4]} == --security-opt && ${argv[5]} == apparmor=unconfined ]] ||
+  fail "the container profiles still block user namespaces: ${argv[*]}"
+[[ ${argv[6]} == --mount &&
+   ${argv[7]} == "type=bind,source=$physical,target=/workspace" ]] ||
+  fail "mount is not the physical cwd at /workspace: '${argv[7]}'"
+[[ ${argv[8]} == --workdir && ${argv[9]} == /workspace ]] ||
+  fail "workdir is not /workspace: '${argv[8]}' '${argv[9]}'"
+[[ ${argv[10]} == --entrypoint && ${argv[11]} == /bin/sh ]] ||
+  fail "entrypoint is not /bin/sh: '${argv[10]}' '${argv[11]}'"
+[[ ${argv[12]} == docker.io/library/node:26.12.1-bookworm ]] ||
+  fail "unexpected guest image: '${argv[12]}'"
+[[ ${argv[13]} == -c && -n ${argv[14]} ]] ||
+  fail "guest bootstrap is missing: '${argv[13]}' '${argv[14]}'"
+sh -n -c "${argv[14]}" || fail 'guest bootstrap has invalid POSIX shell syntax'
+[[ ${argv[15]} == macos-bwrap ]] ||
+  fail "guest positional name is not macos-bwrap: '${argv[15]}'"
+[[ ${argv[16]} == "$(id -u)" && ${argv[17]} == "$(id -g)" ]] ||
+  fail "host uid/gid did not reach the guest: '${argv[16]}' '${argv[17]}'"
+[[ ${argv[18]} == printf && ${argv[19]} == '%s' && ${argv[20]} == 'hello world' ]] ||
+  fail "command arguments changed after --: '${argv[18]}' '${argv[19]}' '${argv[20]}'"
 pass '-- ends options and every command argument reaches container unchanged'
 
 fake_status=37
@@ -105,9 +108,9 @@ run_cli bwrap --version
 [[ $rc -eq 37 ]] || fail "fake container status $fake_status became $rc"
 [[ -f $capture ]] || fail 'the fake container did not run for the exit-status case'
 mapfile -d '' argv <"$capture"
-[[ ${#argv[@]} -eq 16 && ${argv[11]} == macos-bwrap &&
-   ${argv[12]} == "$(id -u)" && ${argv[13]} == "$(id -g)" &&
-   ${argv[14]} == bwrap && ${argv[15]} == --version ]] ||
+[[ ${#argv[@]} -eq 20 && ${argv[15]} == macos-bwrap &&
+   ${argv[16]} == "$(id -u)" && ${argv[17]} == "$(id -g)" &&
+   ${argv[18]} == bwrap && ${argv[19]} == --version ]] ||
   fail "the exit-status case changed the guest arguments: ${argv[*]}"
 pass 'the container exit status is returned unchanged'
 

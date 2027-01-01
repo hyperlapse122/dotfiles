@@ -458,6 +458,15 @@
       "name": "vanilla-lynx",
       "path": "skills/vanilla-lynx",
       "license": "skills/vanilla-lynx/LICENSE"
+    },
+    {
+      "owner": "cursor",
+      "repo": "cookbook",
+      "rev": "0483bbf9cc7e31393042acfd0604efcae30f3709",
+      "hash": "sha256-fpixamkGIea8naPQ+MEPcI8poJjKCyjEW8GD7oAIML4=",
+      "name": "agent-readiness",
+      "path": "software-factory/agent-readiness/plugin/skills/agent-readiness",
+      "license": "software-factory/agent-readiness/plugin/LICENSE"
     }
   ]
 }

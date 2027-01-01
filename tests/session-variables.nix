@@ -3,7 +3,7 @@
 
     import ./tests/session-variables.nix { inherit pkgs self; }
 
-  Asserts that every configuration renders the Testcontainers, Turborepo, and
+  Asserts that every configuration renders the Turborepo and
   telemetry opt-out session variables into both files that carry the h82
   session environment: the Home Manager hm-session-vars.sh that login shells
   source, and ~/.config/environment.d/10-home-manager.conf that the systemd
@@ -33,8 +33,6 @@ let
   configurations = import ./lib/configurations.nix { inherit pkgs self; };
 
   expectedVariables = {
-    TESTCONTAINERS_RYUK_CONTAINER_PRIVILEGED = "true";
-    TESTCONTAINERS_RYUK_PRIVILEGED = "true";
     TURBO_ENV_MODE = "loose";
     DOTNET_CLI_TELEMETRY_OPTOUT = "1";
     DOTNET_TELEMETRY_OPTOUT = "1";
