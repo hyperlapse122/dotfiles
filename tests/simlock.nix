@@ -45,7 +45,9 @@ let
         isDaemon (lib.splitString " " (plain (toString (service.ExecStart or ""))))
         && (service.Restart or "") == "on-failure"
         && (service.KillMode or "") == "process"
-        && (unit.Install.WantedBy or [ ]) == [ "default.target" ];
+        && (unit.Install.WantedBy or [ ]) == [ "graphical-session.target" ]
+        && lib.elem "graphical-session.target" (unit.Unit.After or [ ])
+        && lib.elem "graphical-session.target" (unit.Unit.PartOf or [ ]);
     }
   ) users.userEntries;
 
@@ -101,9 +103,13 @@ pkgs.runCommand "simlock-tests"
     export HOME=$PWD/home SIMLOCK_HOME=$PWD/home/.simlock
     mkdir -p "$SIMLOCK_HOME"
     # A key the user set stays.
-    echo '{"downloads":{"policy":"always"},"lease":{"maxTtlMs":7200000}}' > "$SIMLOCK_HOME/config.json"
+    echo '{"android":{"emulator":{"gpu":"auto"}},"downloads":{"policy":"always"},"lease":{"maxTtlMs":7200000}}' > "$SIMLOCK_HOME/config.json"
     ${merger}/bin/agent-settings --label simlock --settings "$SIMLOCK_HOME/config.json" \
       --declared ${pkgs.writeText "simlock-declared.json" (builtins.toJSON settings)}
+    jq -e '.android.emulator.gpu == "auto"' "$SIMLOCK_HOME/config.json" >/dev/null || {
+      echo "the settings merge overwrote the configured Android renderer" >&2
+      exit 1
+    }
     jq -e '.downloads.policy == "never" and .lease.maxTtlMs == 7200000' "$SIMLOCK_HOME/config.json" >/dev/null || {
       echo "the merge did not apply the download policy, or dropped a user key" >&2
       exit 1
