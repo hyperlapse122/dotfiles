@@ -8,9 +8,9 @@ usage() {
 Usage: macos-bwrap [--] [COMMAND [ARG...]]
        macos-bwrap -h | --help
 
-Run COMMAND in an ephemeral Apple container Linux guest. The current
-directory is mounted at /workspace. The guest installs bubblewrap, then runs
-COMMAND with the caller's uid and gid.
+Run COMMAND in an ephemeral Docker container. The current directory is mounted
+at /workspace. The container installs bubblewrap, then runs COMMAND with the
+caller's uid and gid.
 
 Without COMMAND, run the namespace smoke test:
   $smoke_command
@@ -58,7 +58,12 @@ export HOME
 exec setpriv --reuid="$uid" --regid="$gid" --clear-groups -- "$@"
 '
 
-exec container run --rm \
+# Docker's default seccomp and AppArmor profiles refuse the user namespaces that
+# bwrap creates. The Colima VM also lifts Ubuntu's own restriction on them
+# (home/h82/dev/containers.nix).
+exec docker run --rm \
+  --security-opt seccomp=unconfined \
+  --security-opt apparmor=unconfined \
   --mount "type=bind,source=$physical_pwd,target=/workspace" \
   --workdir /workspace \
   --entrypoint /bin/sh \

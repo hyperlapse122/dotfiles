@@ -28,7 +28,7 @@ Before starting the setup on the Mac, have:
 - an administrator account on the Mac whose short username matches `my.user.name` in `hosts/<host>/default.nix` (`hyperlapse` on `MacBook-Pro-Mac17-9`), for `sudo`;
 - the Apple Account credentials stored in `secrets/hosts/<host>/apple-account.yaml` for Xcode downloads, and a signed-in Mac App Store session for KakaoTalk and Flighty;
 - one of the three YubiKeys and its User PIN, for the age identity recovery step;
-- network and time for the first applies, which download Homebrew, every formula and cask, the Apple container kernel, Xcode (on the production switch, not during bootstrap), KakaoTalk, Flighty, and the Android SDK;
+- network and time for the first applies, which download Homebrew, every formula and cask, the Colima VM image, Xcode (on the production switch, not during bootstrap), KakaoTalk, Flighty, and the Android SDK;
 - no real directory at `~/Library/Android/sdk`, where Android Studio installs its SDK by default. Home Manager links the pinned SDK there and stops the apply when it finds a real directory in the way. Move an existing one aside with `mv ~/Library/Android/sdk ~/Library/Android/sdk.before-nix-config`.
 
 ## What the configuration manages
@@ -37,14 +37,14 @@ The flake builds two outputs for each macOS host, `darwinConfigurations.<host>` 
 
 - **Nix.** `nix-darwin` owns `/etc/nix/nix.conf` and keeps `auto-optimise-store` off, because store optimisation corrupts the store on macOS (NixOS/nix#7273).
 - **Host marker.** `/etc/nix-config-host` records the host name (`host=<host>`) and whether the `bootstrap` or `production` output is applied (`variant=bootstrap` or `variant=production`). `nr` reads the host from it, so the computer name macOS shows in System Settings does not matter.
-- **Homebrew.** `nix-homebrew` installs Homebrew on the first apply, or migrates one already at `/opt/homebrew` in place. `modules/darwin/homebrew.nix` installs the `aria2`, `container`, and `socktainer` formulae, and `modules/shared/darwin-apps.nix` supplies the casks: Ghostty, 1Password, Google Chrome, Claude Desktop, Discord, LibreOffice, Telegram Desktop, Firefox Developer Edition, YubiKey Authenticator, and the Ollama app, plus Claude Duet, Lark, Google Drive, and Parallels Desktop (which have no NixOS counterparts) and the Tailscale app (which NixOS runs as a system service instead). Cleanup is `"none"`, so an app you installed by hand or through Microsoft Intune stays installed. Each apply installs missing formulae and casks and upgrades outdated ones. Installing Parallels Desktop or Tailscale may ask for your administrator password. Parallels Desktop's license and Tailscale's tailnet login stay manual in their apps. Homebrew also installs AdGuard for Mac. Open AdGuard to register your license and choose filters.
+- **Homebrew.** `nix-homebrew` installs Homebrew on the first apply, or migrates one already at `/opt/homebrew` in place. `modules/darwin/homebrew.nix` installs the `aria2` formula, and `modules/shared/darwin-apps.nix` supplies the casks: Ghostty, 1Password, Google Chrome, Claude Desktop, Discord, LibreOffice, Telegram Desktop, Firefox Developer Edition, YubiKey Authenticator, and the Ollama app, plus Claude Duet, Lark, Google Drive, and Parallels Desktop (which have no NixOS counterparts) and the Tailscale app (which NixOS runs as a system service instead). Cleanup is `"none"`, so an app you installed by hand or through Microsoft Intune stays installed. Each apply installs missing formulae and casks and upgrades outdated ones. Installing Parallels Desktop or Tailscale may ask for your administrator password. Parallels Desktop's license and Tailscale's tailnet login stay manual in their apps. Homebrew also installs AdGuard for Mac. Open AdGuard to register your license and choose filters.
 - **Dropped casks.** Because Homebrew cleanup is `"none"`, dropping a cask from `modules/shared/darwin-apps.nix` leaves it installed on existing Macs. Remove it by hand with `brew uninstall --cask <cask>`.
 - **Xcode.** Production activation (`!config.my.bootstrap`) runs the flake-pinned `xcodes` 2.1.0 after Homebrew (`modules/darwin/xcode.nix`). Bootstrap skips Xcode entirely so the bootstrap switch needs neither the age identity nor the Apple Account secret. On a production switch, `macos-xcode` uses the aria2 downloader bundled with the Nix Xcodes package. New archive downloads show `Downloading with aria2` in the terminal. From xcodereleases.com it picks two Apple Silicon releases: the newest stable release, and the newest prerelease (beta, release candidate, or developer preview) when that prerelease is newer than the stable one. Between a final release and the next beta, only the stable release is installed. For each release it checks the required macOS version, looks for an `/Applications/Xcode*.app` whose version and build match it, or installs it there with `xcodes` (which names the app after the release, such as `Xcode-26.2.0.app` or `Xcode-27.3.0-Beta.app`), verifies the app's signature, completes `xcodebuild -license accept` and `-runFirstLaunch`, and verifies `xcrun clang` and the macOS SDK. It then selects the stable app's `Contents/Developer` with `xcode-select`; run the beta with `DEVELOPER_DIR` or by opening it directly. Older Xcode apps are left in place; delete them by hand. The install prompts on the terminal, so run a production switch from a terminal window, not from a shell without a TTY. It decrypts the store copy of `secrets/hosts/<host>/apple-account.yaml` (`my.xcode.appleAccountFile`) in memory using `~/.config/nix-config/age/key.txt` (owned by the primary user, mode `0600`) and passes `XCODES_USERNAME` and `XCODES_PASSWORD` only in the `xcodes` child environment. Interactive 2FA prompts may appear on first sign-in. A failed Xcode install or upgrade fails the production switch and keeps the previous developer directory selection.
 - **KakaoTalk and Flighty.** The two managed Mac App Store apps (`modules/darwin/app-store.nix`). Activation installs or upgrades each with `mas` after the Xcode step when the App Store is signed in, and skips them with a warning when it is not.
 - **Android SDK.** `packages/android-sdk.nix` builds the pinned Android SDK for Apple silicon with `arm64-v8a` system images and links it at `~/Library/Android/sdk`, with `ANDROID_HOME` and `ANDROID_SDK_ROOT` pointing there.
 - **Xcode agent skills.** Production activation exports the selected Xcode's skills into the agent skill roots; see [Xcode agent skills](#xcode-agent-skills).
 - **Nix apps.** VSCodium, Orca, and T3 Code come from Nix. Home Manager copies their bundles into `~/Applications/Home Manager Apps`.
-- **Containers.** Apple's `container` CLI and the Docker CLI through socktainer (`modules/darwin/container.nix`), with no Podman machine and no automatic minikube cluster; see [Containers](#containers).
+- **Containers.** The Docker Engine in a Colima VM (`home/h82/dev/containers.nix`), with no automatic minikube cluster; see [Containers](#containers).
 - **Fonts.** The shared font list (`modules/shared/font-packages.nix` and `packages/overlay-fonts.nix`, including Pretendard, Jetendard, D2Coding, Monoplex KR, Noto CJK, and Twemoji) is installed system-wide.
 - **Dock and system defaults.** `modules/darwin/defaults.nix` enables automatic light/dark appearance (`AppleInterfaceStyleSwitchesAutomatically = true`). `modules/darwin/dock.nix` sets tile size `32`, hides recent applications (`show-recents = false`), pins `~/Downloads` on the right side of the Dock, and replaces `persistent-apps` on each apply. The Dock starts with the system-owned Finder, Apps, Google Chrome, and App Store. Its personal apps include Messages, KakaoTalk, Telegram Desktop, FaceTime, and Phone in that order. The host's `my.dock.hostApps` follow the personal apps and precede Ghostty, followed by Orca, T3 Code, and Claude. The module defines the complete ordered list.
 - **Spotlight exclusions.** `modules/darwin/spotlight.nix` keeps the directories Spotlight indexes for nothing out of the index; see [Spotlight exclusions](#spotlight-exclusions).
@@ -108,7 +108,7 @@ Run these steps on the Mac, in order, from a local GUI login session, never over
      switch --flake ".#$host-bootstrap"
    ```
 
-   This bootstrap switch installs Homebrew, the formulae (`aria2`, `container`, `socktainer`) and casks, KakaoTalk, and Flighty, prepares the Apple `container` runtime and its recommended kernel, writes `/etc/nix-config-host` (`host=MacBook-Pro-Mac17-9`, `variant=bootstrap`), and puts `gpg`, `dotfiles-pinentry`, `install-user-age-identity`, and `nr` on `PATH`. It skips Xcode and all sops secrets. Open a new terminal window (such as Ghostty) afterward so the managed shell and `PATH` are active.
+   This bootstrap switch installs Homebrew, the `aria2` formula and casks, KakaoTalk, and Flighty, writes `/etc/nix-config-host` (`host=MacBook-Pro-Mac17-9`, `variant=bootstrap`), and puts `gpg`, `dotfiles-pinentry`, `install-user-age-identity`, and `nr` on `PATH`. It skips Xcode and all sops secrets. Open a new terminal window (such as Ghostty) afterward so the managed shell and `PATH` are active.
 
 9. **Grant the terminal App Management permission** in System Settings > Privacy & Security > App Management. From the second apply onward, Home Manager updates the app bundles in `~/Applications/Home Manager Apps`, and its `copyApps` step aborts activation if the terminal cannot modify them.
 
@@ -300,11 +300,24 @@ The second command reports `0` once the path is excluded.
 
 ## Containers
 
-macOS hosts use Apple's `container` CLI (`modules/darwin/container.nix`), installed via Homebrew's `container` formula. No Podman machine is configured, and no automatic `minikube` cluster runs at login.
+macOS hosts run the Docker Engine in a [Colima](https://github.com/abiosoft/colima) Linux VM. No automatic `minikube` cluster runs at login.
+
+### Docker Engine in Colima
+
+Home Manager installs Colima and the Docker CLI with the Compose and Buildx plugins (`home/h82/dev/containers.nix`). A launchd user agent, `org.nix-community.home.colima-default`, starts the VM at login. The first start downloads the VM image. The log is `~/.local/state/colima/default.log`. The agent does not retry a failed start; start it again with:
+
+```sh
+launchctl kickstart gui/$(id -u)/org.nix-community.home.colima-default
+```
+
+- **Resources.** The VM has 6 CPUs, 12 GiB of memory, and a 100 GiB disk that grows as it fills. Images, containers, and volumes live in the VM under `~/.colima`, and `colima delete --data` destroys them.
+- **Connection.** Colima selects the `colima` Docker context, which also covers apps opened from Finder or the Dock. Login shells set `DOCKER_HOST` to `~/.colima/default/docker.sock`. `TESTCONTAINERS_DOCKER_SOCKET_OVERRIDE` names the socket path inside the VM.
+- **Bind mounts.** The VM shares the home directory, `/private/tmp`, and `$TMPDIR`, all writable. Any other path, `/tmp/...` included, mounts as an empty directory without an error; write `/private/tmp/...` instead.
+- **SSH.** Colima does not edit `~/.ssh/config`, which Home Manager owns. Use `colima ssh` to open a shell in the VM.
 
 ### Bubblewrap test command
 
-`macos-bwrap` runs a command in an ephemeral Apple container Linux guest. It mounts the caller's physical current directory at `/workspace`, installs `bubblewrap` in the guest, and runs the command with the caller's uid and gid. The guest is removed when the command exits, and the next run installs the package again.
+`macos-bwrap` runs a command in an ephemeral Docker container. It mounts the caller's physical current directory, which the VM must share, at `/workspace`, installs `bubblewrap`, and runs the command with the caller's uid and gid. The container is removed when the command exits, and the next run installs the package again.
 
 Run the namespace smoke test from a checkout:
 
@@ -314,26 +327,13 @@ macos-bwrap
 
 Put `--` before a command that starts with an option. Run `macos-bwrap --help` for the command contract.
 
-During activation, `macos-container.sh` checks `container system status`:
-
-- If the runtime API is already running, activation leaves the running API and its kernel untouched.
-- If the API is stopped, activation runs `container system start --disable-kernel-install`, sets the recommended default kernel (`container system kernel set --recommended`) when none is configured yet, and registers the Homebrew login service (`brew services start container`). A failed kernel step records `~/.local/state/dotfiles/container-kernel-pending` so the next apply retries it, and exits non-zero so the apply fails visibly.
-
-When the user's GUI launchd domain exists, Homebrew registers the login service in `gui/<uid>`. A switch without a GUI session, such as over SSH with nobody logged in at the console, keeps Homebrew's `user/<uid>` behavior and its warning.
-
-### Docker CLI through socktainer
-
-[socktainer](https://github.com/socktainer/socktainer) serves the Docker Engine API on top of Apple `container`. A launchd user agent (`org.nixos.socktainer`) runs it at login and keeps it running. It listens on `~/.socktainer/container.sock` and logs to `~/Library/Logs/socktainer.log`. Home Manager installs the Docker CLI (`docker-client`, no daemon) and sets `DOCKER_HOST` to that socket in login shells, so `docker` uses Apple `container`. Apps launched from Finder or the Dock do not get `DOCKER_HOST`. Testcontainers is not configured: its Ryuk container mounts the `DOCKER_HOST` socket, and socktainer relays only `/var/run/docker.sock` mounts.
-
-The agent passes `--no-auto-start`, so socktainer never starts the container API or installs a kernel. The `container` login service owns that. Until the API is running, or on the first apply before Homebrew installs socktainer, the agent exits and launchd retries it every 30 seconds. The agent also passes `--no-docker-context`, so socktainer writes no Docker context. `DOCKER_HOST` selects the socket.
-
-socktainer implements part of the Docker API. See its README for the commands that differ, such as `docker pause` and static container IPs. The Docker CLI has no Compose or Buildx plugin.
+The container runs without Docker's seccomp and AppArmor profiles, which refuse the namespaces `bwrap` creates. For the same reason the Colima VM sets `kernel.apparmor_restrict_unprivileged_userns=0`, so every container in it may create user namespaces that Ubuntu would otherwise restrict.
 
 ### Kubernetes and credentials
 
-`kubectl`, `kubernetes-helm`, and `minikube` remain installed as client binaries on `PATH`, without an automatic cluster. Existing Podman machines or credential files on disk are not deleted. Use `container registry login` for registry credentials stored in the macOS Keychain; `docker-credential-sops` remains on `PATH` for tools that speak the Docker credential helper protocol directly.
+`kubectl`, `kubernetes-helm`, and `minikube` remain installed as client binaries on `PATH`, without an automatic cluster. Existing Podman machines or credential files on disk are not deleted. `docker login` stores registry credentials in the macOS Keychain; `docker-credential-sops` remains on `PATH` for tools that speak the Docker credential helper protocol directly.
 
-Remove temporary containers, images, volumes, networks, and build caches as soon as a task finishes; the `container` system service and default kernel are host infrastructure and stay running.
+Remove temporary containers, images, volumes, networks, and build caches as soon as a task finishes; the Colima VM is host infrastructure and stays running.
 
 ## App notes
 

@@ -20,7 +20,7 @@
     ./system/nix-ld.nix
     ./system/agent-browser-deps.nix
     ./system/qt-cuda-app-deps.nix
-    ./services/podman.nix
+    ./services/docker.nix
     ./services/minikube.nix
     ./services/ollama.nix
     ./services/printing.nix
@@ -42,9 +42,9 @@
   ];
 
   config.my = {
-    podman.enable = lib.mkDefault true;
+    docker.enable = lib.mkDefault true;
     # The first cluster start pulls images, so an installer console gets none.
-    minikube.enable = lib.mkDefault (config.my.podman.enable && !config.my.bootstrap);
+    minikube.enable = lib.mkDefault (config.my.docker.enable && !config.my.bootstrap);
     printing.enable = lib.mkDefault true;
     cliAuth.enable = lib.mkDefault (!config.my.bootstrap);
     cliAuth.enableTokscaleToken = lib.mkDefault true;

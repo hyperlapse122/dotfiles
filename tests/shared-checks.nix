@@ -50,7 +50,7 @@ in
         ];
       }
       ''
-        python3 ${./test_darwin_provisioning.py} ${../scripts/macos-xcode.py} ${../scripts/macos-container.sh} ${../scripts/macos-container-state.sh}
+        python3 ${./test_darwin_provisioning.py} ${../scripts/macos-xcode.py}
         touch "$out"
       '';
 

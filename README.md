@@ -49,8 +49,8 @@ nr switch
 - **Device leases**: [simlock](docs/simlock.md) runs as a login service on both hosts and leases iOS Simulators (macOS) and Android Emulators to coding agents and T3 Code.
 - **Decisions**: [decide](docs/decide.md) provides a human CLI and private IPC service for typed judgments, using MLX on macOS, CUDA on NVIDIA NixOS, and OpenRouter elsewhere.
 - **Containers and Kubernetes**:
-  - **NixOS (`MS-7D91`)**: rootless Podman (`modules/nixos/services/podman.nix`) and a rootless `minikube` service (`modules/nixos/services/minikube.nix`), plus `kubectl`, `kubernetes-helm`, `k9s`, and `minikube`.
-  - **macOS (`MacBook-Pro-Mac17-9`)**: Apple's `container` CLI and the Docker CLI through socktainer (`modules/darwin/container.nix`), with `kubectl`, `kubernetes-helm`, and `minikube` as clients only (no Podman machine and no automatic `minikube` cluster).
+  - **NixOS (`MS-7D91`)**: the rootful Docker Engine with Compose and Buildx (`modules/nixos/services/docker.nix`) and a `minikube` service on it (`modules/nixos/services/minikube.nix`), plus `kubectl`, `kubernetes-helm`, `k9s`, and `minikube`.
+  - **macOS (`MacBook-Pro-Mac17-9`)**: the Docker Engine in a Colima VM with Compose and Buildx (`home/h82/dev/containers.nix`), with `kubectl`, `kubernetes-helm`, and `minikube` as clients only (no automatic `minikube` cluster).
 
 ## Installation and operation
 

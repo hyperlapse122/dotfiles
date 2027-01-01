@@ -9,7 +9,6 @@
     ./defaults.nix
     ./dock.nix
     ./spotlight.nix
-    ./container.nix
     ./simlock.nix
     ./homebrew.nix
     ./fonts.nix

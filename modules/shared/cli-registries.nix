@@ -4,6 +4,12 @@
 # /run/secrets/cli-auth; a non-NixOS host passes its user-owned state
 # directory.
 { dir, users }:
+let
+  dockerHub = {
+    username = users.docker;
+    secret = "${dir}/docker_token";
+  };
+in
 {
   "ghcr.io" = {
     username = users.github;
@@ -17,8 +23,7 @@
     username = users.jpi;
     secret = "${dir}/jpi_container_token";
   };
-  "docker.io" = {
-    username = users.docker;
-    secret = "${dir}/docker_token";
-  };
+  # The Docker CLI asks for Docker Hub by its index URL, other tools by name.
+  "docker.io" = dockerHub;
+  "https://index.docker.io/v1/" = dockerHub;
 }

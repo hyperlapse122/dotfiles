@@ -17,26 +17,16 @@ let
         sops --encrypt --age "$recipient" --input-type yaml --output-type yaml git.yaml > $out/git-hosting.yaml
         sops --encrypt --age "$recipient" --input-type yaml --output-type yaml docker-registry.yaml > $out/docker-registry.yaml
       '';
-  authJsonFile = pkgs.writeText "test-auth.json" (
-    builtins.toJSON {
-      credHelpers = {
-        "ghcr.io" = "sops";
-        "registry.gitlab.com" = "sops";
-        "registry.jpi.app" = "sops";
-        "docker.io" = "sops";
-      };
-    }
-  );
 in
 pkgs.testers.nixosTest {
-  name = "podman-registry-auth";
+  name = "docker-registry-auth";
   nodes.missing =
     { ... }:
     {
       imports = [
         inputs.sops-nix.nixosModules.sops
         ../modules/nixos/system/secrets.nix
-        ../modules/nixos/services/podman.nix
+        ../modules/nixos/services/docker.nix
         ../modules/shared/host.nix
       ];
       system.switch.enable = true;
@@ -49,10 +39,7 @@ pkgs.testers.nixosTest {
         isNormalUser = true;
         uid = 1000;
       };
-      my.podman.enable = true;
-      environment.systemPackages = [
-        pkgs.podman
-      ];
+      my.docker.enable = true;
       virtualisation.memorySize = 1536;
     };
   nodes.machine =
@@ -61,7 +48,7 @@ pkgs.testers.nixosTest {
       imports = [
         inputs.sops-nix.nixosModules.sops
         ../modules/nixos/system/secrets.nix
-        ../modules/nixos/services/podman.nix
+        ../modules/nixos/services/docker.nix
         ../modules/shared/host.nix
       ];
       system.switch.enable = true;
@@ -74,7 +61,7 @@ pkgs.testers.nixosTest {
         isNormalUser = true;
         uid = 1000;
       };
-      my.podman.enable = true;
+      my.docker.enable = true;
       my.cliAuth = {
         enable = true;
         enableDockerToken = true;
@@ -90,10 +77,6 @@ pkgs.testers.nixosTest {
           touch /var/lib/sops-nix/fixture-initialized
         fi
       '';
-      environment.systemPackages = [
-        pkgs.podman
-        pkgs.python3
-      ];
       virtualisation.memorySize = 1536;
     };
   testScript = ''
@@ -106,6 +89,7 @@ pkgs.testers.nixosTest {
         "registry.gitlab.com": ("hyperlapse", "FAKE_gitlab_container"),
         "registry.jpi.app": ("hyperlapse", "FAKE_jpi_container"),
         "docker.io": ("hyperlapse122", "FAKE_docker_token"),
+        "https://index.docker.io/v1/": ("hyperlapse122", "FAKE_docker_token"),
     }
 
     for reg, (expected_user, expected_token) in registries.items():
@@ -121,15 +105,6 @@ pkgs.testers.nixosTest {
     for reg in registries:
         out = missing.fail(f"printf '{reg}' | su - h82 -c 'docker-credential-sops get'")
         assert "credentials not found in native keychain" in out
-
-    setup_auth_cmd = "install -d -m 0700 /home/h82/.config/containers && cp ${authJsonFile} /home/h82/.config/containers/auth.json && chmod 0600 /home/h82/.config/containers/auth.json && chown -R h82:users /home/h82/.config"
-    for node in (machine, missing):
-        node.succeed(setup_auth_cmd)
-
-    login_out = machine.succeed("su - h82 -c 'REGISTRY_AUTH_FILE=/home/h82/.config/containers/auth.json podman login --get-login ghcr.io'")
-    assert "hyperlapse122" in login_out
-
-    missing.fail("su - h82 -c 'REGISTRY_AUTH_FILE=/home/h82/.config/containers/auth.json podman login --get-login ghcr.io'")
 
     machine_journal = machine.succeed("journalctl --no-pager")
     missing_journal = missing.succeed("journalctl --no-pager")

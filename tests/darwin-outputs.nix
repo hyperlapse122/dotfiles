@@ -309,20 +309,30 @@ let
         if grep -q '/bin/xcode-skills --' "$gen/activate"; then bad "bootstrap calls xcode-skills"; fi
       fi
       [ "$(step dockerCredHelpers)" = "" ] || bad "the OrbStack credHelpers merge still runs"
-      [ "$(step containersAuth)" = "" ] || bad "Podman auth activation reached Darwin"
+      [ "$(step dockerConfig)" = "" ] || bad "the NixOS Docker config seed reached Darwin"
       vars=$gen/home-path/etc/profile.d/hm-session-vars.sh
-      if grep -Eq '^export (REGISTRY_AUTH_FILE|TESTCONTAINERS_DOCKER_SOCKET_OVERRIDE)=' "$vars"; then
+      if grep -Eq '^export REGISTRY_AUTH_FILE=' "$vars"; then
         bad "Podman session variables reached Darwin"
       fi
-      grep -qxF ${lib.escapeShellArg ''export DOCKER_HOST="unix://${user.home.homeDirectory}/.socktainer/container.sock"''} "$vars" \
-        || bad "DOCKER_HOST must name the socktainer socket"
+      grep -qxF ${lib.escapeShellArg ''export DOCKER_HOST="unix://${user.home.homeDirectory}/.colima/default/docker.sock"''} "$vars" \
+        || bad "DOCKER_HOST must name the Colima socket"
+      grep -qxF 'export TESTCONTAINERS_DOCKER_SOCKET_OVERRIDE="/var/run/docker.sock"' "$vars" \
+        || bad "Testcontainers must mount the socket path inside the Colima VM"
       [ -e "$gen/home-path/bin/docker" ] && [ ! -e "$gen/home-path/bin/dockerd" ] \
         || bad "the Docker CLI must be installed without a daemon"
+      for plugin in compose buildx; do
+        HOME=$TMPDIR "$gen/home-path/bin/docker" "$plugin" version > /dev/null || bad "docker $plugin does not run"
+      done
+      grep -qxF 'sshConfig: false' "$gen/home-files/.colima/default/colima.yaml" || bad "Colima would rewrite ~/.ssh/config"
 
       # A plist with its whitespace removed, so a key and its value are adjacent.
       agent() { tr -d ' \t\n' 2>/dev/null < "$gen/LaunchAgents/org.nix-community.home.$1.plist" || true; }
       [ -z "$(agent podman-machine-podman-machine-default)" ] || bad "Podman watchdog reached Darwin"
       [ -z "$(agent container-environment)" ] || bad "Podman GUI agent reached Darwin"
+      case $(agent colima-default) in
+        *'/bin/colimastartdefault-f'*'<key>RunAtLoad</key><true/>'*) ;;
+        *) bad "no login agent runs the default Colima profile in the foreground" ;;
+      esac
       [ -z "$(agent minikube)" ] || bad "minikube agent reached Darwin"
       [ -x "$gen/home-path/bin/kubectl" ] && [ -x "$gen/home-path/bin/minikube" ] || bad "Kubernetes clients missing"
 
@@ -574,9 +584,8 @@ let
       if [ -z "$brewfile" ]; then
         bad "the system activation runs no brew bundle"
       else
-        grep -Eq '^brew "container"(,|$)' "$brewfile" || bad "container formula missing"
         grep -Eq '^brew "aria2"(,|$)' "$brewfile" || bad "aria2 formula missing"
-        grep -Eq '^brew "socktainer"(,|$)' "$brewfile" || bad "socktainer formula missing"
+        if grep -Eq '^brew "(container|socktainer)"' "$brewfile"; then bad "the Apple container runtime is still installed"; fi
         casks=$(sed -n 's/^cask "\([^"]*\)".*/\1/p' "$brewfile" | sort | tr '\n' ' ')
         [ "$casks" = ${lib.escapeShellArg "${lib.concatStringsSep " " expectedCasks} "} ] \
           || bad "the Brewfile lists casks: $casks"
@@ -592,8 +601,6 @@ let
       # point that still runs as root; xcodes runs as the primary user.
       lineof() { grep -nF -m1 -- "$1" "$sys/activate" | cut -d: -f1 || true; }
       bundleline=$(lineof "brew bundle --file="); bundleline=''${bundleline:-0}
-      setupline=$(lineof "$setup"); setupline=''${setupline:-0}
-      libexecdirline=$(lineof ${lib.escapeShellArg "/usr/bin/install -d -o ${config.my.user.name} -g admin -m 0755 ${config.homebrew.prefix}/libexec ${config.homebrew.prefix}/libexec/container-plugins"}); libexecdirline=''${libexecdirline:-0}
       installline=$(lineof '/bin/macos-xcode'); installline=''${installline:-0}
       kakaomasline=$(lineof ${lib.escapeShellArg ''/bin/launchctl asuser "$appStoreUid" /usr/bin/env SUDO_UID="$appStoreUid" SUDO_GID="$appStoreGid" ${masExe} "$@"''}); kakaomasline=''${kakaomasline:-0}
       kakaoline=$(lineof 'if ! appStoreMas install 869223134 && ! appStoreMas get 869223134; then'); kakaoline=''${kakaoline:-0}
@@ -601,9 +608,6 @@ let
       hmline=$(lineof "echo Activating home-manager configuration for "); hmline=''${hmline:-0}
       if [ "$bundleline" = 0 ] || [ "$hmline" = 0 ]; then
         bad "the system activation has no brew bundle or Home Manager activation call"
-      fi
-      if [ "$setupline" = 0 ] || [ "$libexecdirline" = 0 ] || [ "$libexecdirline" -le "$setupline" ] || [ "$libexecdirline" -ge "$bundleline" ]; then
-        bad "Homebrew must own writable libexec directories after prefix setup and before container post-install can run"
       fi
       if [ "$production" = 1 ]; then
         [ "$installline" -gt "$bundleline" ] && [ "$installline" -lt "$hmline" ] || bad "Xcode ordering is wrong"

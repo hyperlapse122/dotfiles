@@ -8,7 +8,7 @@
   Sennheiser BTD 600/700 dongles, and Apple iOS devices in DFU and recovery
   mode, the rules that hide the DualSense controller touchpad from libinput,
   the rule that disables USB power wakeup on Logitech Unifying (`c52b`) and
-  Bolt (`c548`) receivers, and the `/dev/kvm` mode that rootless Podman
+  Bolt (`c548`) receivers, and the `/dev/kvm` mode that Docker
   containers depend on. Every
   assertion reads the materialised rules directory
   (`environment.etc."udev/rules.d"`), never the option lists it is derived
@@ -48,17 +48,17 @@
   - every configuration that leaves the trait off carries neither NuPhy rule
     line. The assertion is an explicit `if`, because a bare `! grep` is exempt
     from `set -e`.
-  - every configuration that enables `my.podman.enable` has the `/dev/kvm`
+  - every configuration that enables `my.docker.enable` has the `/dev/kvm`
     0666 `static_node` rule line as the last uncommented rule, in udev's file
     order, that assigns `/dev/kvm` a `MODE`, whichever key comes first in it;
     no `/dev/kvm` rule uses `MODE:=`, which would pin an earlier mode; and the
     first `/dev/kvm` entry in the earliest-named file of the built
     `/etc/tmpfiles.d` is `z /dev/kvm 0666 - kvm -`, which tmpfiles applies to
-    the static node before udevd starts. A rootless container gets the host's
-    node bind-mounted and cannot change its mode, so the host's mode is what
-    the container's non-root users get; systemd's own default comes from its
+    the static node before udevd starts. A container gets a node
+    with the host's mode, so that mode is what the container's non-root users
+    get; systemd's own default comes from its
     `dev-kvm-mode` build option, which this repository does not control.
-  - every configuration that leaves `my.podman.enable` off carries neither
+  - every configuration that leaves `my.docker.enable` off carries neither
     the rule line nor the tmpfiles entry.
 
   Coverage is every configuration `tests/lib/configurations.nix` yields. The
@@ -82,7 +82,7 @@ let
   configurations = import ./lib/configurations.nix { inherit pkgs self; };
   etcFile = import ./lib/etc-file.nix { inherit lib; };
   nuphy = configurations.withTrait "my.nuphyGem80.enable" (config: config.my.nuphyGem80.enable);
-  podman = configurations.withTrait "my.podman.enable" (config: config.my.podman.enable);
+  docker = configurations.withTrait "my.docker.enable" (config: config.my.docker.enable);
 
   # Every rule below is text spliced into a shell script, so it is escaped
   # rather than trusted to be quote-free.
@@ -244,10 +244,10 @@ let
         fi
       else
         if [ -n "$(files_with_line "$2" ${esc kvmRule})" ]; then
-          fail "$1: the /dev/kvm rule reaches a configuration without Podman"
+          fail "$1: the /dev/kvm rule reaches a configuration without Docker"
         fi
         if [ -n "$(grep -lFx -- ${esc kvmTmpfilesLine} "$3"/*.conf)" ]; then
-          fail "$1: the /dev/kvm tmpfiles entry reaches a configuration without Podman"
+          fail "$1: the /dev/kvm tmpfiles entry reaches a configuration without Docker"
         fi
       fi
     }
@@ -287,13 +287,13 @@ pkgs.runCommand "udev-device-access-tests" { } ''
   set -x
   ${configurations.guard}
   ${nuphy.guard}
-  ${podman.guard}
+  ${docker.guard}
   ${helpers}
 
   ${lib.concatMapStringsSep "\n" (entryAssertion true) nuphy.enabled}
   ${lib.concatMapStringsSep "\n" (entryAssertion false) nuphy.disabled}
-  ${lib.concatMapStringsSep "\n" (kvmAssertion true) podman.enabled}
-  ${lib.concatMapStringsSep "\n" (kvmAssertion false) podman.disabled}
+  ${lib.concatMapStringsSep "\n" (kvmAssertion true) docker.enabled}
+  ${lib.concatMapStringsSep "\n" (kvmAssertion false) docker.disabled}
 
   if [ "$failed" != 0 ]; then
     exit 1

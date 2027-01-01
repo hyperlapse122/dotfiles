@@ -4,26 +4,20 @@
     import ./tests/minikube-autostart.nix { inherit pkgs self; }
 
   Asserts that every NixOS configuration with `my.minikube.enable` starts a
-  rootless minikube cluster from h82's user manager, and that nothing else
+  minikube cluster from h82's user manager, and that nothing else
   does:
 
   - The materialized /etc/systemd/user tree carries minikube.service as a
     Type=exec unit that stays active after a successful start, runs only in
     the configured account's manager, starts and stops minikube, carries the
-    MINIKUBE_* settings and the wrapped Podman on its PATH, and is wanted by
+    MINIKUBE_* settings and the Docker CLI on its PATH, and is wanted by
     graphical-session.target. Type=exec keeps a slow first start from holding login.
-  - The materialized user@.service drop-in delegates the cpuset and io
-    controllers the rootless node needs.
   - The login environment (set-environment and pam/environment) carries the
     same MINIKUBE_* settings, so a hand-run `minikube start` matches the unit.
 
   With the trait off, on every bootstrap output, and on a production output
-  re-evaluated with `my.podman.enable` forced off, none of the unit, its
-  wants link, the cpuset delegation, or the MINIKUBE_* settings exist. The
-  user@ drop-in exists on every NixOS output (nixpkgs writes
-  X-RestartIfChanged there), so the check reads its Delegate line, not the
-  file.
-  a minikube unit.
+  re-evaluated with `my.docker.enable` forced off, none of the unit, its
+  wants link, or the MINIKUBE_* settings exist.
 
   A disabled or retargeted /etc entry is read as absent, and every lookup
   carries an `or` fallback, so a mutation fails in the builder rather than
@@ -45,16 +39,15 @@ let
 
   # One production output re-evaluated with an option forced off: forcing the
   # trait off covers a production output on the negative side, and forcing
-  # Podman off proves the profile default follows the Podman trait. Both rules
+  # Docker off proves the profile default follows the Docker trait. Both rules
   # live in the shared profile, so one host proves each.
   forcedOff =
     option: map (configurations.withTraitForcedOff option) (lib.take 1 configurations.production);
 
   expectedVariables = {
     MINIKUBE_PROFILE = "minikube";
-    MINIKUBE_DRIVER = "podman";
+    MINIKUBE_DRIVER = "docker";
     MINIKUBE_CONTAINER_RUNTIME = "containerd";
-    MINIKUBE_ROOTLESS = "true";
   };
 
   esc = value: lib.escapeShellArg (toString value);
@@ -77,7 +70,6 @@ let
 
   etcTrees = config: {
     userUnits = etcSource config "systemd/user";
-    systemUnits = etcSource config "systemd/system";
     setEnvironment = etcSource config "set-environment";
     pamEnvironment = etcSource config "pam/environment";
   };
@@ -88,11 +80,10 @@ let
       inherit (entry) config name;
       inherit (etcTrees config)
         userUnits
-        systemUnits
         setEnvironment
         pamEnvironment
         ;
-      podmanBin = "${config.virtualisation.podman.package or "missing-podman"}/bin";
+      dockerBin = "${config.virtualisation.docker.package or "missing-docker"}/bin";
       user = config.my.user.name;
     in
     ''
@@ -116,8 +107,8 @@ let
       if ! grep -qx 'ExecStop=/nix/store/[^ ]*-minikube-[^ ]*/bin/minikube stop' "$service"; then
         ${fail "${name}: minikube.service does not stop minikube"}
       fi
-      if ! grep -q ${esc "^Environment=\"PATH=${podmanBin}:"} "$service"; then
-        ${fail "${name}: minikube.service's PATH does not start with the wrapped Podman"}
+      if ! grep -q ${esc "^Environment=\"PATH=${dockerBin}:"} "$service"; then
+        ${fail "${name}: minikube.service's PATH does not start with the Docker CLI"}
       fi
       ${lib.concatStrings (
         lib.mapAttrsToList (variable: value: ''
@@ -139,9 +130,6 @@ let
       if [ -L ${esc "${userUnits}/default.target.wants/minikube.service"} ]; then
         ${fail "${name}: default.target wants minikube before graphical login"}
       fi
-      if ! grep -qx 'Delegate=cpu cpuset io memory pids' ${esc "${systemUnits}/user@.service.d/overrides.conf"}; then
-        ${fail "${name}: user@.service does not delegate the cpuset and io controllers"}
-      fi
     '';
 
   assertDisabled =
@@ -150,7 +138,6 @@ let
       inherit (entry) config name;
       inherit (etcTrees config)
         userUnits
-        systemUnits
         setEnvironment
         pamEnvironment
         ;
@@ -158,9 +145,6 @@ let
     ''
       if [ -e ${esc "${userUnits}/minikube.service"} ] || [ -L ${esc "${userUnits}/graphical-session.target.wants/minikube.service"} ] || [ -L ${esc "${userUnits}/default.target.wants/minikube.service"} ]; then
         ${fail "${name}: minikube is off but a minikube user unit exists"}
-      fi
-      if grep -q '^Delegate=.*cpuset' ${esc "${systemUnits}/user@.service.d/overrides.conf"} 2>/dev/null; then
-        ${fail "${name}: minikube is off but user@.service delegates cpuset"}
       fi
       if grep -qs MINIKUBE_ ${esc setEnvironment} ${esc pamEnvironment}; then
         ${fail "${name}: minikube is off but the login environment carries MINIKUBE_ settings"}
@@ -178,7 +162,7 @@ pkgs.runCommand "minikube-autostart-tests" { } ''
     lib.filter (entry: !entry.bootstrap) minikube.disabled
     ++ configurations.bootstraps
     ++ forcedOff "my.minikube.enable"
-    ++ forcedOff "my.podman.enable"
+    ++ forcedOff "my.docker.enable"
   )}
 
   if [ "$failed" != 0 ]; then

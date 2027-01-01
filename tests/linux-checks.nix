@@ -30,6 +30,7 @@ let
     claude-agents = import ./claude-agents.nix { inherit pkgs self; };
     desktop-autostart = import ./desktop-autostart.nix { inherit pkgs self; };
     desktop-ssh = import ./desktop-ssh.nix { inherit pkgs self; };
+    docker-engine = import ./docker-engine.nix { inherit pkgs self; };
     elf-load-segments = import ./elf-load-segments.nix { inherit pkgs self; };
     emoji-font = import ./emoji-font.nix { inherit pkgs self; };
     flutter = import ./flutter.nix { inherit pkgs self; };
@@ -53,7 +54,6 @@ let
     nvidia-closure = import ./nvidia-closure.nix { inherit pkgs self; };
     official-skills = import ./official-skills.nix { inherit pkgs self; };
     pinned-skills = import ./pinned-skills.nix { inherit pkgs self; };
-    podman-containers = import ./podman-containers.nix { inherit pkgs self; };
     printing = import ./printing.nix { inherit pkgs self; };
     pstack-adapters = pkgs.runCommand "pstack-adapters" { nativeBuildInputs = [ pkgs.python3 ]; } ''
       python3 ${./pstack-adapters.py} \

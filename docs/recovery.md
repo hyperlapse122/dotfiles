@@ -41,6 +41,34 @@ Weekly cleanup (`modules/nixos/system/nix-cleanup.nix`) keeps the 10 newest gene
 
 For rolling back a macOS generation, see [macOS hosts](macos.md#rolling-back).
 
+## Move a NixOS host from Podman to Docker
+
+NixOS hosts run the rootful Docker Engine (`modules/nixos/services/docker.nix`). On a host that last ran the rootless Podman configuration, finish these steps before the first switch, while `podman` is still installed:
+
+1. Save the volumes you need. Podman images, containers, and volumes do not move to Docker. They stay in `~/.local/share/containers`, and nothing deletes them.
+
+   ```sh
+   podman volume ls
+   podman volume export <volume> --output <volume>.tar
+   ```
+
+2. Delete the Podman cluster, which also deletes everything stored in it. minikube refuses to start an existing cluster with another driver, so `minikube.service` would fail.
+
+   ```sh
+   minikube delete
+   ```
+
+After the switch, reboot so the session joins the `docker` group. Restore a saved volume with:
+
+```sh
+docker volume create <volume>
+docker run --rm -i -v <volume>:/data busybox tar -xf - -C /data < <volume>.tar
+```
+
+- **Root access.** The `docker` group controls a root daemon, so any process running as the user, coding agents included, can become root without a password.
+- **Published ports.** Docker bypasses the NixOS firewall, so the daemon publishes ports on `127.0.0.1` unless the command names an address. `-p 0.0.0.0:8080:80` opens the port to every network the host is on.
+- **Registry credentials.** The first switch creates `~/.docker/config.json` with the `docker-credential-sops` helpers. It leaves an existing file unchanged, so add the `credHelpers` entries to that file by hand.
+
 ## An authentication stack that refuses
 
 If a NixOS rebuild leaves the lock screen or `sudo` refusing a correct password, do not start with `sudo nixos-rebuild switch --rollback`: that command requires the `sudo` that is refusing. Select a previous generation at the boot menu instead by holding Space at power-on.
