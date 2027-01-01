@@ -24,7 +24,7 @@
     own as a writable file.
   - neither `hm-session-vars.sh` nor `.config/environment.d/10-home-manager.conf`
     declares `RUSTC_WRAPPER`, `CARGO_BUILD_RUSTC_WRAPPER`, `CARGO_INCREMENTAL`,
-    `SCCACHE_DIR`, `SCCACHE_CACHE_SIZE`, `CC`, `CXX`,
+    `CC`, `CXX`,
     `CMAKE_C_COMPILER_LAUNCHER`, or `CMAKE_CXX_COMPILER_LAUNCHER`.
 
   Every lookup carries an `or` fallback and conditional blocks sit behind
@@ -46,7 +46,7 @@ let
 
   settingsFile = ".cargo/config.toml";
 
-  forbiddenVariablesPattern = "^(export )?(RUSTC_WRAPPER|CARGO_BUILD_RUSTC_WRAPPER|CARGO_INCREMENTAL|SCCACHE_DIR|SCCACHE_CACHE_SIZE|CC|CXX|CMAKE_C_COMPILER_LAUNCHER|CMAKE_CXX_COMPILER_LAUNCHER)=";
+  forbiddenVariablesPattern = "^(export )?(RUSTC_WRAPPER|CARGO_BUILD_RUSTC_WRAPPER|CARGO_INCREMENTAL|CC|CXX|CMAKE_C_COMPILER_LAUNCHER|CMAKE_CXX_COMPILER_LAUNCHER)=";
 
   seed = ''
     # user comment survives
@@ -71,6 +71,14 @@ let
       homePath = if hasHome then (userConfig.home.path or "") else "";
       homeDirectory = if hasHome then (userConfig.home.homeDirectory or "") else "";
       profileDirectory = if hasHome then (userConfig.home.profileDirectory or "") else "";
+      cache = userConfig.my.sccache;
+      vars = userConfig.home.sessionVariables or { };
+      cacheMatches =
+        if !cache.enable then
+          !(vars ? SCCACHE_DIR || vars ? SCCACHE_CACHE_SIZE)
+        else
+          (vars.SCCACHE_DIR or "") == "${homeDirectory}/${cache.cacheDir}"
+          && (vars.SCCACHE_CACHE_SIZE or "") == "${toString cache.cacheSizeGiB}G";
       wrapperPath = "${profileDirectory}/bin/sccache";
 
       declared = {
@@ -80,7 +88,7 @@ let
               "build"
               "rustc-wrapper"
             ];
-            value = wrapperPath;
+            ${if cache.enable then "value" else "removeIfEqual"} = wrapperPath;
           }
         ];
       };
@@ -88,7 +96,7 @@ let
       applied = {
         build = {
           jobs = 4;
-          rustc-wrapper = wrapperPath;
+          rustc-wrapper = if cache.enable then wrapperPath else "old-wrapper";
         };
         alias.b = "build";
         net.git-fetch-with-cli = true;
@@ -138,7 +146,12 @@ let
       '';
     in
     ''
-      if [ -z ${esc homePath} ] || [ ! -x "${homePath}/bin/sccache" ]; then
+      if ! ${lib.boolToString cache.enable}; then
+        if [ -x "${homePath}/bin/sccache" ]; then
+          echo 'sccache is installed while disabled on ${hostName}' >&2
+          failed=1
+        fi
+      elif [ -z ${esc homePath} ] || [ ! -x "${homePath}/bin/sccache" ]; then
         echo 'sccache is not in home.path on ${hostName}' >&2
         failed=1
       elif ! "${homePath}/bin/sccache" --version >/dev/null 2>&1; then
@@ -150,6 +163,11 @@ let
 
       if [ ${esc (lib.boolToString targeted)} != "false" ]; then
         echo 'Home Manager must not target ~/${settingsFile} on ${hostName}; Cargo owns it' >&2
+        failed=1
+      fi
+
+      if ! ${lib.boolToString cacheMatches}; then
+        echo 'sccache session settings differ from the host settings on ${hostName}' >&2
         failed=1
       fi
 

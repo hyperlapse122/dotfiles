@@ -767,6 +767,19 @@ class TomlTests(unittest.TestCase):
         self.assertEqual(self.read(), TOML_MERGED)
         self.assertEqual(self.settings.stat().st_mode & 0o777, 0o600)
 
+    def test_disable_only_removes_the_managed_wrapper(self):
+        self.declare({'setPaths': [{'path': ['build', 'rustc-wrapper'], 'removeIfEqual': '/bin/sccache'}]})
+        for wrapper in ('/bin/sccache', '/bin/custom', None):
+            with self.subTest(wrapper=wrapper):
+                text = '# keep\n'
+                if wrapper:
+                    text += f'[build]\njobs = 4\nrustc-wrapper = "{wrapper}"\n'
+                self.seed(text)
+                self.merge()
+                self.merge()
+                expected = '# keep\n[build]\njobs = 4\n' if wrapper == '/bin/sccache' else text
+                self.assertEqual(self.settings.read_text(), expected)
+
     def test_process_refuses_malformed_toml_and_names_the_file(self):
         self.seed('model = "unterminated\n')
         result = self.run_script()

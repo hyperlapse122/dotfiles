@@ -49,7 +49,8 @@ let
             "build"
             "rustc-wrapper"
           ];
-          value = "${config.home.profileDirectory}/bin/sccache";
+          ${if config.my.sccache.enable then "value" else "removeIfEqual"} =
+            "${config.home.profileDirectory}/bin/sccache";
         }
       ]
       # The Nix GCC on PATH cannot link libiconv from the macOS SDK, nor build
@@ -72,10 +73,7 @@ in
   # downloads are dynamically linked and run through nix-ld. Everything else
   # uses the pinned default that home.activation.rustToolchain installs. A switch
   # undoes a manual `rustup default`; `rustup override set` stays.
-  home.packages = [
-    pkgs.rustup
-    pkgs.sccache
-  ];
+  home.packages = [ pkgs.rustup ];
 
   # `cargo install` puts binaries here; the Nix rustup does not add it itself.
   home.sessionPath = [ "${config.home.homeDirectory}/.cargo/bin" ];

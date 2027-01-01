@@ -4,6 +4,7 @@
 {
   my.user.name = "tester";
   my.user.home = "/Users/tester";
+  my.sccache.enable = true;
   my.tlsInspectionCa.enable = true;
   my.networkRecovery.enable = true;
   my.dock.hostApps = [ "/Applications/Fixture Work.app" ];
