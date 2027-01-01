@@ -8,7 +8,11 @@
 
 On macOS, `modules/darwin/simlock.nix` also sets `EnableDefaultSetCreation` to false in `com.apple.CoreSimulator`, so a new iOS runtime no longer fills Xcode's device list with default simulators. simlock keeps its devices in `~/.simlock/devices`, so Xcode does not list them. To run on a simulator from Xcode, create one under **Window > Devices and Simulators**.
 
-The service starts at login. `simlock daemon status`, `stop`, `start`, and `restart` act on it. Do not run `simlock daemon install` or `uninstall`, because they replace or remove the service file that the configuration owns.
+On NixOS, the worker starts after the graphical session imports its display environment and stops when that session ends. On macOS, the service starts at login.
+
+For a headless Linux login, start the worker on demand with `simlock daemon start`. If the emulator needs a display for host rendering, run `simlock config set android.emulator.gpu software` and restart the worker. Home Manager preserves that setting.
+
+`simlock daemon status`, `stop`, `start`, and `restart` act on it. Do not run `simlock daemon install` or `uninstall`, because they replace or remove the service file that the configuration owns.
 
 ## Runtimes and system images
 

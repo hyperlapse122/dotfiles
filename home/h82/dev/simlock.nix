@@ -23,6 +23,8 @@ in
     systemd.user.services.${service.name} = lib.mkIf (!darwin) {
       Unit = {
         Description = "simlock worker daemon";
+        After = [ "graphical-session.target" ];
+        PartOf = [ "graphical-session.target" ];
         StartLimitIntervalSec = 0;
         # The daemon reads its configuration only when it starts.
         X-Restart-Triggers = [ "${declared}" ];
@@ -38,7 +40,7 @@ in
         StandardOutput = "append:${service.logPath}";
         StandardError = "append:${service.logPath}";
       };
-      Install.WantedBy = [ "default.target" ];
+      Install.WantedBy = [ "graphical-session.target" ];
     };
 
     # Before reloadSystemd, so the daemon it starts finds the configuration and
