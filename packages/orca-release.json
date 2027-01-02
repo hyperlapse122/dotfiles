@@ -1,15 +1,15 @@
 {
-  "version": "1.4.329",
+  "version": "1.4.330",
   "platforms": {
     "x86_64-linux": {
-      "asset": "orca-ide_1.4.329_amd64.deb",
-      "sha256": "ca5a2e44e23787ea479b81019942a16c2b41612802c9f63fcf0b38f29c807d3a",
-      "hash": "sha256-ylouROI3h+pHm4EBmUKhbCtBYSgCyfY/zws48pyAfTo="
+      "asset": "orca-ide_1.4.330_amd64.deb",
+      "sha256": "d0e10c38fe200b91e4f1fa4452aa846d52432106bac66880a150c24fd1fc5045",
+      "hash": "sha256-0OEMOP4gC5Hk8fpEUqqEbVJDIQa6xmiAoVDCT9H8UEU="
     },
     "aarch64-darwin": {
-      "asset": "Orca-1.4.329-arm64-mac.zip",
-      "sha256": "ea299b631a7a090de2b4a646d329a282aa1737e44a20d597cfe3719f2a3534f1",
-      "hash": "sha256-6imbYxp6CQ3itKZG0ymigqoXN+RKINWXz+Nxnyo1NPE="
+      "asset": "Orca-1.4.330-arm64-mac.zip",
+      "sha256": "2c0fdbab888e22cb7f98c8c33f6a47197a316e3c9e565d13ec1ea16ca247d844",
+      "hash": "sha256-LA/bq4iOIst/mMjDP2pHGXoxbjyeVl0T7B6hbKJH2EQ="
     }
   },
   "skills": {
